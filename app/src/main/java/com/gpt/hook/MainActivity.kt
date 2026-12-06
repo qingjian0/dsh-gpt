@@ -1985,9 +1985,36 @@ private fun HookPage(
         if (section == "模型路由") {
             item {
                 CardBlock {
-                    Text("模型路由", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("当前 Hook 已具备目标进程类发现能力，但尚未确认 ChatGPT 当前版本的模型选择状态类和请求模型字段。这里暂不提供虚假的模型切换开关；完成运行时定位后再接入原生菜单。", color = Muted, fontSize = 12.sp)
-                    Text("网关默认模型设置与 ChatGPT 原生客户端模型选择是两条不同链路，不能混为一谈。", color = Muted, fontSize = 12.sp)
+                    Text("原生模型路由定位", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("先从当前 ChatGPT 版本的 DEX 中定位模型选择器、会话状态和模型 ID 持有类，再挂接原生菜单与实际状态。", color = Muted, fontSize = 12.sp)
+                    Button(
+                        onClick = { onDiscover(JSONObject().put("prefix", "com.openai.").put("limit", 500).put("cursor", 0)) },
+                        enabled = targetOnline,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Icon(Icons.Outlined.Search, null); Text("扫描模型路由相关类") }
+                    if (!targetOnline) Text("请先打开 ChatGPT 并保持目标进程运行，再执行扫描。", color = Muted, fontSize = 11.sp)
+                    Text("只读扫描类名、方法签名和字段元数据，不读取聊天正文、Cookie 或 Token。", color = Muted, fontSize = 11.sp)
+                }
+            }
+            val modelClasses = discoveryResult.optJSONArray("classes") ?: JSONArray()
+            val modelCandidates = (0 until modelClasses.length()).mapNotNull { index -> modelClasses.optJSONObject(index) }
+                .filter { item ->
+                    val name = item.optString("className").lowercase()
+                    listOf("model", "composer", "conversation", "message", "picker", "selection").any(name::contains)
+                }.take(16)
+            if (modelCandidates.isEmpty()) item {
+                CardBlock {
+                    Text("尚无模型路由候选类", fontWeight = FontWeight.SemiBold)
+                    Text("执行扫描后，这里会列出模型选择相关类及其方法签名。仅发现类名不代表已找到真实切换入口。", color = Muted, fontSize = 12.sp)
+                }
+            } else items(modelCandidates) { candidate ->
+                CardBlock {
+                    Text(candidate.optString("className"), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    val methods = candidate.optJSONArray("methods") ?: JSONArray()
+                    val fields = candidate.optJSONArray("fields") ?: JSONArray()
+                    Text("方法 ${methods.length()} · 字段 ${fields.length()}", color = Muted, fontSize = 11.sp)
+                    for (i in 0 until minOf(methods.length(), 12)) Text(methods.optString(i), color = Muted, fontSize = 10.sp)
+                    for (i in 0 until minOf(fields.length(), 8)) Text(fields.optString(i), color = Muted, fontSize = 10.sp)
                 }
             }
         }

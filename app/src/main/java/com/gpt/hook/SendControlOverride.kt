@@ -4,6 +4,9 @@ import android.view.View
 import android.widget.TextView
 import io.github.libxposed.api.XposedInterface
 import java.util.Locale
+import java.util.Collections
+import java.util.WeakHashMap
+import com.gpt.hook.diagnostics.EventBuffer
 
 /**
  * Restores interaction on ChatGPT's identifiable send control when the client
@@ -12,18 +15,20 @@ import java.util.Locale
  */
 object SendControlOverride {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
+    private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
     private val sendMarkers = listOf(
         "send", "submit", "send_button", "composer_send",
         "发送", "发送消息", "提交"
     )
 
-    fun install(framework: XposedInterface) {
-        hookBooleanSetter(framework, "setEnabled", "dsh.hook.send-control.enabled")
-        hookBooleanSetter(framework, "setClickable", "dsh.hook.send-control.clickable")
+    fun install(framework: XposedInterface, events: EventBuffer) {
+        hookBooleanSetter(framework, events, "setEnabled", "dsh.hook.send-control.enabled")
+        hookBooleanSetter(framework, events, "setClickable", "dsh.hook.send-control.clickable")
     }
 
     private fun hookBooleanSetter(
         framework: XposedInterface,
+        events: EventBuffer,
         methodName: String,
         hookId: String
     ) {
@@ -33,10 +38,15 @@ object SendControlOverride {
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean ?: false
                 if (!requested && view != null && isSendControl(view)) {
-                    // Preserve the original call path and change only this
-                    // recognized control's local interaction flag.
-                    chain.proceed(arrayOf(true))
-                } else {
+                    if (reportedViews.put(view, true) == null) {
+                        events.recordSystemEvent(
+                            "builtin.send-control-override",
+                            view.javaClass.name,
+                            methodName,
+                            "android.view.View." + methodName + "(boolean)"
+                        )
+                    }
+                    chain.proceed(arrayOf(true))                } else {
                     chain.proceed()
                 }
             }

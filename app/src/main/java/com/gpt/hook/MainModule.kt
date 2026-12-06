@@ -69,7 +69,7 @@ class MainModule : XposedModule() {
         ModuleLogger.i("target package ready; package=${param.packageName}; classLoader=${param.classLoader.javaClass.name}")
         installContextBootstrap()
         installFloatingEntryHook()
-        SendControlOverride.install(this)
+        SendControlOverride.install(this, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)
         activeRuntime = hookRuntime

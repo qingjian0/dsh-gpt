@@ -320,6 +320,7 @@ private fun DshApp(
                 hook = if (hook.code in 200..299) JSONObjectOrEmpty(hook.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${hook.code}"),
                 requestDump = if (requestDump.code in 200..299) JSONObjectOrEmpty(requestDump.body) else JSONObject().put("available", false).put("error", "HTTP ${requestDump.code}"),
                 usage = JSONObjectOrEmpty(usage.body),
+                error = if (health.code in 200..299) null else "网关健康检查返回 HTTP ${health.code}",
                 loading = false
             )
         } catch (e: Exception) {

@@ -123,7 +123,15 @@ internal fun YunSeekBottomBar(selected: Int, onSelect: (Int) -> Unit) {
 private data class PromptEntry(val id: String, val title: String, val category: String, val content: String)
 
 @Composable
-internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReverse: () -> Unit) {
+internal fun ChatHubScreen(
+    context: Context,
+    conversations: List<ConversationItem>,
+    onRefreshSessions: () -> Unit,
+    onDeleteConversation: (String) -> Unit,
+    onExportConversation: (String) -> Unit,
+    onOpenTools: () -> Unit,
+    onOpenReverse: () -> Unit
+) {
     val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
     var prompts by remember {
         mutableStateOf(runCatching {
@@ -135,6 +143,7 @@ internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReve
         }.getOrDefault(emptyList()))
     }
     var query by remember { mutableStateOf("") }
+    var sessionQuery by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf(prefs.getString("draft", "") ?: "") }
     var editorTitle by remember { mutableStateOf("") }
     var editorCategory by remember { mutableStateOf("通用") }
@@ -188,6 +197,62 @@ internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReve
             }
         }
         item {
+            SectionLabel("最近会话")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("本地 Gateway 会话", color = YunMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = onRefreshSessions) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Text("刷新")
+                }
+            }
+            OutlinedTextField(
+                value = sessionQuery,
+                onValueChange = { sessionQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("搜索会话标题或模型") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+        val filteredSessions = conversations.filter {
+            sessionQuery.isBlank() || it.title.contains(sessionQuery, true) || it.model.contains(sessionQuery, true)
+        }
+        if (filteredSessions.isEmpty()) {
+            item { EmptyPanel("暂无本地会话", "通过本地 Gateway 创建的会话会显示在这里。确认 API 接入已配置后可刷新。") }
+        } else {
+            items(filteredSessions, key = { "conversation-${it.id}" }) { conversation ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 15.dp, end = 7.dp, top = 11.dp, bottom = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(conversation.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${conversation.model} · ${conversation.updatedAt.take(16)}",
+                                color = YunMuted,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(onClick = { onExportConversation(conversation.id) }) {
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = "导出会话")
+                        }
+                        IconButton(onClick = { onDeleteConversation(conversation.id) }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "删除会话")
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            SectionLabel("提示词库")
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                 singleLine = true, label = { Text("搜索提示词") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },

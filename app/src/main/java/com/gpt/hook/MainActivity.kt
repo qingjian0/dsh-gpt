@@ -237,7 +237,15 @@ private data class ToolCallRecord(
     val result: String
 )
 
+internal data class ConversationItem(
+    val id: String,
+    val title: String,
+    val model: String,
+    val updatedAt: String
+)
+
 private data class AppState(
+    val conversations: List<ConversationItem> = emptyList(),
     val online: Boolean = false,
     val health: JSONObject = JSONObject(),
     val models: JSONArray = JSONArray(),
@@ -358,6 +366,26 @@ private fun DshApp(
         state = state.copy(tools = tools)
     }
 
+    suspend fun loadConversations() {
+        val result = backend.get("/v1/conversations")
+        if (result.code !in 200..299) {
+            throw Exception("会话列表获取失败：HTTP ${result.code}")
+        }
+        val array = extractArray(result.body, "data", "conversations")
+        val conversations = (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let { item ->
+                val id = item.optString("id")
+                if (id.isBlank()) null else ConversationItem(
+                    id = id,
+                    title = item.optString("title").ifBlank { "未命名会话" },
+                    model = item.optString("model").ifBlank { "auto" },
+                    updatedAt = item.optString("updated_at")
+                )
+            }
+        }
+        state = state.copy(conversations = conversations)
+    }
+
     LaunchedEffect(endpoint, apiKey) {
         refresh()
         try {
@@ -366,6 +394,7 @@ private fun DshApp(
             state = state.copy(
                 resources = extractArray(resources.body, "resources", "data")
             )
+            runCatching { loadConversations() }
         } catch (_: Exception) {
         }
     }
@@ -465,6 +494,34 @@ private fun DshApp(
 
                 1 -> ChatHubScreen(
                     context = context,
+                    conversations = state.conversations,
+                    onRefreshSessions = {
+                        scope.launch {
+                            runCatching { loadConversations() }
+                                .onFailure { notify(it.message ?: "会话加载失败") }
+                        }
+                    },
+                    onDeleteConversation = { id ->
+                        scope.launch {
+                            runCatching {
+                                val result = backend.delete("/v1/conversations/$id")
+                                if (result.code !in 200..299) throw Exception("删除失败：HTTP ${result.code}")
+                                loadConversations()
+                                notify("会话已删除")
+                            }.onFailure { notify(it.message ?: "删除失败") }
+                        }
+                    },
+                    onExportConversation = { id ->
+                        scope.launch {
+                            runCatching {
+                                val result = backend.get("/v1/conversations/$id")
+                                if (result.code !in 200..299) throw Exception("导出失败：HTTP ${result.code}")
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("dsh-conversation-$id.json", JSONObject(result.body).toString(2)))
+                                notify("会话 JSON 已复制")
+                            }.onFailure { notify(it.message ?: "导出失败") }
+                        }
+                    },
                     onOpenTools = { currentTab = 5 },
                     onOpenReverse = { currentTab = 2 }
                 )

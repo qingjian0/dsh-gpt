@@ -365,9 +365,7 @@ internal fun ChatHubScreen(
 @Composable
 internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (Boolean) -> Unit, onOpenReverse: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
-    var privacyLock by remember { mutableStateOf(prefs.getBoolean("privacy_lock", false)) }
     var hideRecents by remember { mutableStateOf(prefs.getBoolean("hide_recents", true)) }
-    var redactLogs by remember { mutableStateOf(prefs.getBoolean("redact_logs", true)) }
     var showAbout by remember { mutableStateOf(false) }
     var showDataCenter by remember { mutableStateOf(false) }
     LazyColumn(
@@ -387,14 +385,20 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
         }
         item {
             SectionLabel("隐私保护")
-            SettingRow(Icons.Outlined.Lock, "本地访问锁", "界面入口开关；完整生物识别验证待接入", trailing = {
-                Switch(checked = privacyLock, onCheckedChange = { privacyLock = it; prefs.edit().putBoolean("privacy_lock", it).apply() })
+            SettingRow(Icons.Outlined.Lock, "本地访问锁", "设备凭据验证尚未接入", trailing = {
+                Text("待接入", color = YunMuted, fontSize = 11.sp)
             })
-            SettingRow(Icons.Outlined.Shield, "后台隐藏预览", "降低最近任务中的内容暴露", trailing = {
-                Switch(checked = hideRecents, onCheckedChange = { hideRecents = it; prefs.edit().putBoolean("hide_recents", it).apply() })
+            SettingRow(Icons.Outlined.Shield, "后台隐藏预览与防截屏", "启用 Android FLAG_SECURE", trailing = {
+                Switch(checked = hideRecents, onCheckedChange = { enabled ->
+                    hideRecents = enabled
+                    prefs.edit().putBoolean("hide_recents", enabled).apply()
+                    val window = (context as? android.app.Activity)?.window
+                    if (enabled) window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    else window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                })
             })
-            SettingRow(Icons.Outlined.BugReport, "日志脱敏偏好", "本地偏好标记；具体采集仍由各模块控制", trailing = {
-                Switch(checked = redactLogs, onCheckedChange = { redactLogs = it; prefs.edit().putBoolean("redact_logs", it).apply() })
+            SettingRow(Icons.Outlined.BugReport, "日志脱敏", "需要接入日志输出层，当前不提供虚假开关", trailing = {
+                Text("待接入", color = YunMuted, fontSize = 11.sp)
             })
         }
         item {

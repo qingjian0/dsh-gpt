@@ -5,6 +5,7 @@ package com.gpt.hook
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.view.WindowManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -64,6 +65,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val prefs = getSharedPreferences("dsh_gpt", MODE_PRIVATE)
+        val workspacePrefs = getSharedPreferences("dsh_gpt_workspace", MODE_PRIVATE)
+        if (workspacePrefs.getBoolean("hide_recents", true)) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        }
         val relayConfig = RelayConfig.load(this)
 
         setContent {

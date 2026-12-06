@@ -46,7 +46,8 @@ object SendControlOverride {
                             "android.view.View." + methodName + "(boolean)"
                         )
                     }
-                    chain.proceed(arrayOf(true))                } else {
+                    chain.proceed(arrayOf(true))
+                } else {
                     chain.proceed()
                 }
             }

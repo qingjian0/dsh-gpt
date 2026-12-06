@@ -540,7 +540,9 @@ private fun DshApp(
                     context = context,
                     dark = dark,
                     onDarkChange = onDarkChange,
-                    onOpenReverse = { currentTab = 2 }
+                    onOpenReverse = { currentTab = 2 },
+                    onOpenApi = { currentTab = 3 },
+                    onOpenTools = { currentTab = 5 }
                 )
 
                 3 -> ApiPage(

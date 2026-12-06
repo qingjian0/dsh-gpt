@@ -421,11 +421,24 @@ internal fun ChatHubScreen(
 }
 
 @Composable
-internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (Boolean) -> Unit, onOpenReverse: () -> Unit) {
+internal fun SettingsHubScreen(
+    context: Context,
+    dark: Boolean,
+    onDarkChange: (Boolean) -> Unit,
+    onOpenReverse: () -> Unit,
+    onOpenApi: () -> Unit,
+    onOpenTools: () -> Unit
+) {
     val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
     var hideRecents by remember { mutableStateOf(prefs.getBoolean("hide_recents", true)) }
     var showAbout by remember { mutableStateOf(false) }
     var showDataCenter by remember { mutableStateOf(false) }
+    var settingsQuery by remember { mutableStateOf("") }
+    val query = settingsQuery.trim()
+    val showAppearance = query.isBlank() || listOf("外观", "主题", "深色").any { it.contains(query, true) || query.contains(it, true) }
+    val showPrivacy = query.isBlank() || listOf("隐私", "锁", "防窥", "截屏", "日志").any { it.contains(query, true) || query.contains(it, true) }
+    val showData = query.isBlank() || listOf("数据", "备份", "导入", "导出", "关于", "维护").any { it.contains(query, true) || query.contains(it, true) }
+    val showConnections = query.isBlank() || listOf("API", "模型", "工具", "MCP", "逆向", "诊断").any { it.contains(query, true) || query.contains(it, true) }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 24.dp),
@@ -434,14 +447,23 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
         item {
             Text("设置中心", fontSize = 29.sp, fontWeight = FontWeight.Bold)
             Text("外观、隐私、数据与运行维护", color = YunMuted, fontSize = 13.sp)
+            OutlinedTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                singleLine = true,
+                label = { Text("搜索设置与功能") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                shape = RoundedCornerShape(16.dp)
+            )
         }
-        item {
+        if (showAppearance) item {
             SectionLabel("外观")
             SettingRow(Icons.Outlined.Palette, "深色模式", "切换应用外观", trailing = {
                 Switch(checked = dark, onCheckedChange = onDarkChange)
             })
         }
-        item {
+        if (showPrivacy) item {
             SectionLabel("隐私保护")
             SettingRow(Icons.Outlined.Lock, "本地访问锁", "设备凭据验证尚未接入", trailing = {
                 Text("待接入", color = YunMuted, fontSize = 11.sp)
@@ -459,13 +481,18 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
                 Text("待接入", color = YunMuted, fontSize = 11.sp)
             })
         }
-        item {
+        if (showData) item {
             SectionLabel("数据与维护")
             FeatureCard("数据中心", "通过剪贴板导出或恢复本地工作区 JSON", Icons.Outlined.Backup, "打开") {
                 showDataCenter = true
             }
-            FeatureCard("逆向与诊断", "查看 Hook、类发现和运行时证据", Icons.Outlined.Code, "打开", onOpenReverse)
             FeatureCard("关于 DSH-GPT", "版本、开源声明与适配信息", Icons.Outlined.CheckCircle, "查看") { showAbout = true }
+        }
+        if (showConnections) item {
+            SectionLabel("连接与开发")
+            FeatureCard("API 与模型", "上游凭证、模型选择、请求参数和网关状态", Icons.Outlined.Api, "打开", onOpenApi)
+            FeatureCard("工具中心", "MCP 工具目录、调用参数与执行历史", Icons.Outlined.Extension, "打开", onOpenTools)
+            FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行时证据", Icons.Outlined.Code, "打开", onOpenReverse)
         }
     }
     if (showAbout) {

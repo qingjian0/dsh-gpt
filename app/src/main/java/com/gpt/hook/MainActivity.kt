@@ -248,6 +248,7 @@ private data class AppState(
     val events: JSONArray = JSONArray(),
     val requestDump: JSONObject = JSONObject(),
     val usage: JSONObject = JSONObject(),
+    val limits: JSONObject = JSONObject(),
     val latency: List<LatencyPoint> = emptyList(),
     val history: List<ToolCallRecord> = emptyList(),
     val loading: Boolean = false,
@@ -301,6 +302,7 @@ private fun DshApp(
             val events = backend.get("/v1/hook/events")
             val requestDump = backend.get("/v1/request-dump")
             val usage = backend.get("/v1/usage")
+            val limits = backend.get("/v1/chatgpt/limits")
 
             state = state.copy(
                 online = health.code in 200..299,
@@ -310,6 +312,7 @@ private fun DshApp(
                 events = if (events.code in 200..299) extractArray(events.body, "events", "data") else JSONArray(),
                 requestDump = if (requestDump.code in 200..299) JSONObjectOrEmpty(requestDump.body) else JSONObject().put("available", false).put("error", "HTTP ${requestDump.code}"),
                 usage = JSONObjectOrEmpty(usage.body),
+                limits = JSONObjectOrEmpty(limits.body),
                 loading = false
             )
         } catch (e: Exception) {
@@ -628,6 +631,7 @@ private fun DshApp(
 
                 3 -> HookPage(
                     hook = state.hook,
+                    limits = state.limits,
                     events = state.events,
                     requestDump = state.requestDump,
                     onSetDumpEnabled = { enabled ->
@@ -660,10 +664,12 @@ private fun DshApp(
                                 val result = backend.get("/v1/hook/status")
                                 val eventResult = backend.get("/v1/hook/events")
                                 val dumpResult = backend.get("/v1/request-dump")
+                                val limitsResult = backend.get("/v1/chatgpt/limits")
                                 state = state.copy(
                                     hook = if (result.code in 200..299) JSONObjectOrEmpty(result.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${result.code}"),
                                     events = extractArray(eventResult.body, "events", "data"),
-                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}")
+                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}"),
+                                    limits = JSONObjectOrEmpty(limitsResult.body)
                                 )
                                 notify("Hook 状态已更新")
                             } catch (e: Exception) {
@@ -1847,6 +1853,7 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
 @Composable
 private fun HookPage(
     hook: JSONObject,
+    limits: JSONObject,
     events: JSONArray,
     requestDump: JSONObject,
     onSetDumpEnabled: (Boolean) -> Unit,
@@ -1942,8 +1949,45 @@ private fun HookPage(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("总览", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
+                listOf("总览", "模型路由", "用量限制", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
                     FilterChip(selected = section == name, onClick = { section = name }, label = { Text(name, fontSize = 10.sp) })
+                }
+            }
+        }
+        if (section == "用量限制") {
+            item {
+                val limitState = limits.optString("state", "unknown")
+                val resetAt = limits.optLong("resetsAtMs", 0L)
+                val resetText = if (resetAt > 0L) {
+                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+                        .format(java.util.Date(resetAt))
+                } else "暂无重置时间"
+                CardBlock {
+                    Text("ChatGPT 官方发送额度", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    StatusPill(when (limitState) {
+                        "available" -> "当前可发送"
+                        "blocked" -> "官方限制中"
+                        else -> "状态未知"
+                    })
+                    StatusValue("发送状态", when (limitState) {
+                        "available" -> "服务端未报告 send 限制"
+                        "blocked" -> "服务端报告 send 被限制"
+                        else -> limits.optString("error", "无法读取账号额度状态")
+                    })
+                    StatusValue("重置时间", resetText)
+                    if (limitState == "blocked") StatusValue("预计剩余", limits.optLong("secondsUntilReset", 0L).toString() + " 秒")
+                    StatusValue("检查时间", limits.optLong("checkedAtMs", 0L).toString())
+                    Text("此状态来自 ChatGPT conversation/init 的 blocked_features。客户端按钮可交互不代表服务端额度已恢复。", color = Muted, fontSize = 11.sp)
+                    TextButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, null); Text("重新检查") }
+                }
+            }
+        }
+        if (section == "模型路由") {
+            item {
+                CardBlock {
+                    Text("模型路由", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("当前 Hook 已具备目标进程类发现能力，但尚未确认 ChatGPT 当前版本的模型选择状态类和请求模型字段。这里暂不提供虚假的模型切换开关；完成运行时定位后再接入原生菜单。", color = Muted, fontSize = 12.sp)
+                    Text("网关默认模型设置与 ChatGPT 原生客户端模型选择是两条不同链路，不能混为一谈。", color = Muted, fontSize = 12.sp)
                 }
             }
         }

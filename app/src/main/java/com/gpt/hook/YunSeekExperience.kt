@@ -142,6 +142,8 @@ internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReve
     var editingId by remember { mutableStateOf<String?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var showDraft by remember { mutableStateOf(false) }
+    var systemPrompt by remember { mutableStateOf(prefs.getString("system_prompt", "") ?: "") }
+    var showSystemPrompt by remember { mutableStateOf(false) }
     val filtered = prompts.filter { query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) || it.content.contains(query, true) }
 
     fun persistPrompts(next: List<PromptEntry>) {
@@ -179,6 +181,11 @@ internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReve
                 trailing = "${prompts.size} 条",
                 onClick = { showEditor = true; editingId = null; editorTitle = ""; editorCategory = "通用"; editorContent = "" }
             )
+        }
+        item {
+            FeatureCard("自定义系统提示词", "管理本地附加提示词草稿；宿主注入链路待接入", Icons.Outlined.Tune, if (systemPrompt.isBlank()) "未设置" else "已保存") {
+                showSystemPrompt = true
+            }
         }
         item {
             OutlinedTextField(
@@ -253,6 +260,27 @@ internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReve
         )
     }
 
+    if (showSystemPrompt) {
+        AlertDialog(
+            onDismissRequest = { showSystemPrompt = false },
+            title = { Text("自定义系统提示词") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("这里只保存你自己的附加提示词，不代表读取或覆盖 ChatGPT 服务端系统提示词。当前版本先提供编辑与本地保存界面，实际注入接线后续完成。", color = YunMuted, fontSize = 12.sp)
+                    OutlinedTextField(systemPrompt, { systemPrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 5, label = { Text("本地附加提示词") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().putString("system_prompt", systemPrompt).apply()
+                    showSystemPrompt = false
+                    Toast.makeText(context, "本地提示词已保存", Toast.LENGTH_SHORT).show()
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { showSystemPrompt = false }) { Text("取消") } }
+        )
+    }
+
     if (showDraft) {
         AlertDialog(
             onDismissRequest = { showDraft = false },
@@ -276,6 +304,7 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
     var hideRecents by remember { mutableStateOf(prefs.getBoolean("hide_recents", true)) }
     var redactLogs by remember { mutableStateOf(prefs.getBoolean("redact_logs", true)) }
     var showAbout by remember { mutableStateOf(false) }
+    var showDataCenter by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 24.dp),
@@ -305,8 +334,8 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
         }
         item {
             SectionLabel("数据与维护")
-            FeatureCard("数据中心", "提示词和本地工作区数据的导入导出入口", Icons.Outlined.Backup, "查看") {
-                Toast.makeText(context, "数据中心界面已建立；完整备份格式将在后续阶段接入", Toast.LENGTH_SHORT).show()
+            FeatureCard("数据中心", "通过剪贴板导出或恢复本地工作区 JSON", Icons.Outlined.Backup, "打开") {
+                showDataCenter = true
             }
             FeatureCard("逆向与诊断", "查看 Hook、类发现和运行时证据", Icons.Outlined.Code, "打开", onOpenReverse)
             FeatureCard("关于 DSH-GPT", "版本、开源声明与适配信息", Icons.Outlined.CheckCircle, "查看") { showAbout = true }
@@ -320,6 +349,50 @@ internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (B
             confirmButton = { TextButton(onClick = { showAbout = false }) { Text("知道了") } }
         )
     }
+
+    if (showDataCenter) {
+        AlertDialog(
+            onDismissRequest = { showDataCenter = false },
+            title = { Text("本地数据中心") },
+            text = { Text("导出内容包括提示词库、草稿和自定义系统提示词。导入会覆盖这三项本地工作区数据。请先备份当前内容。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val payload = JSONObject()
+                        .put("schema", "dsh-gpt-workspace-v1")
+                        .put("prompts", prefs.getString("prompts", "[]") ?: "[]")
+                        .put("draft", prefs.getString("draft", "") ?: "")
+                        .put("system_prompt", prefs.getString("system_prompt", "") ?: "")
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("dsh-gpt-workspace.json", payload.toString(2)))
+                    Toast.makeText(context, "工作区 JSON 已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                    showDataCenter = false
+                }) { Text("导出") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        runCatching {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val raw = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                            val payload = JSONObject(raw)
+                            require(payload.optString("schema") == "dsh-gpt-workspace-v1") { "不支持的备份格式" }
+                            val prompts = payload.optString("prompts", "[]")
+                            JSONArray(prompts)
+                            prefs.edit()
+                                .putString("prompts", prompts)
+                                .putString("draft", payload.optString("draft", ""))
+                                .putString("system_prompt", payload.optString("system_prompt", ""))
+                                .apply()
+                            Toast.makeText(context, "工作区数据已恢复；重新进入聊天页刷新", Toast.LENGTH_SHORT).show()
+                            showDataCenter = false
+                        }.onFailure { Toast.makeText(context, "导入失败：${it.message ?: "备份格式无效"}", Toast.LENGTH_LONG).show() }
+                    }) { Text("从剪贴板导入") }
+                    TextButton(onClick = { showDataCenter = false }) { Text("关闭") }
+                }
+            }
+        )
+    }
+
 }
 
 @Composable

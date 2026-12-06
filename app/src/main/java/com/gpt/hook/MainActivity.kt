@@ -1931,6 +1931,15 @@ private fun HookPage(
         showEditor = true
     }
 
+    val catalog = modelRouting.optJSONObject("catalog") ?: JSONObject()
+    val route = modelRouting.optJSONObject("route") ?: JSONObject()
+    val options = catalog.optJSONArray("options") ?: JSONArray()
+    val routeEnabled = route.optBoolean("enabled", false)
+    var selectedModelSlug by remember(modelRouting.toString()) {
+        mutableStateOf(route.optString("modelSlug").ifBlank { catalog.optString("selectedModelSlug") })
+    }
+    var modelMenuExpanded by remember { mutableStateOf(false) }
+
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2003,14 +2012,6 @@ private fun HookPage(
             }
         }
         if (section == "模型路由") {
-            val catalog = modelRouting.optJSONObject("catalog") ?: JSONObject()
-            val route = modelRouting.optJSONObject("route") ?: JSONObject()
-            val options = catalog.optJSONArray("options") ?: JSONArray()
-            val routeEnabled = route.optBoolean("enabled", false)
-            var selectedModelSlug by remember(modelRouting.toString()) {
-                mutableStateOf(route.optString("modelSlug").ifBlank { catalog.optString("selectedModelSlug") })
-            }
-            var modelMenuExpanded by remember { mutableStateOf(false) }
             item {
                 CardBlock {
                     Text("ChatGPT 原生模型路由", fontWeight = FontWeight.Bold, fontSize = 17.sp)

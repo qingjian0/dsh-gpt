@@ -3,6 +3,7 @@ package com.gpt.hook
 import android.content.Context
 import android.os.Bundle
 import com.gpt.hook.diagnostics.EventBuffer
+import com.gpt.hook.diagnostics.ModuleLogger
 import io.github.libxposed.api.XposedInterface
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,13 +41,13 @@ internal object ModelRoutingHook {
     }
 
     private fun installPickerObserver(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
-        runCatching {
+        runCatching<Unit> {
             val pickerState = classLoader.loadClass("Luzn0")
             val constructors = pickerState.declaredConstructors
             require(constructors.isNotEmpty()) { "model_picker_state_constructor_missing" }
             constructors.forEachIndexed { index, constructor ->
                 constructor.isAccessible = true
-                framework.hook(constructor).setId("dsh.hook.model-catalog.observe.$index").intercept { chain ->
+                framework.hook(constructor).setId("dsh.hook.model-catalog.observe.$index").intercept { chain: XposedInterface.Chain ->
                     val result = chain.proceed()
                     runCatching {
                         val state = chain.getThisObject() ?: return@runCatching
@@ -58,8 +59,8 @@ internal object ModelRoutingHook {
                 }
             }
             ModuleLogger.i("native model picker state observer installed")
-        }.onFailure {
-            ModuleLogger.w("native model picker state hook unavailable: ${it.javaClass.simpleName}")
+        }.onFailure { error: Throwable ->
+            ModuleLogger.w("native model picker state hook unavailable: ${error.javaClass.simpleName}")
         }
     }
 
@@ -126,7 +127,7 @@ internal object ModelRoutingHook {
     }
 
     private fun installRequestOverride(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
-        runCatching {
+        runCatching<Unit> {
             val requestDto = classLoader.loadClass("Lfta1")
             val constructor = requestDto.declaredConstructors.firstOrNull { candidate ->
                 val p = candidate.parameterTypes
@@ -140,7 +141,7 @@ internal object ModelRoutingHook {
             } ?: error("chat_model_override_constructor_missing")
             constructor.isAccessible = true
 
-            framework.hook(constructor).setId("dsh.hook.model-route.request-override").intercept { chain ->
+            framework.hook(constructor).setId("dsh.hook.model-route.request-override").intercept { chain: XposedInterface.Chain ->
                 val args = Array(constructor.parameterCount) { index -> chain.getArg(index) }
                 val contextName = args[2]?.toString().orEmpty()
                 val selectedRoute = route.get()
@@ -163,8 +164,8 @@ internal object ModelRoutingHook {
                 chain.proceed(args)
             }
             ModuleLogger.i("native Chat request model override hook installed")
-        }.onFailure {
-            ModuleLogger.w("native Chat request model override hook unavailable: ${it.javaClass.simpleName}")
+        }.onFailure { error: Throwable ->
+            ModuleLogger.w("native Chat request model override hook unavailable: ${error.javaClass.simpleName}")
         }
     }
 

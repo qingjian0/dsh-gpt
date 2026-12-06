@@ -296,6 +296,7 @@ private fun DshApp(
             val health = backend.get("/health")
             val models = backend.get("/v1/models")
             val hook = backend.get("/v1/hook/status")
+            val events = backend.get("/v1/hook/events")
             val requestDump = backend.get("/v1/request-dump")
             val usage = backend.get("/v1/usage")
 
@@ -304,6 +305,7 @@ private fun DshApp(
                 health = JSONObjectOrEmpty(health.body),
                 models = if (models.code in 200..299) extractArray(models.body, "data", "models") else JSONArray(),
                 hook = if (hook.code in 200..299) JSONObjectOrEmpty(hook.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${hook.code}"),
+                events = if (events.code in 200..299) extractArray(events.body, "events", "data") else JSONArray(),
                 requestDump = if (requestDump.code in 200..299) JSONObjectOrEmpty(requestDump.body) else JSONObject().put("available", false).put("error", "HTTP ${requestDump.code}"),
                 usage = JSONObjectOrEmpty(usage.body),
                 loading = false

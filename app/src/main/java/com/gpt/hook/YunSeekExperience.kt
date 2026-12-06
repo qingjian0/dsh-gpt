@@ -731,7 +731,7 @@ private fun FeatureCard(title: String, subtitle: String, icon: androidx.compose.
     val pressed by interaction.collectIsPressedAsState()
     val color by animateColorAsState(if (pressed) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, tween(90), label = "featureCard")
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(color)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 17.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -750,7 +750,7 @@ private fun FeatureCard(title: String, subtitle: String, icon: androidx.compose.
 @Composable
 private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, trailing: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 15.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp)).padding(horizontal = 15.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)

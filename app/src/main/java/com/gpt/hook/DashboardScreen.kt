@@ -106,7 +106,7 @@ internal fun DashboardScreen(
                     Button(
                         onClick = onCopy,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (online) Color.White else MaterialTheme.colorScheme.primary,
                             contentColor = if (online) MaterialTheme.colorScheme.primary else Color.White
@@ -178,7 +178,7 @@ internal fun DashboardScreen(
         else items(models.take(8), key = { it }) { model ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(17.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -208,7 +208,7 @@ internal fun DashboardScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Text(error, modifier = Modifier.padding(15.dp), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 12.sp)

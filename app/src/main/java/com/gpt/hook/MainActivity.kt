@@ -391,17 +391,16 @@ private fun DshApp(
         state = state.copy(conversations = conversations)
     }
 
-    LaunchedEffect(endpoint, apiKey) {
+    LaunchedEffect(endpoint, apiKey, relayConfig.apiKey) {
         refresh()
-        try {
-            loadTools()
+        runCatching { loadTools() }
+        runCatching {
             val resources = backend.get("/v1/mcp/resources")
-            state = state.copy(
-                resources = extractArray(resources.body, "resources", "data")
-            )
-            runCatching { loadConversations() }
-        } catch (_: Exception) {
+            if (resources.code in 200..299) {
+                state = state.copy(resources = extractArray(resources.body, "resources", "data"))
+            }
         }
+        runCatching { loadConversations() }
     }
 
     Scaffold(

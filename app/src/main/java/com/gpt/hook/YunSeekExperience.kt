@@ -193,8 +193,8 @@ internal fun ChatHubScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HubMetric("提示词", prompts.size.toString(), Modifier.weight(1f))
+                HubMetric("会话", conversations.size.toString(), Modifier.weight(1f))
                 HubMetric("草稿", if (draft.isBlank()) "空" else "已保存", Modifier.weight(1f))
-                HubMetric("工具", "MCP", Modifier.weight(1f))
             }
         }
         item {

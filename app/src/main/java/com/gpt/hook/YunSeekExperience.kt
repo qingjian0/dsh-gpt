@@ -148,6 +148,7 @@ internal fun ChatHubScreen(
     var conversationDetail by remember { mutableStateOf<String?>(null) }
     var conversationDetailError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteConversation by remember { mutableStateOf<ConversationItem?>(null) }
+    var pendingDeletePrompt by remember { mutableStateOf<PromptEntry?>(null) }
     var showNewConversation by remember { mutableStateOf(false) }
     var newConversationTitle by remember { mutableStateOf("") }
     var prompts by remember {
@@ -322,7 +323,7 @@ internal fun ChatHubScreen(
                             IconButton(onClick = {
                                 editingId = prompt.id; editorTitle = prompt.title; editorCategory = prompt.category; editorContent = prompt.content; showEditor = true
                             }) { Icon(Icons.Outlined.Edit, contentDescription = "编辑") }
-                            IconButton(onClick = { persistPrompts(prompts.filterNot { it.id == prompt.id }) }) { Icon(Icons.Outlined.Delete, contentDescription = "删除") }
+                            IconButton(onClick = { pendingDeletePrompt = prompt }) { Icon(Icons.Outlined.Delete, contentDescription = "删除") }
                             IconButton(onClick = {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText(prompt.title, prompt.content))
@@ -345,6 +346,22 @@ internal fun ChatHubScreen(
         item {
             FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行诊断", Icons.Outlined.BugReport, "打开") { onOpenReverse() }
         }
+    }
+
+    if (pendingDeletePrompt != null) {
+        val target = pendingDeletePrompt!!
+        AlertDialog(
+            onDismissRequest = { pendingDeletePrompt = null },
+            title = { Text("删除提示词？") },
+            text = { Text("确定删除“${target.title}”？此操作不可撤销。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    persistPrompts(prompts.filterNot { it.id == target.id })
+                    pendingDeletePrompt = null
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeletePrompt = null }) { Text("取消") } }
+        )
     }
 
     if (showNewConversation) {

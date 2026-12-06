@@ -483,6 +483,11 @@ private fun DshApp(
                             ?: state.models.optString(index).takeIf { it.isNotBlank() }
                     },
                     hookEnabled = state.hook.optBoolean("enabled", false),
+                    hookStatusAvailable = state.hook.optBoolean("ok", false),
+                    targetOnline = state.hook.optBoolean("targetOnline", false),
+                    targetObserved = state.hook.optBoolean("targetObserved", false),
+                    activeHookCount = state.hook.optInt("activeHookCount", 0),
+                    configuredRuleCount = state.hook.optInt("configuredRuleCount", 0),
                     error = state.error,
                     onCopy = {
                         copyText(context, endpoint)

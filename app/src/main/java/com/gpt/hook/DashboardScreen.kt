@@ -50,6 +50,11 @@ internal fun DashboardScreen(
     endpoint: String,
     models: List<String>,
     hookEnabled: Boolean,
+    hookStatusAvailable: Boolean,
+    targetOnline: Boolean,
+    targetObserved: Boolean,
+    activeHookCount: Int,
+    configuredRuleCount: Int,
     error: String?,
     onCopy: () -> Unit,
     onRefresh: () -> Unit
@@ -114,6 +119,50 @@ internal fun DashboardScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("可用模型", models.size.toString(), Icons.Outlined.Memory, Modifier.weight(1f))
                 MetricCard("Hook 配置", if (hookEnabled) "已启用" else "未启用", Icons.Outlined.Extension, Modifier.weight(1f))
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        when {
+                            !hookStatusAvailable -> Icons.Outlined.ErrorOutline
+                            targetOnline -> Icons.Outlined.CheckCircle
+                            else -> Icons.Outlined.Extension
+                        },
+                        contentDescription = null,
+                        tint = when {
+                            !hookStatusAvailable -> MaterialTheme.colorScheme.error
+                            targetOnline -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(23.dp)
+                    )
+                    Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            when {
+                                !hookStatusAvailable -> "Hook 状态服务不可用"
+                                targetOnline -> "ChatGPT 目标进程在线"
+                                targetObserved -> "目标进程报告已过期"
+                                else -> "等待目标进程上报"
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (hookStatusAvailable) "运行 Hook $activeHookCount · 配置规则 $configuredRuleCount"
+                            else "无法确认目标进程和 Hook 安装状态",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
             }
         }
         item {

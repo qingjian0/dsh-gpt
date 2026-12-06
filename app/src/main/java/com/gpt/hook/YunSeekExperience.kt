@@ -452,7 +452,7 @@ internal fun ChatHubScreen(
                     if (conversationDetail != null) {
                         TextButton(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("dsh-conversation.json", conversationDetail))
+                            clipboard.setPrimaryClip(ClipData.newPlainText("dsh-conversation.json", conversationDetail.orEmpty()))
                             Toast.makeText(context, "会话详情 JSON 已复制", Toast.LENGTH_SHORT).show()
                         }) { Text("复制 JSON") }
                     }

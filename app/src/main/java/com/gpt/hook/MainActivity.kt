@@ -51,11 +51,11 @@ import java.net.URL
 import java.util.Locale
 import kotlin.math.max
 
-private val Green = Color(0xFF10A37F)
-private val Ink = Color(0xFF0D0D0D)
+private val Green = Color(0xFF007AFF)
+private val Ink = Color(0xFF1C1C1E)
 private val Muted = Color(0xFF8E8E93)
-private val SurfaceLight = Color(0xFFF7F7F8)
-private val DarkSurface = Color(0xFF303030)
+private val SurfaceLight = Color(0xFFF2F2F7)
+private val DarkSurface = Color(0xFF1C1C1E)
 
 class MainActivity : ComponentActivity() {
 
@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     baseUrl = prefs.getString("base_url", "http://127.0.0.1:8766") ?: "",
                     initialKey = prefs.getString("api_key", "") ?: "",
                     initialRelayConfig = relayConfig,
+                    initialTab = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) 3 else 0,
                     onConfigChange = { url, key ->
                         prefs.edit()
                             .putString("base_url", url)
@@ -106,16 +107,16 @@ private fun DshTheme(
     val scheme = if (dark) {
         darkColorScheme(
             primary = Green,
-            background = Color(0xFF212121),
-            surface = Color(0xFF2B2B2B),
+            background = Color(0xFF000000),
+            surface = DarkSurface,
             onBackground = Color.White,
             onSurface = Color.White,
-            surfaceVariant = Color(0xFF383838)
+            surfaceVariant = Color(0xFF2C2C2E)
         )
     } else {
         lightColorScheme(
             primary = Green,
-            background = Color.White,
+            background = SurfaceLight,
             surface = Color.White,
             onBackground = Ink,
             onSurface = Ink,
@@ -259,6 +260,7 @@ private fun DshApp(
     baseUrl: String,
     initialKey: String,
     initialRelayConfig: RelayConfig,
+    initialTab: Int,
     onConfigChange: (String, String) -> Unit,
     onRelayConfigChange: (RelayConfig) -> Unit,
     dark: Boolean,
@@ -267,7 +269,7 @@ private fun DshApp(
     var endpoint by remember { mutableStateOf(baseUrl) }
     var apiKey by remember { mutableStateOf(initialKey) }
     var relayConfig by remember { mutableStateOf(initialRelayConfig) }
-    var currentTab by remember { mutableIntStateOf(0) }
+    var currentTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var state by remember { mutableStateOf(AppState()) }
     var configExpanded by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -1902,7 +1904,7 @@ private fun HookPage(
         showEditor = true
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -2256,14 +2258,14 @@ private fun CardBlock(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column(
-            Modifier.padding(17.dp),
+            Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

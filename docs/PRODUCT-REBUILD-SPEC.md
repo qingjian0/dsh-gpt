@@ -18,6 +18,28 @@ Rebuild DSH-GPT as a native Android companion + narrowly scoped ChatGPT-process 
 
 The reference project is useful for its feature taxonomy and UX patterns: independent feature categories, searchable settings, local-first chat tools, prompt library, data center, privacy controls, drafts, immersive reading, and conservative experimental-feature gating. ChatGPT internals and protocol adapters must be implemented independently.
 
+## 1.1 Reference fidelity requirement — UI and functionality
+
+The reference is the primary product specification for both **visual design and feature behavior**, not merely a source of ideas. Rebuild the user-facing experience against the reference in two parallel tracks:
+
+**UI/interaction parity**
+- Inventory every reachable screen, tab, settings category, dialog, bottom sheet, card, list row, editor, empty state, loading state, error state and navigation transition in the reference.
+- Reproduce the information hierarchy, navigation model, density, spacing, typography, icon treatment, color system, component shapes, feedback, gestures and interaction sequences as closely as practical.
+- Use reference screenshots and actual runtime behavior as visual acceptance evidence. Do not substitute a generic Material settings template or retain the old DSH-GPT visual structure merely recolored.
+- Translate the reference design into native Android/Compose components and adapt platform conventions only where required for usability or host compatibility.
+
+**Functional parity**
+- Build a complete feature inventory from the reference README, feature matrix, settings catalogue, changelog and source-visible implementation.
+- For each reference feature, record: user-visible behavior, entry point, settings, data model, host dependency, permission, compatibility constraint, DSH-GPT implementation, tests and parity status.
+- Preserve the reference's feature grouping and interaction semantics unless ChatGPT's architecture makes a specific behavior impossible or unsafe; document each deviation rather than silently dropping it.
+- Separate reusable standalone module functions from DeepSeek-specific host adapters. Reimplement host-dependent behavior for ChatGPT; do not copy DeepSeek endpoints, database assumptions, model identifiers or class hooks.
+- A feature may be marked complete only when both its UI/interaction and its underlying behavior pass their respective acceptance tests.
+
+**Parity tracking**
+- Maintain a screen-by-screen UI parity matrix and a feature-by-feature functional parity matrix.
+- Status values: Not inventoried, Designed, UI implemented, Logic implemented, Integrated, Tested, Device accepted, Blocked/unsupported.
+- Release readiness is based on the matrices, not on a handful of representative pages or a successful APK build.
+
 ## 2. Non-goals and hard boundaries
 
 - Do not implement account/login/region unlocks, credential capture, quota unlocks, anti-ban, risk-control bypass, device-fingerprint spoofing, or evasion/disguise behavior.

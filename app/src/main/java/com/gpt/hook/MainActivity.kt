@@ -251,6 +251,7 @@ internal data class ConversationItem(
 
 private data class AppState(
     val conversations: List<ConversationItem> = emptyList(),
+    val conversationError: String? = null,
     val online: Boolean = false,
     val health: JSONObject = JSONObject(),
     val models: JSONArray = JSONArray(),
@@ -388,7 +389,7 @@ private fun DshApp(
                 )
             }
         }
-        state = state.copy(conversations = conversations)
+        state = state.copy(conversations = conversations, conversationError = null)
     }
 
     LaunchedEffect(endpoint, apiKey, relayConfig.apiKey) {
@@ -401,6 +402,7 @@ private fun DshApp(
             }
         }
         runCatching { loadConversations() }
+            .onFailure { state = state.copy(conversationError = readableError(it)) }
     }
 
     Scaffold(
@@ -504,10 +506,15 @@ private fun DshApp(
                 1 -> ChatHubScreen(
                     context = context,
                     conversations = state.conversations,
+                    conversationError = state.conversationError,
                     onRefreshSessions = {
                         scope.launch {
                             runCatching { loadConversations() }
-                                .onFailure { notify(it.message ?: "会话加载失败") }
+                                .onSuccess { state = state.copy(conversationError = null) }
+                                .onFailure {
+                                    state = state.copy(conversationError = readableError(it))
+                                    notify(it.message ?: "会话加载失败")
+                                }
                         }
                     },
                     onCreateConversation = { title ->
@@ -519,6 +526,7 @@ private fun DshApp(
                                 )
                                 if (result.code !in 200..299) throw Exception("创建会话失败：HTTP ${result.code}")
                                 loadConversations()
+                                state = state.copy(conversationError = null)
                                 notify("本地会话已创建")
                             }.onFailure { notify(it.message ?: "创建会话失败") }
                         }
@@ -529,6 +537,7 @@ private fun DshApp(
                                 val result = backend.delete("/v1/conversations/$id")
                                 if (result.code !in 200..299) throw Exception("删除失败：HTTP ${result.code}")
                                 loadConversations()
+                                state = state.copy(conversationError = null)
                                 notify("会话已删除")
                             }.onFailure { notify(it.message ?: "删除失败") }
                         }

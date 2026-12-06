@@ -135,6 +135,7 @@ private data class PromptEntry(val id: String, val title: String, val category: 
 internal fun ChatHubScreen(
     context: Context,
     conversations: List<ConversationItem>,
+    conversationError: String?,
     onRefreshSessions: () -> Unit,
     onCreateConversation: (String) -> Unit,
     onDeleteConversation: (String) -> Unit,
@@ -246,7 +247,12 @@ internal fun ChatHubScreen(
             sessionQuery.isBlank() || it.title.contains(sessionQuery, true) || it.model.contains(sessionQuery, true)
         }
         if (filteredSessions.isEmpty()) {
-            item { EmptyPanel("暂无本地会话", "通过本地 Gateway 创建的会话会显示在这里。确认 API 接入已配置后可刷新。") }
+            item {
+                EmptyPanel(
+                    if (conversationError.isNullOrBlank()) "暂无本地会话" else "会话暂不可用",
+                    conversationError ?: "通过本地 Gateway 创建的会话会显示在这里。确认 API 接入已配置后可刷新。"
+                )
+            }
         } else {
             items(filteredSessions, key = { "conversation-${it.id}" }) { conversation ->
                 Card(

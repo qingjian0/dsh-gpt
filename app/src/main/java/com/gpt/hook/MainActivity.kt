@@ -402,7 +402,7 @@ private fun DshApp(
             }
         }
         runCatching { loadConversations() }
-            .onFailure { state = state.copy(conversationError = readableError(it)) }
+            .onFailure { state = state.copy(conversationError = readableError(it as? Exception ?: Exception(it))) }
     }
 
     Scaffold(
@@ -512,7 +512,7 @@ private fun DshApp(
                             runCatching { loadConversations() }
                                 .onSuccess { state = state.copy(conversationError = null) }
                                 .onFailure {
-                                    state = state.copy(conversationError = readableError(it))
+                                    state = state.copy(conversationError = readableError(it as? Exception ?: Exception(it)))
                                     notify(it.message ?: "会话加载失败")
                                 }
                         }

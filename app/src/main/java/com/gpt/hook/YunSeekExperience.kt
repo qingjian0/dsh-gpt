@@ -430,7 +430,16 @@ internal fun ChatHubScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { conversationDetail = null; conversationDetailError = null }) { Text("关闭") }
+                Row {
+                    if (conversationDetail != null) {
+                        TextButton(onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("dsh-conversation.json", conversationDetail))
+                            Toast.makeText(context, "会话详情 JSON 已复制", Toast.LENGTH_SHORT).show()
+                        }) { Text("复制 JSON") }
+                    }
+                    TextButton(onClick = { conversationDetail = null; conversationDetailError = null }) { Text("关闭") }
+                }
             }
         )
     }

@@ -36,7 +36,7 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
      */
     private val signatureIndex = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** (send 解禁时间戳, 查询时间) —— 30 秒内复用，避免每个请求都探测 */
-    @Volatile private var blockedCache: Pair<Long, Long>? = null
+    @Volatile private var blockedStatusCache: Pair<JSONObject, Long>? = null
     @Volatile private var running = false
 
     val port: Int get() = cfg.port
@@ -149,6 +149,7 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
                     target.startsWith("/v1/hook/discovery/") -> hookDiscovery(out, method, target)
                     target == "/v1/conversations" || target.startsWith("/v1/conversations/") ->
                         conversationRoute(out, method, target, body, headers)
+                    target == "/v1/chatgpt/limits" && method == "GET" -> chatgptLimitsRoute(out)
                     target == "/v1/usage" && method == "GET" -> json(out, 200, UsageMeter.snapshot(context).toString())
                     method == "POST" && target == "/v1/chat/completions" ->
                         measureUsage(body ?: ByteArray(0)) { chat(out, body ?: ByteArray(0), headers) }
@@ -1020,37 +1021,64 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
             .onFailure { json(out, 502, err("mcp_error", it.message ?: "open failed")) }
     }
 
-    private fun sendBlockedUntil(): Long {
+    private fun chatgptLimitsRoute(out: OutputStream) {
+        val status = sendLimitStatus()
+        json(out, if (status.optString("state") == "unknown") 502 else 200, status.toString())
+    }
+
+    /**
+     * Read the account's official send restriction state. This is observational:
+     * it never changes server-side limits or attempts to bypass them.
+     */
+    private fun sendLimitStatus(): JSONObject {
         val now = System.currentTimeMillis()
-        val cached = blockedCache
-        if (cached != null && now - cached.second < 30_000L) return cached.first
-        var until = 0L
-        runCatching {
+        val cached = blockedStatusCache
+        if (cached != null && now - cached.second < 30_000L) return JSONObject(cached.first.toString())
+
+        val status = try {
             val body = JSONObject().put("conversation_id", JSONObject.NULL)
                 .put("gizmo_id", JSONObject.NULL).put("model", "auto")
                 .toString().toByteArray(Charsets.UTF_8)
             val conn = ChatGptClient(cfg).open("POST", "/backend-api/conversation/init", body, "application/json")
             try {
-                if (conn.responseCode == 200) {
+                val code = conn.responseCode
+                if (code != 200) {
+                    JSONObject().put("state", "unknown").put("error", "upstream_http_$code")
+                } else {
                     val root = JSONObject(conn.inputStream.bufferedReader().readText())
                     val list = root.optJSONArray("blocked_features") ?: JSONArray()
+                    var resetsAt = 0L
+                    var featureReported = false
                     for (i in 0 until list.length()) {
-                        val f = list.optJSONObject(i) ?: continue
-                        if (f.optString("name") == "send") {
-                            val iso = f.optString("resets_after")
-                            until = runCatching {
-                                java.time.Instant.parse(iso).toEpochMilli()
+                        val feature = list.optJSONObject(i) ?: continue
+                        if (feature.optString("name") == "send") {
+                            featureReported = true
+                            resetsAt = runCatching {
+                                java.time.Instant.parse(feature.optString("resets_after")).toEpochMilli()
                             }.getOrDefault(0L)
                         }
                     }
+                    val blocked = resetsAt > now
+                    JSONObject()
+                        .put("state", if (blocked) "blocked" else "available")
+                        .put("sendBlocked", blocked)
+                        .put("resetsAtMs", if (resetsAt > 0L) resetsAt else JSONObject.NULL)
+                        .put("secondsUntilReset", if (blocked) ((resetsAt - now) / 1000L).coerceAtLeast(0L) else 0L)
+                        .put("featureReported", featureReported)
                 }
             } finally {
                 runCatching { conn.disconnect() }
             }
+        } catch (t: Throwable) {
+            JSONObject().put("state", "unknown").put("error", t.javaClass.simpleName)
         }
-        blockedCache = until to now
-        return until
+        status.put("checkedAtMs", now).put("source", "chatgpt_conversation_init")
+        blockedStatusCache = JSONObject(status.toString()) to now
+        return status
     }
+
+    private fun sendBlockedUntil(): Long =
+        sendLimitStatus().optLong("resetsAtMs", 0L)
 
     private fun sha256(value: String): String {
         val d = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))

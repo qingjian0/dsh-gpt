@@ -100,6 +100,9 @@ internal fun DashboardScreen(
                         )
                     }
                     Text(endpoint, color = bodyColor, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (!error.isNullOrBlank()) {
+                        Text(error, color = bodyColor, fontSize = 11.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
                     Button(
                         onClick = onCopy,
                         modifier = Modifier.fillMaxWidth(),
@@ -118,7 +121,7 @@ internal fun DashboardScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("可用模型", models.size.toString(), Icons.Outlined.Memory, Modifier.weight(1f))
-                MetricCard("Hook 配置", if (hookEnabled) "已启用" else "未启用", Icons.Outlined.Extension, Modifier.weight(1f))
+                MetricCard("动态规则", if (hookEnabled) "已启用" else "已关闭", Icons.Outlined.Extension, Modifier.weight(1f))
             }
         }
         item {

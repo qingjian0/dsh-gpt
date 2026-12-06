@@ -1888,7 +1888,7 @@ private fun HookPage(
     val ruleItems = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }
     val eventItems = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
     val filteredRules = ruleItems.filter { search.isBlank() || it.optString("className").contains(search, true) || it.optString("methodName").contains(search, true) || it.optString("id").contains(search, true) }
-    val filteredEvents = eventItems.filter { search.isBlank() || it.optString("class").contains(search, true) || it.optString("method").contains(search, true) || it.optString("ruleId").contains(search, true) }
+    val filteredEvents = eventItems.filter { search.isBlank() || it.optString("class", it.optString("className")).contains(search, true) || it.optString("method", it.optString("methodName")).contains(search, true) || it.optString("ruleId").contains(search, true) }
     val task = hook.optJSONObject("discoveryTask") ?: JSONObject()
     val discoveryResult = hook.optJSONObject("discoveryResult") ?: JSONObject()
     val applyReport = hook.optJSONObject("lastApplyReport") ?: JSONObject()
@@ -2000,7 +2000,7 @@ private fun HookPage(
             val modelCandidates = (0 until modelClasses.length()).mapNotNull { index -> modelClasses.optJSONObject(index) }
                 .filter { item ->
                     val name = item.optString("className").lowercase()
-                    listOf("model", "composer", "conversation", "message", "picker", "selection").any(name::contains)
+                    listOf("model", "composer", "conversation", "message", "picker", "selection").any { token -> name.contains(token) }
                 }.take(16)
             if (modelCandidates.isEmpty()) item {
                 CardBlock {
@@ -2200,11 +2200,13 @@ private fun HookPage(
             if (filteredEvents.isEmpty()) item { CardBlock { Text("暂无匹配事件"); Text("事件仅包含规则、类 / 方法元数据、耗时和异常，不包含参数和凭证。", color = Muted, fontSize = 12.sp) } }
             else items(filteredEvents.takeLast(100).reversed()) { event ->
                 CardBlock {
-                    Text(event.optString("method", "未知方法"), fontWeight = FontWeight.SemiBold)
-                    Text(event.optString("class", "未知类"), color = Muted, fontSize = 11.sp)
+                    Text(event.optString("method", event.optString("methodName", "未知方法")), fontWeight = FontWeight.SemiBold)
+                    Text(event.optString("class", event.optString("className", "未知类")), color = Muted, fontSize = 11.sp)
                     StatusValue("规则", event.optString("ruleId", event.optString("rule_id", "—")))
                     StatusValue("耗时", "${event.optLong("elapsedMs", event.optLong("durationMs", 0L))} ms")
                     StatusValue("异常", event.optString("exception", "无"))
+                    if (event.has("elapsedNanos")) StatusValue("耗时", event.optLong("elapsedNanos").toString() + " ns")
+                    if (event.has("sequence")) StatusValue("序号", event.optLong("sequence").toString())
                     StatusValue("时间", event.optString("timestamp", "—"))
                 }
             }

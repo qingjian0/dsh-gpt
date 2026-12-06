@@ -158,10 +158,27 @@ internal fun ChatHubScreen(
     var newConversationTitle by remember { mutableStateOf("") }
     var prompts by remember {
         mutableStateOf(runCatching {
-            val raw = prefs.getString("prompts", "[]") ?: "[]"
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { i ->
-                array.optJSONObject(i)?.let { PromptEntry(it.optString("id"), it.optString("title"), it.optString("category"), it.optString("content")) }
+            val stored = prefs.getString("prompts", null)
+            if (stored == null) {
+                val defaults = listOf(
+                    PromptEntry("builtin-general", "先澄清再解决", "通用", "先准确复述目标与约束。缺少关键信息时只问一个最重要的问题；信息足够时直接给出可执行结果，并明确事实、推断与不确定项。"),
+                    PromptEntry("builtin-research", "证据驱动研究", "研究", "围绕问题寻找一手资料和高可信来源。区分已证实事实、来源观点和推断；对冲突证据进行比较，不编造引用，最后给出结论与仍待验证的问题。"),
+                    PromptEntry("builtin-code-review", "严格代码审查", "代码审查", "按正确性、安全性、兼容性、性能和可维护性审查代码。优先报告可复现的问题，给出文件位置、触发条件、影响和最小修复方案；不要把风格偏好当成缺陷。"),
+                    PromptEntry("builtin-debug", "系统化故障定位", "代码审查", "从实际错误和运行证据出发，建立最短复现路径。先排除环境、配置和依赖问题，再定位代码根因；每次只改变必要变量，修复后运行针对性回归测试。"),
+                    PromptEntry("builtin-writing", "清晰专业写作", "写作", "使用准确、自然、结构清晰的语言。删除空话和重复表达，保留必要细节；根据目标读者调整术语和语气，不添加未经提供或验证的事实。"),
+                    PromptEntry("builtin-translation", "忠实自然翻译", "翻译", "准确传达原文含义、语气、上下文和专业术语。不要擅自增删信息；遇到歧义时结合上下文处理，确实无法判断时标注歧义。")
+                )
+                val array = JSONArray()
+                defaults.forEach { item ->
+                    array.put(JSONObject().put("id", item.id).put("title", item.title).put("category", item.category).put("content", item.content))
+                }
+                prefs.edit().putString("prompts", array.toString()).apply()
+                defaults
+            } else {
+                val array = JSONArray(stored)
+                (0 until array.length()).mapNotNull { i ->
+                    array.optJSONObject(i)?.let { PromptEntry(it.optString("id"), it.optString("title"), it.optString("category"), it.optString("content")) }
+                }
             }
         }.getOrDefault(emptyList()))
     }
@@ -349,6 +366,12 @@ internal fun ChatHubScreen(
                                 editingId = prompt.id; editorTitle = prompt.title; editorCategory = prompt.category; editorContent = prompt.content; showEditor = true
                             }) { Icon(Icons.Outlined.Edit, contentDescription = "编辑") }
                             IconButton(onClick = { pendingDeletePrompt = prompt }) { Icon(Icons.Outlined.Delete, contentDescription = "删除") }
+                            IconButton(onClick = {
+                                val nextDraft = if (draft.isBlank()) prompt.content else "$draft\n\n${prompt.content}"
+                                draft = nextDraft
+                                prefs.edit().putString("draft", nextDraft).apply()
+                                Toast.makeText(context, "提示词已填入草稿箱", Toast.LENGTH_SHORT).show()
+                            }) { Icon(Icons.Outlined.ArrowDownward, contentDescription = "填入草稿") }
                             IconButton(onClick = {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText(prompt.title, prompt.content))

@@ -17,9 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -61,6 +64,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.launch
 
 private val YunBlue = Color(0xFF3478F6)
 private val YunMuted = Color(0xFF7A7F87)
@@ -129,10 +134,14 @@ internal fun ChatHubScreen(
     onRefreshSessions: () -> Unit,
     onDeleteConversation: (String) -> Unit,
     onExportConversation: (String) -> Unit,
+    onLoadConversation: suspend (String) -> String,
     onOpenTools: () -> Unit,
     onOpenReverse: () -> Unit
 ) {
     val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
+    val scope = rememberCoroutineScope()
+    var conversationDetail by remember { mutableStateOf<String?>(null) }
+    var conversationDetailError by remember { mutableStateOf<String?>(null) }
     var prompts by remember {
         mutableStateOf(runCatching {
             val raw = prefs.getString("prompts", "[]") ?: "[]"
@@ -241,6 +250,15 @@ internal fun ChatHubScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        IconButton(onClick = {
+                            scope.launch {
+                                runCatching { onLoadConversation(conversation.id) }
+                                    .onSuccess { conversationDetail = it; conversationDetailError = null }
+                                    .onFailure { conversationDetailError = it.message ?: "读取会话失败" }
+                            }
+                        }) {
+                            Icon(Icons.Outlined.Visibility, contentDescription = "查看会话")
+                        }
                         IconButton(onClick = { onExportConversation(conversation.id) }) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = "导出会话")
                         }
@@ -298,6 +316,25 @@ internal fun ChatHubScreen(
         item {
             FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行诊断", Icons.Outlined.BugReport, "打开") { onOpenReverse() }
         }
+    }
+
+    if (conversationDetail != null || conversationDetailError != null) {
+        AlertDialog(
+            onDismissRequest = { conversationDetail = null; conversationDetailError = null },
+            title = { Text("会话详情") },
+            text = {
+                Box(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    Text(
+                        conversationDetailError ?: conversationDetail.orEmpty(),
+                        fontSize = 11.sp,
+                        color = if (conversationDetailError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { conversationDetail = null; conversationDetailError = null }) { Text("关闭") }
+            }
+        )
     }
 
     if (showEditor) {

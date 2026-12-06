@@ -527,6 +527,11 @@ private fun DshApp(
                             }.onFailure { notify(it.message ?: "导出失败") }
                         }
                     },
+                    onLoadConversation = { id ->
+                        val result = backend.get("/v1/conversations/$id")
+                        if (result.code !in 200..299) throw Exception("读取会话失败：HTTP ${result.code}")
+                        JSONObject(result.body).toString(2)
+                    },
                     onOpenTools = { currentTab = 5 },
                     onOpenReverse = { currentTab = 2 }
                 )

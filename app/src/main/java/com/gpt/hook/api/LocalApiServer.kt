@@ -1049,22 +1049,27 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
                     val list = root.optJSONArray("blocked_features") ?: JSONArray()
                     var resetsAt = 0L
                     var featureReported = false
+                    var resetTimeKnown = false
                     for (i in 0 until list.length()) {
                         val feature = list.optJSONObject(i) ?: continue
                         if (feature.optString("name") == "send") {
                             featureReported = true
-                            resetsAt = runCatching {
-                                java.time.Instant.parse(feature.optString("resets_after")).toEpochMilli()
-                            }.getOrDefault(0L)
+                            val parsed = runCatching { java.time.Instant.parse(feature.optString("resets_after")).toEpochMilli() }.getOrNull()
+                            if (parsed != null) {
+                                resetsAt = parsed
+                                resetTimeKnown = true
+                            }
                         }
                     }
-                    val blocked = resetsAt > now
+                    val blocked = resetTimeKnown && resetsAt > now
+                    val state = if (featureReported && !resetTimeKnown) "unknown" else if (blocked) "blocked" else "available"
                     JSONObject()
-                        .put("state", if (blocked) "blocked" else "available")
-                        .put("sendBlocked", blocked)
-                        .put("resetsAtMs", if (resetsAt > 0L) resetsAt else JSONObject.NULL)
+                        .put("state", state)
+                        .put("sendBlocked", if (state == "unknown") JSONObject.NULL else blocked)
+                        .put("resetsAtMs", if (resetTimeKnown && resetsAt > 0L) resetsAt else JSONObject.NULL)
                         .put("secondsUntilReset", if (blocked) ((resetsAt - now) / 1000L).coerceAtLeast(0L) else 0L)
                         .put("featureReported", featureReported)
+                        .put("resetTimeKnown", resetTimeKnown)
                 }
             } finally {
                 runCatching { conn.disconnect() }

@@ -70,7 +70,8 @@ class MainModule : XposedModule() {
         installContextBootstrap()
         installFloatingEntryHook()
         ChatGptUiObserver.installDialogHook(this, eventBuffer)
-        SendControlOverride.install(this, eventBuffer)
+        ChatGptUiObserver.installComposeRateLimitHooks(this, param.classLoader, eventBuffer)
+        SendControlOverride.install(this, param.classLoader, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)
         activeRuntime = hookRuntime

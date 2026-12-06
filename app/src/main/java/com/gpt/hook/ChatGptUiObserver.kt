@@ -10,11 +10,13 @@ import com.gpt.hook.diagnostics.EventBuffer
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicLong
 
-/** Observes quota dialogs without retaining their text. */
+/** Observes Android dialogs and Compose quota sheets without retaining their text. */
 internal object ChatGptUiObserver {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedDialogs = Collections.synchronizedMap(WeakHashMap<Dialog, Boolean>())
+    private val lastComposeQuotaEventAt = AtomicLong(0L)
 
     fun scanActivity(activity: Activity, events: EventBuffer) {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
@@ -34,7 +36,67 @@ internal object ChatGptUiObserver {
                 result
             }
         }.onFailure {
-            // Dialog observation is optional; send-control handling remains active.
+            // Dialog observation is optional; Compose observation is installed separately.
+        }
+    }
+
+    /**
+     * ChatGPT 1.2026.335 renders its rate-limit bottom sheet through Compose,
+     * not necessarily android.app.Dialog. These minified DEX entry points were
+     * identified from RateLimitBottomSheetRenderer/RateLimitBottomSheetImpl.
+     */
+    fun installComposeRateLimitHooks(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        hookComposeMethod(
+            framework, classLoader, events,
+            className = "ne", methodName = "g", parameterCount = 9,
+            hookId = "dsh.hook.compose.rate-limit.renderer"
+        )
+        hookComposeMethod(
+            framework, classLoader, events,
+            className = "bxn1", methodName = "A", parameterCount = 9,
+            hookId = "dsh.hook.compose.rate-limit.impl"
+        )
+    }
+
+    private fun hookComposeMethod(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer,
+        className: String,
+        methodName: String,
+        parameterCount: Int,
+        hookId: String
+    ) {
+        runCatching {
+            val type = classLoader.loadClass(className)
+            val method = type.declaredMethods.firstOrNull { candidate ->
+                val parameters = candidate.parameterTypes
+                candidate.name == methodName &&
+                    parameters.size == parameterCount &&
+                    parameters.lastOrNull() == Int::class.javaPrimitiveType &&
+                    parameters.getOrNull(parameterCount - 2)?.name == "p6s"
+            } ?: error("Compose quota entry point not found: $className.$methodName")
+
+            framework.hook(method).setId(hookId).intercept { chain ->
+                val result = chain.proceed()
+                val now = System.currentTimeMillis()
+                val previous = lastComposeQuotaEventAt.get()
+                if (now - previous > 2500L && lastComposeQuotaEventAt.compareAndSet(previous, now)) {
+                    events.recordSystemEvent(
+                        "builtin.quota-compose-sheet",
+                        type.name,
+                        methodName,
+                        "category=rate_limit_bottom_sheet"
+                    )
+                }
+                result
+            }
+        }.onFailure {
+            // Version-specific Compose entry points are optional; keep the Dialog fallback.
         }
     }
 

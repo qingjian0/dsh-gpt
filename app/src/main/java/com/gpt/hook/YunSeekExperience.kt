@@ -142,6 +142,7 @@ internal fun ChatHubScreen(
     val scope = rememberCoroutineScope()
     var conversationDetail by remember { mutableStateOf<String?>(null) }
     var conversationDetailError by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteConversation by remember { mutableStateOf<ConversationItem?>(null) }
     var prompts by remember {
         mutableStateOf(runCatching {
             val raw = prefs.getString("prompts", "[]") ?: "[]"
@@ -262,7 +263,7 @@ internal fun ChatHubScreen(
                         IconButton(onClick = { onExportConversation(conversation.id) }) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = "导出会话")
                         }
-                        IconButton(onClick = { onDeleteConversation(conversation.id) }) {
+                        IconButton(onClick = { pendingDeleteConversation = conversation }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "删除会话")
                         }
                     }
@@ -316,6 +317,24 @@ internal fun ChatHubScreen(
         item {
             FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行诊断", Icons.Outlined.BugReport, "打开") { onOpenReverse() }
         }
+    }
+
+    if (pendingDeleteConversation != null) {
+        val target = pendingDeleteConversation!!
+        AlertDialog(
+            onDismissRequest = { pendingDeleteConversation = null },
+            title = { Text("删除本地会话？") },
+            text = { Text("将删除“${target.title}”及其本地保存的消息记录。此操作不可撤销。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteConversation(target.id)
+                    pendingDeleteConversation = null
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteConversation = null }) { Text("取消") }
+            }
+        )
     }
 
     if (conversationDetail != null || conversationDetailError != null) {

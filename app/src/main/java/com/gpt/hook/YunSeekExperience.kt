@@ -247,6 +247,20 @@ internal fun ChatHubScreen(
                 shape = RoundedCornerShape(16.dp)
             )
         }
+        if (!conversationError.isNullOrBlank()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("会话同步失败", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text(conversationError, fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            }
+        }
         val filteredSessions = conversations.filter {
             sessionQuery.isBlank() || it.title.contains(sessionQuery, true) || it.model.contains(sessionQuery, true)
         }

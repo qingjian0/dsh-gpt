@@ -249,6 +249,7 @@ private data class AppState(
     val requestDump: JSONObject = JSONObject(),
     val usage: JSONObject = JSONObject(),
     val limits: JSONObject = JSONObject(),
+    val modelRouting: JSONObject = JSONObject(),
     val latency: List<LatencyPoint> = emptyList(),
     val history: List<ToolCallRecord> = emptyList(),
     val loading: Boolean = false,
@@ -303,6 +304,7 @@ private fun DshApp(
             val requestDump = backend.get("/v1/request-dump")
             val usage = backend.get("/v1/usage")
             val limits = backend.get("/v1/chatgpt/limits")
+            val modelRouting = backend.get("/v1/hook/model-routing")
 
             state = state.copy(
                 online = health.code in 200..299,
@@ -313,6 +315,7 @@ private fun DshApp(
                 requestDump = if (requestDump.code in 200..299) JSONObjectOrEmpty(requestDump.body) else JSONObject().put("available", false).put("error", "HTTP ${requestDump.code}"),
                 usage = JSONObjectOrEmpty(usage.body),
                 limits = JSONObjectOrEmpty(limits.body),
+                modelRouting = JSONObjectOrEmpty(modelRouting.body),
                 loading = false
             )
         } catch (e: Exception) {
@@ -632,6 +635,7 @@ private fun DshApp(
                 3 -> HookPage(
                     hook = state.hook,
                     limits = state.limits,
+                    modelRouting = state.modelRouting,
                     events = state.events,
                     requestDump = state.requestDump,
                     onSetDumpEnabled = { enabled ->
@@ -665,15 +669,29 @@ private fun DshApp(
                                 val eventResult = backend.get("/v1/hook/events")
                                 val dumpResult = backend.get("/v1/request-dump")
                                 val limitsResult = backend.get("/v1/chatgpt/limits")
+                                val modelRoutingResult = backend.get("/v1/hook/model-routing")
                                 state = state.copy(
                                     hook = if (result.code in 200..299) JSONObjectOrEmpty(result.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${result.code}"),
                                     events = extractArray(eventResult.body, "events", "data"),
                                     requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}"),
-                                    limits = JSONObjectOrEmpty(limitsResult.body)
+                                    limits = JSONObjectOrEmpty(limitsResult.body),
+                                    modelRouting = JSONObjectOrEmpty(modelRoutingResult.body)
                                 )
                                 notify("Hook 状态已更新")
                             } catch (e: Exception) {
                                 notify(readableError(e))
+                            }
+                        }
+                    },
+                    onSetModelRoute = { route ->
+                        scope.launch {
+                            try {
+                                val result = backend.put("/v1/hook/model-routing", route)
+                                if (result.code !in 200..299) throw Exception(JSONObjectOrEmpty(result.body).optString("error", "模型路由设置失败"))
+                                state = state.copy(modelRouting = JSONObjectOrEmpty(result.body).put("catalog", state.modelRouting.optJSONObject("catalog") ?: JSONObject()))
+                                notify(if (route.optBoolean("enabled", false)) "模型路由已启用" else "已恢复 ChatGPT 原生模型选择")
+                            } catch (e: Exception) {
+                                notify(e.message ?: "模型路由设置失败")
                             }
                         }
                     },
@@ -1854,11 +1872,13 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
 private fun HookPage(
     hook: JSONObject,
     limits: JSONObject,
+    modelRouting: JSONObject,
     events: JSONArray,
     requestDump: JSONObject,
     onSetDumpEnabled: (Boolean) -> Unit,
     onClearDump: () -> Unit,
     onRefresh: () -> Unit,
+    onSetModelRoute: (JSONObject) -> Unit,
     onSaveRule: (JSONObject) -> Unit,
     onSetEnabled: (Boolean) -> Unit,
     onDiscover: (JSONObject) -> Unit
@@ -1983,17 +2003,74 @@ private fun HookPage(
             }
         }
         if (section == "模型路由") {
+            val catalog = modelRouting.optJSONObject("catalog") ?: JSONObject()
+            val route = modelRouting.optJSONObject("route") ?: JSONObject()
+            val options = catalog.optJSONArray("options") ?: JSONArray()
+            val routeEnabled = route.optBoolean("enabled", false)
+            var selectedModelSlug by remember(modelRouting.toString()) {
+                mutableStateOf(route.optString("modelSlug").ifBlank { catalog.optString("selectedModelSlug") })
+            }
+            var modelMenuExpanded by remember { mutableStateOf(false) }
             item {
                 CardBlock {
-                    Text("原生模型路由定位", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("先从当前 ChatGPT 版本的 DEX 中定位模型选择器、会话状态和模型 ID 持有类，再挂接原生菜单与实际状态。", color = Muted, fontSize = 12.sp)
+                    Text("ChatGPT 原生模型路由", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (routeEnabled) "DSH 模型覆盖已启用" else "跟随 ChatGPT 原生选择", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        StatusPill(if (routeEnabled) "已启用" else "原生")
+                    }
+                    StatusValue("模型目录", if (options.length() > 0) "已读取账号可用模型 · ${options.length()} 项" else "等待 ChatGPT 模型选择器数据")
+                    StatusValue("当前原生模型", catalog.optString("selectedModelSlug").ifBlank { "尚未读取" })
+                    StatusValue("当前覆盖模型", if (routeEnabled) route.optString("modelSlug") else "未覆盖")
+                    if (options.length() > 0) {
+                        Box {
+                            OutlinedButton(onClick = { modelMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(selectedModelSlug.ifBlank { "选择模型" }, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+                                Icon(Icons.Outlined.ExpandMore, null)
+                            }
+                            DropdownMenu(expanded = modelMenuExpanded, onDismissRequest = { modelMenuExpanded = false }) {
+                                for (index in 0 until options.length()) {
+                                    val option = options.optJSONObject(index) ?: continue
+                                    val slug = option.optString("modelSlug")
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(slug, fontWeight = FontWeight.SemiBold)
+                                                val effort = option.optString("thinkingEffortSlug")
+                                                if (effort.isNotBlank()) Text("Thinking · $effort", color = Muted, fontSize = 11.sp)
+                                            }
+                                        },
+                                        leadingIcon = { RadioButton(selected = selectedModelSlug == slug, onClick = null) },
+                                        onClick = { selectedModelSlug = slug; modelMenuExpanded = false }
+                                    )
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                onSetModelRoute(JSONObject().put("enabled", true).put("context", "Chat").put("modelSlug", selectedModelSlug))
+                            },
+                            enabled = targetOnline && selectedModelSlug.isNotBlank() && (0 until options.length()).any { options.optJSONObject(it)?.optString("modelSlug") == selectedModelSlug },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("应用模型路由") }
+                        TextButton(onClick = { onSetModelRoute(JSONObject().put("enabled", false).put("context", "Chat")) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("恢复 ChatGPT 原生模型选择")
+                        }
+                    } else {
+                        Text("请打开 ChatGPT 的模型选择器一次。Hook 会从当前账号实际显示的候选项中读取 modelSlug；不会自行编造或添加账号无权使用的模型。", color = Muted, fontSize = 12.sp)
+                    }
+                    Text("路由 Hook 作用于 Chat 请求的 model_request_override_model_slug；Work / Tpp 上下文不受影响。", color = Muted, fontSize = 11.sp)
+                }
+            }
+            item {
+                CardBlock {
+                    Text("模型路由逆向诊断", fontWeight = FontWeight.SemiBold)
+                    Text("当前静态目标版本：ChatGPT 1.2026.335。模型目录来自 Luzn0 / Li0o0；请求覆盖字段由 Lfta1 经 Lexl1.i 序列化。", color = Muted, fontSize = 11.sp)
                     Button(
                         onClick = { onDiscover(JSONObject().put("prefix", "com.openai.").put("limit", 500).put("cursor", 0)) },
                         enabled = targetOnline,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Icon(Icons.Outlined.Search, null); Text("扫描模型路由相关类") }
-                    if (!targetOnline) Text("请先打开 ChatGPT 并保持目标进程运行，再执行扫描。", color = Muted, fontSize = 11.sp)
-                    Text("只读扫描类名、方法签名和字段元数据，不读取聊天正文、Cookie 或 Token。", color = Muted, fontSize = 11.sp)
+                    ) { Icon(Icons.Outlined.Search, null); Text("扫描当前运行版本") }
+                    if (!targetOnline) Text("请先打开 ChatGPT 并保持目标进程运行。", color = Muted, fontSize = 11.sp)
                 }
             }
             val modelClasses = discoveryResult.optJSONArray("classes") ?: JSONArray()

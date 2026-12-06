@@ -63,6 +63,9 @@ class ObservationProvider : ContentProvider() {
                     putString(KEY_DISCOVERY_RESULT, prefs.getString(KEY_DISCOVERY_RESULT, null))
                     putString(KEY_STARTUP_DISCOVERY, prefs.getString(KEY_STARTUP_DISCOVERY, null))
                     putLong(KEY_STARTUP_DISCOVERY_UPDATED, prefs.getLong(KEY_STARTUP_DISCOVERY_UPDATED, 0L))
+                    putString(KEY_MODEL_CATALOG, prefs.getString(KEY_MODEL_CATALOG, EMPTY_MODEL_CATALOG))
+                    putLong(KEY_MODEL_CATALOG_UPDATED, prefs.getLong(KEY_MODEL_CATALOG_UPDATED, 0L))
+                    putString(KEY_MODEL_ROUTE, prefs.getString(KEY_MODEL_ROUTE, EMPTY_MODEL_ROUTE))
                 }
             }
             METHOD_API_SET_CONFIG -> {
@@ -96,6 +99,9 @@ class ObservationProvider : ContentProvider() {
                     putString(KEY_DISCOVERY_RESULT, prefs.getString(KEY_DISCOVERY_RESULT, null))
                     putString(KEY_STARTUP_DISCOVERY, prefs.getString(KEY_STARTUP_DISCOVERY, null))
                     putLong(KEY_STARTUP_DISCOVERY_UPDATED, prefs.getLong(KEY_STARTUP_DISCOVERY_UPDATED, 0L))
+                    putString(KEY_MODEL_CATALOG, prefs.getString(KEY_MODEL_CATALOG, EMPTY_MODEL_CATALOG))
+                    putLong(KEY_MODEL_CATALOG_UPDATED, prefs.getLong(KEY_MODEL_CATALOG_UPDATED, 0L))
+                    putString(KEY_MODEL_ROUTE, prefs.getString(KEY_MODEL_ROUTE, EMPTY_MODEL_ROUTE))
                 }
             }
             METHOD_HOST_SET_CONFIG -> {
@@ -124,6 +130,85 @@ class ObservationProvider : ContentProvider() {
                     putBoolean(KEY_ENABLED, prefs.getBoolean(KEY_ENABLED, true))
                     putLong(KEY_CONFIG_UPDATED, prefs.getLong(KEY_CONFIG_UPDATED, 0L))
                 }
+            }
+            METHOD_TARGET_PUBLISH_MODEL_CATALOG -> {
+                enforceTargetCaller(uid)
+                val raw = extras?.getString(KEY_MODEL_CATALOG).orEmpty()
+                require(raw.toByteArray(Charsets.UTF_8).size <= MAX_MODEL_CATALOG_BYTES) { "Model catalog exceeds size limit" }
+                val incoming = JSONObject(raw)
+                require(incoming.optInt("schemaVersion") == 1 && incoming.optString("context") == "Chat") {
+                    "Invalid model catalog context or schema"
+                }
+                val sourceOptions = incoming.optJSONArray("options") ?: throw IllegalArgumentException("Model catalog options are required")
+                require(sourceOptions.length() in 1..MAX_MODEL_OPTIONS) { "Invalid model catalog option count" }
+                val cleanOptions = org.json.JSONArray()
+                val seenSlugs = HashSet<String>()
+                for (index in 0 until sourceOptions.length()) {
+                    val option = sourceOptions.optJSONObject(index) ?: continue
+                    val slug = option.optString("modelSlug").trim()
+                    if (slug.isBlank() || slug.length > 160 || !seenSlugs.add(slug)) continue
+                    cleanOptions.put(JSONObject()
+                        .put("modelSlug", slug)
+                        .put("mode", option.optString("mode").take(32))
+                        .put("thinkingEffortSlug", option.optString("thinkingEffortSlug").take(64))
+                        .put("serviceTierSlug", option.optString("serviceTierSlug").take(64))
+                        .put("versionId", option.optString("versionId").take(100)))
+                }
+                require(cleanOptions.length() > 0) { "No valid model slugs were found" }
+                val catalog = JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("context", "Chat")
+                    .put("selectedModelSlug", incoming.optString("selectedModelSlug").take(160))
+                    .put("options", cleanOptions)
+                val now = System.currentTimeMillis()
+                val currentRoute = JSONObject(prefs.getString(KEY_MODEL_ROUTE, EMPTY_MODEL_ROUTE).orEmpty())
+                val routeStillAvailable = (0 until cleanOptions.length()).any {
+                    cleanOptions.optJSONObject(it)?.optString("modelSlug") == currentRoute.optString("modelSlug")
+                }
+                val editor = prefs.edit()
+                    .putString(KEY_MODEL_CATALOG, catalog.toString())
+                    .putLong(KEY_MODEL_CATALOG_UPDATED, now)
+                if (currentRoute.optBoolean("enabled", false) && !routeStillAvailable) {
+                    editor.putString(KEY_MODEL_ROUTE, JSONObject().put("enabled", false).put("updatedAtMs", now).toString())
+                }
+                val saved = editor.commit()
+                Bundle().apply { putBoolean(KEY_ACCEPTED, saved); putLong(KEY_MODEL_CATALOG_UPDATED, now) }
+            }
+            METHOD_TARGET_MODEL_ROUTE -> {
+                enforceTargetCaller(uid)
+                Bundle().apply {
+                    putString(KEY_MODEL_CATALOG, prefs.getString(KEY_MODEL_CATALOG, EMPTY_MODEL_CATALOG))
+                    putString(KEY_MODEL_ROUTE, prefs.getString(KEY_MODEL_ROUTE, EMPTY_MODEL_ROUTE))
+                }
+            }
+            METHOD_API_SET_MODEL_ROUTE -> {
+                enforceModuleCaller(uid)
+                val raw = extras?.getString(KEY_MODEL_ROUTE).orEmpty()
+                require(raw.toByteArray(Charsets.UTF_8).size <= MAX_MODEL_ROUTE_BYTES) { "Model route exceeds size limit" }
+                val incoming = JSONObject(raw)
+                val enabled = incoming.optBoolean("enabled", false)
+                val slug = incoming.optString("modelSlug").trim()
+                val catalog = JSONObject(prefs.getString(KEY_MODEL_CATALOG, EMPTY_MODEL_CATALOG).orEmpty())
+                val options = catalog.optJSONArray("options") ?: org.json.JSONArray()
+                if (enabled) {
+                    require(incoming.optString("context", "Chat") == "Chat") { "Only Chat context routing is supported" }
+                    require(slug.isNotBlank() && slug.length <= 160) { "A valid modelSlug is required" }
+                    val matching = (0 until options.length()).mapNotNull { options.optJSONObject(it) }
+                        .firstOrNull { it.optString("modelSlug") == slug }
+                    require(matching != null) { "Model is not present in the account's observed ChatGPT model catalog" }
+                    val effort = incoming.optString("thinkingEffortSlug").trim()
+                    if (effort.isNotBlank()) {
+                        require(matching.optString("thinkingEffortSlug") == effort) { "Thinking effort is not available for this model selection" }
+                    }
+                }
+                val route = JSONObject()
+                    .put("enabled", enabled)
+                    .put("context", "Chat")
+                    .put("modelSlug", if (enabled) slug else "")
+                    .put("thinkingEffortSlug", if (enabled) incoming.optString("thinkingEffortSlug").take(64) else "")
+                    .put("updatedAtMs", System.currentTimeMillis())
+                val saved = prefs.edit().putString(KEY_MODEL_ROUTE, route.toString()).commit()
+                Bundle().apply { putBoolean(KEY_ACCEPTED, saved); putString(KEY_MODEL_ROUTE, route.toString()) }
             }
             METHOD_TARGET_PUBLISH_STARTUP_DISCOVERY -> {
                 enforceTargetCaller(uid)
@@ -350,6 +435,9 @@ class ObservationProvider : ContentProvider() {
         const val METHOD_TARGET_DISCOVERY_RESULT = "target_discovery_result"
         const val METHOD_HOST_DISCOVERY_RESULT = "host_discovery_result"
         const val METHOD_HOST_DISCOVERY_CANCEL = "host_discovery_cancel"
+        const val METHOD_TARGET_PUBLISH_MODEL_CATALOG = "target_publish_model_catalog"
+        const val METHOD_TARGET_MODEL_ROUTE = "target_model_route"
+        const val METHOD_API_SET_MODEL_ROUTE = "api_set_model_route"
 
         const val KEY_REPORT = "report"
         const val KEY_ACCEPTED = "accepted"
@@ -364,12 +452,18 @@ class ObservationProvider : ContentProvider() {
         const val KEY_DISCOVERY_REVISION = "discoveryRevision"
         const val KEY_STARTUP_DISCOVERY = "startupDiscovery"
         const val KEY_STARTUP_DISCOVERY_UPDATED = "startupDiscoveryUpdatedAt"
+        const val KEY_MODEL_CATALOG = "modelCatalog"
+        const val KEY_MODEL_CATALOG_UPDATED = "modelCatalogUpdatedAt"
+        const val KEY_MODEL_ROUTE = "modelRoute"
         private const val KEY_DISCOVERY_SUBMITTED_AT = "discoverySubmittedAt"
 
         private const val PREFS = "dsh-observations"
         private const val MAX_REPORT_BYTES = 128 * 1024
         private const val MAX_DISCOVERY_REQUEST_BYTES = 16 * 1024
         private const val MAX_STARTUP_DISCOVERY_BYTES = 64 * 1024
+        private const val MAX_MODEL_CATALOG_BYTES = 64 * 1024
+        private const val MAX_MODEL_ROUTE_BYTES = 4 * 1024
+        private const val MAX_MODEL_OPTIONS = 100
         private const val MAX_DISCOVERY_RECORDS = 500
         private const val DISCOVERY_LEASE_MS = 30_000L
         private const val DISCOVERY_SUBMIT_INTERVAL_MS = 500L
@@ -382,5 +476,7 @@ class ObservationProvider : ContentProvider() {
             """{"schemaVersion":1,"kind":"dsh-hook-observations","events":[]}"""
         private const val EMPTY_CONFIG =
             """{"schemaVersion":1,"targetPackage":"com.openai.chatgpt","rules":[]}"""
+        private const val EMPTY_MODEL_CATALOG = """{"schemaVersion":1,"context":"Chat","selectedModelSlug":"","options":[]}"""
+        private const val EMPTY_MODEL_ROUTE = """{"enabled":false,"context":"Chat","modelSlug":"","thinkingEffortSlug":""}"""
     }
 }

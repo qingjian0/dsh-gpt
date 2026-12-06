@@ -141,6 +141,7 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
                     target == "/v1/web/open" && method == "POST" -> webOpen(out, body)
                     target == "/v1/hook/status" && method == "GET" -> hookStatus(out)
                     target == "/v1/hook/events" && method == "GET" -> hookEvents(out)
+                    target == "/v1/hook/model-routing" -> hookModelRouting(out, method, body)
                     target == "/v1/hook/startup-discovery" && method == "GET" -> hookStartupDiscovery(out)
                     target == "/v1/hook/config" -> hookConfig(out, method, body)
                     target == "/v1/hook/enabled" && method == "PUT" -> hookEnabled(out, body)
@@ -262,6 +263,46 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
                 .toString())
         } catch (t: Throwable) {
             json(out, 503, err("hook_control_unavailable", t.message ?: "Hook events unavailable"))
+        }
+    }
+
+    private fun hookModelRouting(out: OutputStream, method: String, body: ByteArray?) {
+        try {
+            when (method) {
+                "GET" -> {
+                    val state = providerCall(ObservationProvider.METHOD_API_SNAPSHOT)
+                        ?: throw IllegalStateException("Hook control provider unavailable")
+                    val catalog = JSONObject(state.getString(ObservationProvider.KEY_MODEL_CATALOG).orEmpty())
+                    val route = JSONObject(state.getString(ObservationProvider.KEY_MODEL_ROUTE).orEmpty())
+                    json(out, 200, JSONObject()
+                        .put("ok", true)
+                        .put("catalog", catalog)
+                        .put("catalogUpdatedAtMs", state.getLong(ObservationProvider.KEY_MODEL_CATALOG_UPDATED, 0L))
+                        .put("route", route)
+                        .put("available", (catalog.optJSONArray("options")?.length() ?: 0) > 0)
+                        .toString())
+                }
+                "PUT" -> {
+                    val request = JSONObject(String(body ?: ByteArray(0), Charsets.UTF_8))
+                    val extras = Bundle().apply { putString(ObservationProvider.KEY_MODEL_ROUTE, request.toString()) }
+                    val result = providerCall(ObservationProvider.METHOD_API_SET_MODEL_ROUTE, extras)
+                        ?: throw IllegalStateException("Model route update was not acknowledged")
+                    if (!result.getBoolean(ObservationProvider.KEY_ACCEPTED)) {
+                        json(out, 500, err("storage_failed", "Model route was not saved"))
+                        return
+                    }
+                    json(out, 200, JSONObject()
+                        .put("ok", true)
+                        .put("route", JSONObject(result.getString(ObservationProvider.KEY_MODEL_ROUTE).orEmpty()))
+                        .put("note", "Route is applied only when the target process observes the selected model in its current account catalog.")
+                        .toString())
+                }
+                else -> json(out, 405, err("method_not_allowed", "use GET or PUT"))
+            }
+        } catch (e: IllegalArgumentException) {
+            json(out, 400, err("invalid_model_route", e.message ?: "invalid model route"))
+        } catch (t: Throwable) {
+            json(out, 503, err("model_route_unavailable", t.message ?: "Model route unavailable"))
         }
     }
 

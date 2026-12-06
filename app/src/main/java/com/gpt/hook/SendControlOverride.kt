@@ -38,14 +38,7 @@ object SendControlOverride {
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean ?: false
                 if (!requested && view != null && isSendControl(view)) {
-                    if (reportedViews.put(view, true) == null) {
-                        events.recordSystemEvent(
-                            "builtin.send-control-override",
-                            view.javaClass.name,
-                            methodName,
-                            "android.view.View." + methodName + "(boolean)"
-                        )
-                    }
+                    reportOverride(view, events, methodName)
                     chain.proceed(arrayOf(true))
                 } else {
                     chain.proceed()
@@ -54,6 +47,28 @@ object SendControlOverride {
         }.onFailure {
             // One setter may be unavailable on a future Android build; keep
             // the other hook operational.
+        }
+    }
+
+    fun scanAndRestore(root: View, events: EventBuffer) {
+        if (isSendControl(root) && (!root.isEnabled || !root.isClickable)) {
+            reportOverride(root, events, "hierarchy_scan")
+            root.isEnabled = true
+            root.isClickable = true
+        }
+        if (root is android.view.ViewGroup) {
+            for (index in 0 until root.childCount) scanAndRestore(root.getChildAt(index), events)
+        }
+    }
+
+    private fun reportOverride(view: View, events: EventBuffer, methodName: String) {
+        if (reportedViews.put(view, true) == null) {
+            events.recordSystemEvent(
+                "builtin.send-control-override",
+                view.javaClass.name,
+                methodName,
+                "send_control_enabled_locally"
+            )
         }
     }
 

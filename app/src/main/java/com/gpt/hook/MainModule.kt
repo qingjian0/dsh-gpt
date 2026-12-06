@@ -69,6 +69,7 @@ class MainModule : XposedModule() {
         ModuleLogger.i("target package ready; package=${param.packageName}; classLoader=${param.classLoader.javaClass.name}")
         installContextBootstrap()
         installFloatingEntryHook()
+        ChatGptUiObserver.installDialogHook(this, eventBuffer)
         SendControlOverride.install(this, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)
@@ -115,7 +116,9 @@ class MainModule : XposedModule() {
                 if (activity?.packageName == TARGET_PACKAGE && !activity.isFinishing && !activity.isDestroyed) {
                     activity.window?.decorView?.post {
                         runCatching { HookOverlayEntry.attach(activity) }
-                            .onFailure { ModuleLogger.w("floating Hook entry attach failed: ${it.javaClass.simpleName}") }
+                            .onFailure { ModuleLogger.w("floating Hook entry attach failed") }
+                        runCatching { ChatGptUiObserver.scanActivity(activity, eventBuffer) }
+                            .onFailure { ModuleLogger.w("ChatGPT UI state scan failed") }
                     }
                 }
                 result

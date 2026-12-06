@@ -593,18 +593,31 @@ internal fun SettingsHubScreen(
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val raw = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                         require(raw.isNotBlank()) { "剪贴板为空" }
+                        require(raw.length <= 2_000_000) { "备份超过 2 MB，拒绝导入" }
                         val payload = JSONObject(raw)
                         require(payload.optString("schema") == "dsh-gpt-workspace-v1") { "不支持的备份格式" }
                         val prompts = payload.optString("prompts", "[]")
                         val promptArray = JSONArray(prompts)
+                        require(promptArray.length() <= 500) { "提示词数量超过 500 条" }
+                        val ids = mutableSetOf<String>()
                         for (index in 0 until promptArray.length()) {
                             val item = promptArray.optJSONObject(index) ?: throw IllegalArgumentException("提示词数据格式错误")
-                            require(item.optString("id").isNotBlank() && item.optString("title").isNotBlank()) { "提示词缺少 ID 或标题" }
+                            val id = item.optString("id")
+                            val title = item.optString("title")
+                            val category = item.optString("category", "通用")
+                            val content = item.optString("content")
+                            require(id.isNotBlank() && ids.add(id)) { "提示词 ID 缺失或重复" }
+                            require(title.isNotBlank() && title.length <= 120) { "提示词标题无效或过长" }
+                            require(category.length <= 60) { "提示词分类过长" }
+                            require(content.isNotBlank() && content.length <= 100_000) { "提示词内容为空或超过 100 KB" }
                         }
+                        val draft = payload.optString("draft", "")
+                        val systemPrompt = payload.optString("system_prompt", "")
+                        require(draft.length <= 200_000 && systemPrompt.length <= 200_000) { "草稿或系统提示词超过 200 KB" }
                         prefs.edit()
                             .putString("prompts", prompts)
-                            .putString("draft", payload.optString("draft", ""))
-                            .putString("system_prompt", payload.optString("system_prompt", ""))
+                            .putString("draft", draft)
+                            .putString("system_prompt", systemPrompt)
                             .apply()
                         Toast.makeText(context, "工作区数据已恢复；重新进入聊天页刷新", Toast.LENGTH_SHORT).show()
                         showImportConfirm = false

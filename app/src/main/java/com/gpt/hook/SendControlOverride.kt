@@ -17,8 +17,8 @@ object SendControlOverride {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
     private val sendMarkers = listOf(
-        "send", "submit", "send_button", "composer_send",
-        "发送", "发送消息", "提交"
+        "send_button", "composer_send", "sendbutton", "send_message",
+        "发送", "发送消息"
     )
 
     fun install(framework: XposedInterface, events: EventBuffer) {
@@ -87,8 +87,8 @@ object SendControlOverride {
         if (view is TextView) runCatching { view.text?.toString()?.let(candidates::add) }
 
         return candidates.any { raw ->
-            val value = raw.lowercase(Locale.ROOT)
-            sendMarkers.any { marker -> value.contains(marker) }
+            val value = raw.trim().lowercase(Locale.ROOT)
+            value == "send" || sendMarkers.any { marker -> value.contains(marker) }
         }
     }
 }

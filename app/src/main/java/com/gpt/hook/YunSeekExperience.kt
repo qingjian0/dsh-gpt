@@ -500,9 +500,15 @@ internal fun ChatHubScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (editorTitle.isNotBlank() && editorContent.isNotBlank()) {
+                    val title = editorTitle.trim()
+                    val category = editorCategory.trim().ifBlank { "通用" }
+                    if (title.isBlank() || editorContent.isBlank()) {
+                        Toast.makeText(context, "名称和提示词内容不能为空", Toast.LENGTH_SHORT).show()
+                    } else if (title.length > 120 || category.length > 60 || editorContent.length > 100_000) {
+                        Toast.makeText(context, "名称最多 120 字、分类最多 60 字、内容最多 100 KB", Toast.LENGTH_LONG).show()
+                    } else {
                         val id = editingId ?: java.util.UUID.randomUUID().toString()
-                        val item = PromptEntry(id, editorTitle.trim(), editorCategory.trim().ifBlank { "通用" }, editorContent)
+                        val item = PromptEntry(id, title, category, editorContent)
                         persistPrompts(if (editingId == null) prompts + item else prompts.map { if (it.id == id) item else it })
                         showEditor = false
                     }
@@ -524,12 +530,26 @@ internal fun ChatHubScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    prefs.edit().putString("system_prompt", systemPrompt).apply()
-                    showSystemPrompt = false
-                    Toast.makeText(context, "本地提示词已保存", Toast.LENGTH_SHORT).show()
+                    if (systemPrompt.length > 200_000) {
+                        Toast.makeText(context, "本地附加提示词最多 200 KB", Toast.LENGTH_LONG).show()
+                    } else {
+                        prefs.edit().putString("system_prompt", systemPrompt).apply()
+                        showSystemPrompt = false
+                        Toast.makeText(context, "本地提示词已保存", Toast.LENGTH_SHORT).show()
+                    }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { showSystemPrompt = false }) { Text("取消") } }
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        systemPrompt = ""
+                        prefs.edit().remove("system_prompt").apply()
+                        showSystemPrompt = false
+                        Toast.makeText(context, "本地附加提示词已清空", Toast.LENGTH_SHORT).show()
+                    }) { Text("清空") }
+                    TextButton(onClick = { showSystemPrompt = false }) { Text("取消") }
+                }
+            }
         )
     }
 

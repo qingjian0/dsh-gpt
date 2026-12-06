@@ -1,0 +1,388 @@
+package com.gpt.hook
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Api
+import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val YunBlue = Color(0xFF3478F6)
+private val YunMuted = Color(0xFF7A7F87)
+
+@Composable
+internal fun YunSeekBottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    val entries = listOf(
+        Triple("首页", Icons.Outlined.AutoAwesome, 0),
+        Triple("聊天", Icons.Outlined.ChatBubbleOutline, 1),
+        Triple("逆向", Icons.Outlined.Code, 2),
+        Triple("API", Icons.Outlined.Api, 3),
+        Triple("设置", Icons.Outlined.Settings, 4)
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 9.dp)
+            .clip(RoundedCornerShape(30.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        entries.forEachIndexed { index, entry ->
+            val active = selected == index
+            val bg by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                tween(150), label = "navPill"
+            )
+            val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(bg)
+                    .clickable { onSelect(entry.third) }
+                    .padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Icon(entry.second, contentDescription = entry.first, tint = tint, modifier = Modifier.size(21.dp))
+                Text(entry.first, fontSize = 10.sp, color = tint, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
+private data class PromptEntry(val id: String, val title: String, val category: String, val content: String)
+
+@Composable
+internal fun ChatHubScreen(context: Context, onOpenTools: () -> Unit, onOpenReverse: () -> Unit) {
+    val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
+    var prompts by remember {
+        mutableStateOf(runCatching {
+            val raw = prefs.getString("prompts", "[]") ?: "[]"
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { PromptEntry(it.optString("id"), it.optString("title"), it.optString("category"), it.optString("content")) }
+            }
+        }.getOrDefault(emptyList()))
+    }
+    var query by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(prefs.getString("draft", "") ?: "") }
+    var editorTitle by remember { mutableStateOf("") }
+    var editorCategory by remember { mutableStateOf("通用") }
+    var editorContent by remember { mutableStateOf("") }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+    var showDraft by remember { mutableStateOf(false) }
+    val filtered = prompts.filter { query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) || it.content.contains(query, true) }
+
+    fun persistPrompts(next: List<PromptEntry>) {
+        prompts = next
+        val array = JSONArray()
+        next.forEach { item ->
+            array.put(JSONObject().put("id", item.id).put("title", item.title).put("category", item.category).put("content", item.content))
+        }
+        prefs.edit().putString("prompts", array.toString()).apply()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("聊天工作台", fontSize = 29.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("把常用提示词、草稿和工具集中在一起", color = YunMuted, fontSize = 13.sp)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HubMetric("提示词", prompts.size.toString(), Modifier.weight(1f))
+                HubMetric("草稿", if (draft.isBlank()) "空" else "已保存", Modifier.weight(1f))
+                HubMetric("工具", "MCP", Modifier.weight(1f))
+            }
+        }
+        item {
+            FeatureCard(
+                title = "提示词库",
+                subtitle = "分类管理 · 搜索 · 编辑 · 一键复制",
+                icon = Icons.Outlined.AutoAwesome,
+                trailing = "${prompts.size} 条",
+                onClick = { showEditor = true; editingId = null; editorTitle = ""; editorCategory = "通用"; editorContent = "" }
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, label = { Text("搜索提示词") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+        if (filtered.isNotEmpty()) {
+            items(filtered, key = { it.id }) { prompt ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(prompt.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                                Text(prompt.category, color = YunMuted, fontSize = 11.sp)
+                            }
+                            IconButton(onClick = {
+                                editingId = prompt.id; editorTitle = prompt.title; editorCategory = prompt.category; editorContent = prompt.content; showEditor = true
+                            }) { Icon(Icons.Outlined.Edit, contentDescription = "编辑") }
+                            IconButton(onClick = { persistPrompts(prompts.filterNot { it.id == prompt.id }) }) { Icon(Icons.Outlined.Delete, contentDescription = "删除") }
+                            IconButton(onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText(prompt.title, prompt.content))
+                                Toast.makeText(context, "提示词已复制", Toast.LENGTH_SHORT).show()
+                            }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "复制") }
+                        }
+                        Text(prompt.content, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                }
+            }
+        } else {
+            item { EmptyPanel("还没有匹配的提示词", "点击提示词库卡片创建第一条提示词。") }
+        }
+        item {
+            FeatureCard("草稿箱", "自动保存当前编辑内容，重新打开后继续", Icons.Outlined.Edit, if (draft.isBlank()) "新建" else "已保存") { showDraft = true }
+        }
+        item {
+            FeatureCard("工具中心", "MCP 工具、网页读取和调用历史", Icons.Outlined.Extension, "打开") { onOpenTools() }
+        }
+        item {
+            FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行诊断", Icons.Outlined.BugReport, "打开") { onOpenReverse() }
+        }
+    }
+
+    if (showEditor) {
+        AlertDialog(
+            onDismissRequest = { showEditor = false },
+            title = { Text(if (editingId == null) "新建提示词" else "编辑提示词") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(editorTitle, { editorTitle = it }, label = { Text("名称") }, singleLine = true)
+                    OutlinedTextField(editorCategory, { editorCategory = it }, label = { Text("分类") }, singleLine = true)
+                    OutlinedTextField(editorContent, { editorContent = it }, label = { Text("提示词内容") }, minLines = 4)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (editorTitle.isNotBlank() && editorContent.isNotBlank()) {
+                        val id = editingId ?: java.util.UUID.randomUUID().toString()
+                        val item = PromptEntry(id, editorTitle.trim(), editorCategory.trim().ifBlank { "通用" }, editorContent)
+                        persistPrompts(if (editingId == null) prompts + item else prompts.map { if (it.id == id) item else it })
+                        showEditor = false
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { showEditor = false }) { Text("取消") } }
+        )
+    }
+
+    if (showDraft) {
+        AlertDialog(
+            onDismissRequest = { showDraft = false },
+            title = { Text("草稿箱") },
+            text = {
+                OutlinedTextField(
+                    value = draft, onValueChange = { draft = it; prefs.edit().putString("draft", it).apply() },
+                    modifier = Modifier.fillMaxWidth(), minLines = 5, label = { Text("草稿内容（自动保存到本机）") }
+                )
+            },
+            confirmButton = { TextButton(onClick = { showDraft = false }) { Text("完成") } },
+            dismissButton = { TextButton(onClick = { draft = ""; prefs.edit().remove("draft").apply(); showDraft = false }) { Text("清空") } }
+        )
+    }
+}
+
+@Composable
+internal fun SettingsHubScreen(context: Context, dark: Boolean, onDarkChange: (Boolean) -> Unit, onOpenReverse: () -> Unit) {
+    val prefs = remember { context.getSharedPreferences("dsh_gpt_workspace", Context.MODE_PRIVATE) }
+    var privacyLock by remember { mutableStateOf(prefs.getBoolean("privacy_lock", false)) }
+    var hideRecents by remember { mutableStateOf(prefs.getBoolean("hide_recents", true)) }
+    var redactLogs by remember { mutableStateOf(prefs.getBoolean("redact_logs", true)) }
+    var showAbout by remember { mutableStateOf(false) }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item {
+            Text("设置中心", fontSize = 29.sp, fontWeight = FontWeight.Bold)
+            Text("外观、隐私、数据与运行维护", color = YunMuted, fontSize = 13.sp)
+        }
+        item {
+            SectionLabel("外观")
+            SettingRow(Icons.Outlined.Palette, "深色模式", "切换应用外观", trailing = {
+                Switch(checked = dark, onCheckedChange = onDarkChange)
+            })
+        }
+        item {
+            SectionLabel("隐私保护")
+            SettingRow(Icons.Outlined.Lock, "本地访问锁", "界面入口开关；完整生物识别验证待接入", trailing = {
+                Switch(checked = privacyLock, onCheckedChange = { privacyLock = it; prefs.edit().putBoolean("privacy_lock", it).apply() })
+            })
+            SettingRow(Icons.Outlined.Shield, "后台隐藏预览", "降低最近任务中的内容暴露", trailing = {
+                Switch(checked = hideRecents, onCheckedChange = { hideRecents = it; prefs.edit().putBoolean("hide_recents", it).apply() })
+            })
+            SettingRow(Icons.Outlined.BugReport, "日志脱敏偏好", "本地偏好标记；具体采集仍由各模块控制", trailing = {
+                Switch(checked = redactLogs, onCheckedChange = { redactLogs = it; prefs.edit().putBoolean("redact_logs", it).apply() })
+            })
+        }
+        item {
+            SectionLabel("数据与维护")
+            FeatureCard("数据中心", "提示词和本地工作区数据的导入导出入口", Icons.Outlined.Backup, "查看") {
+                Toast.makeText(context, "数据中心界面已建立；完整备份格式将在后续阶段接入", Toast.LENGTH_SHORT).show()
+            }
+            FeatureCard("逆向与诊断", "查看 Hook、类发现和运行时证据", Icons.Outlined.Code, "打开", onOpenReverse)
+            FeatureCard("关于 DSH-GPT", "版本、开源声明与适配信息", Icons.Outlined.CheckCircle, "查看") { showAbout = true }
+        }
+    }
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text("DSH-GPT") },
+            text = { Text("以 YunSeek 的简洁分组式界面为参照，面向 ChatGPT Android 的独立增强与诊断工具。当前为 UI 第一阶段，部分设置入口尚未连接到底层能力。") },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("知道了") } }
+        )
+    }
+}
+
+@Composable
+private fun HubMetric(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = YunMuted, fontSize = 11.sp)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun FeatureCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, trailing: String = "", onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val color by animateColorAsState(if (pressed) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, tween(90), label = "featureCard")
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(color)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 17.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, fontSize = 12.sp, color = YunMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (trailing.isNotBlank()) Text(trailing, color = YunMuted, fontSize = 12.sp)
+        Icon(Icons.Outlined.ChevronRight, null, tint = YunMuted)
+    }
+}
+
+@Composable
+private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, trailing: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 15.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = YunMuted, fontSize = 11.sp)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = YunMuted, modifier = Modifier.padding(start = 5.dp, bottom = 6.dp, top = 3.dp))
+}
+
+@Composable
+private fun EmptyPanel(title: String, subtitle: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(title, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, color = YunMuted, fontSize = 12.sp)
+    }
+}

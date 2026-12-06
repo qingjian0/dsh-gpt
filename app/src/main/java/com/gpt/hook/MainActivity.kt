@@ -51,11 +51,11 @@ import java.net.URL
 import java.util.Locale
 import kotlin.math.max
 
-private val Green = Color(0xFF10A37F)
+private val Green = Color(0xFF3478F6)
 private val Ink = Color(0xFF0D0D0D)
 private val Muted = Color(0xFF8E8E93)
-private val SurfaceLight = Color(0xFFF7F7F8)
-private val DarkSurface = Color(0xFF303030)
+private val SurfaceLight = Color(0xFFF5F6F8)
+private val DarkSurface = Color(0xFF1C1D20)
 
 class MainActivity : ComponentActivity() {
 
@@ -105,42 +105,42 @@ private fun DshTheme(
 ) {
     val scheme = if (dark) {
         darkColorScheme(
-            primary = Green,
-            background = Color(0xFF212121),
-            surface = Color(0xFF2B2B2B),
-            onBackground = Color.White,
-            onSurface = Color.White,
-            surfaceVariant = Color(0xFF383838)
+            primary = Color(0xFF4C8DFF),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFF1B2B45),
+            onPrimaryContainer = Color(0xFFD6E4FF),
+            background = Color(0xFF0E0F11),
+            surface = Color(0xFF1C1D20),
+            onBackground = Color(0xFFECEDEF),
+            onSurface = Color(0xFFECEDEF),
+            surfaceVariant = Color(0xFF26282C),
+            onSurfaceVariant = Color(0xFF9AA0A8),
+            outline = Color(0xFF3A3D42)
         )
     } else {
         lightColorScheme(
-            primary = Green,
-            background = Color.White,
+            primary = Color(0xFF3478F6),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFE8F0FE),
+            onPrimaryContainer = Color(0xFF0B3A8C),
+            background = Color(0xFFF5F6F8),
             surface = Color.White,
-            onBackground = Ink,
-            onSurface = Ink,
-            surfaceVariant = SurfaceLight
+            onBackground = Color(0xFF111214),
+            onSurface = Color(0xFF111214),
+            surfaceVariant = Color(0xFFF1F2F4),
+            onSurfaceVariant = Color(0xFF7A7F87),
+            outline = Color(0xFFD5D8DD)
         )
     }
 
     MaterialTheme(
         colorScheme = scheme,
         typography = Typography(
-            headlineMedium = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold
-            ),
-            titleLarge = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold
-            ),
-            titleMedium = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
-            bodyLarge = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 16.sp
-            ),
-            bodyMedium = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 14.sp
-            )
+            headlineMedium = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            titleLarge = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            titleMedium = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp)
         ),
         content = content
     )
@@ -386,13 +386,13 @@ private fun DshApp(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "DSH-GPT",
-                            fontSize = 23.sp,
+                            listOf("DSH-GPT", "聊天工作台", "逆向工作台", "API 接入", "设置中心", "工具执行")[currentTab.coerceIn(0, 5)],
+                            fontSize = 25.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.8).sp
                         )
                         Text(
-                            "OpenAI API Gateway",
+                            listOf("ChatGPT 增强与运行状态", "提示词、草稿与会话工具", "Hook、类发现与运行证据", "模型、上游与请求性能", "外观、隐私与数据管理", "MCP 工具与调用记录")[currentTab.coerceIn(0, 5)],
                             color = Muted,
                             fontSize = 12.sp
                         )
@@ -425,21 +425,10 @@ private fun DshApp(
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-                listOf(
-                    Triple("概览", Icons.Outlined.Dashboard, 0),
-                    Triple("API", Icons.Outlined.Api, 1),
-                    Triple("工具", Icons.Outlined.Build, 2),
-                    Triple("Hook", Icons.Outlined.Extension, 3)
-                ).forEach { (label, icon, index) ->
-                    NavigationBarItem(
-                        selected = currentTab == index,
-                        onClick = { currentTab = index },
-                        icon = { Icon(icon, contentDescription = null) },
-                        label = { Text(label) }
-                    )
-                }
-            }
+            YunSeekBottomBar(
+                selected = when (currentTab) { 0 -> 0; 1, 5 -> 1; 2 -> 2; 3 -> 3; else -> 4 },
+                onSelect = { index -> currentTab = index }
+            )
         },
         snackbarHost = {
             SnackbarHost(remember { SnackbarHostState() })
@@ -474,7 +463,20 @@ private fun DshApp(
                     }
                 )
 
-                1 -> ApiPage(
+                1 -> ChatHubScreen(
+                    context = context,
+                    onOpenTools = { currentTab = 5 },
+                    onOpenReverse = { currentTab = 2 }
+                )
+
+                4 -> SettingsHubScreen(
+                    context = context,
+                    dark = dark,
+                    onDarkChange = onDarkChange,
+                    onOpenReverse = { currentTab = 2 }
+                )
+
+                3 -> ApiPage(
                     endpoint = endpoint,
                     apiKey = apiKey,
                     expanded = configExpanded,
@@ -539,7 +541,7 @@ private fun DshApp(
                     }
                 )
 
-                2 -> ToolsPage(
+                5 -> ToolsPage(
                     tools = state.tools,
                     history = state.history,
                     backend = backend,
@@ -622,7 +624,7 @@ private fun DshApp(
                     }
                 )
 
-                3 -> HookPage(
+                2 -> HookPage(
                     hook = state.hook,
                     events = state.events,
                     requestDump = state.requestDump,

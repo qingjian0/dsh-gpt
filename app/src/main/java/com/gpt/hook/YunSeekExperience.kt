@@ -134,6 +134,7 @@ internal fun ChatHubScreen(
     context: Context,
     conversations: List<ConversationItem>,
     onRefreshSessions: () -> Unit,
+    onCreateConversation: (String) -> Unit,
     onDeleteConversation: (String) -> Unit,
     onExportConversation: (String) -> Unit,
     onLoadConversation: suspend (String) -> String,
@@ -145,6 +146,8 @@ internal fun ChatHubScreen(
     var conversationDetail by remember { mutableStateOf<String?>(null) }
     var conversationDetailError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteConversation by remember { mutableStateOf<ConversationItem?>(null) }
+    var showNewConversation by remember { mutableStateOf(false) }
+    var newConversationTitle by remember { mutableStateOf("") }
     var prompts by remember {
         mutableStateOf(runCatching {
             val raw = prefs.getString("prompts", "[]") ?: "[]"
@@ -212,6 +215,10 @@ internal fun ChatHubScreen(
             SectionLabel("最近会话")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("本地 Gateway 会话", color = YunMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showNewConversation = true }) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Text("新建")
+                }
                 TextButton(onClick = onRefreshSessions) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                     Text("刷新")
@@ -319,6 +326,34 @@ internal fun ChatHubScreen(
         item {
             FeatureCard("逆向工作台", "Hook 状态、DEX 类发现和运行诊断", Icons.Outlined.BugReport, "打开") { onOpenReverse() }
         }
+    }
+
+    if (showNewConversation) {
+        AlertDialog(
+            onDismissRequest = { showNewConversation = false },
+            title = { Text("新建本地会话") },
+            text = {
+                OutlinedTextField(
+                    value = newConversationTitle,
+                    onValueChange = { newConversationTitle = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("会话标题") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newConversationTitle.isNotBlank()) {
+                        onCreateConversation(newConversationTitle.trim())
+                        newConversationTitle = ""
+                        showNewConversation = false
+                    }
+                }) { Text("创建") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewConversation = false }) { Text("取消") }
+            }
+        )
     }
 
     if (pendingDeleteConversation != null) {

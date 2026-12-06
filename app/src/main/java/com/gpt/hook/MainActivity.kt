@@ -506,6 +506,19 @@ private fun DshApp(
                                 .onFailure { notify(it.message ?: "会话加载失败") }
                         }
                     },
+                    onCreateConversation = { title ->
+                        scope.launch {
+                            runCatching {
+                                val result = backend.post(
+                                    "/v1/conversations",
+                                    JSONObject().put("title", title).put("model", relayConfig.model)
+                                )
+                                if (result.code !in 200..299) throw Exception("创建会话失败：HTTP ${result.code}")
+                                loadConversations()
+                                notify("本地会话已创建")
+                            }.onFailure { notify(it.message ?: "创建会话失败") }
+                        }
+                    },
                     onDeleteConversation = { id ->
                         scope.launch {
                             runCatching {

@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -158,6 +160,7 @@ internal fun ChatHubScreen(
         }.getOrDefault(emptyList()))
     }
     var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("全部") }
     var sessionQuery by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf(prefs.getString("draft", "") ?: "") }
     var editorTitle by remember { mutableStateOf("") }
@@ -168,7 +171,11 @@ internal fun ChatHubScreen(
     var showDraft by remember { mutableStateOf(false) }
     var systemPrompt by remember { mutableStateOf(prefs.getString("system_prompt", "") ?: "") }
     var showSystemPrompt by remember { mutableStateOf(false) }
-    val filtered = prompts.filter { query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) || it.content.contains(query, true) }
+    val categories = listOf("全部") + prompts.map { it.category }.distinct().sorted()
+    val filtered = prompts.filter {
+        (selectedCategory == "全部" || it.category == selectedCategory) &&
+            (query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) || it.content.contains(query, true))
+    }
 
     fun persistPrompts(next: List<PromptEntry>) {
         prompts = next
@@ -281,6 +288,18 @@ internal fun ChatHubScreen(
         }
         item {
             SectionLabel("提示词库")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                categories.forEach { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) }
+                    )
+                }
+            }
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                 singleLine = true, label = { Text("搜索提示词") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },

@@ -1081,11 +1081,11 @@ private fun MiniStatusCard(
 ) {
     Card(
         modifier = modifier.height(115.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(1.dp)
     ) {
         Column(
             Modifier.padding(12.dp),
@@ -1613,7 +1613,7 @@ private fun ToolListPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selected = tool },
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface
                         ),
@@ -1842,7 +1842,7 @@ private fun WebReaderPage(
             Surface(
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(22.dp),
                 shadowElevation = 2.dp
             ) {
                 LazyColumn(
@@ -1926,7 +1926,7 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
         items(history) { record ->
             var expanded by remember { mutableStateOf(false) }
             Card(
-                shape = RoundedCornerShape(13.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),

@@ -177,7 +177,8 @@ internal fun ChatHubScreen(
     var showDraft by remember { mutableStateOf(false) }
     var systemPrompt by remember { mutableStateOf(prefs.getString("system_prompt", "") ?: "") }
     var showSystemPrompt by remember { mutableStateOf(false) }
-    val categories = listOf("全部") + prompts.map { it.category }.distinct().sorted()
+    val categories = listOf("全部", "通用", "代码审查", "写作", "翻译", "我的") +
+        prompts.map { it.category }.filter { it !in setOf("通用", "代码审查", "写作", "翻译", "我的") }.distinct().sorted()
     val filtered = prompts.filter {
         (selectedCategory == "全部" || it.category == selectedCategory) &&
             (query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) || it.content.contains(query, true))
@@ -251,7 +252,7 @@ internal fun ChatHubScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -275,7 +276,7 @@ internal fun ChatHubScreen(
             items(filteredSessions, key = { "conversation-${it.id}" }) { conversation ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(17.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
@@ -335,7 +336,7 @@ internal fun ChatHubScreen(
             items(filtered, key = { it.id }) { prompt ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -359,7 +360,7 @@ internal fun ChatHubScreen(
                 }
             }
         } else {
-            item { EmptyPanel("还没有匹配的提示词", "点击提示词库卡片创建第一条提示词。") }
+            item { EmptyPanel("还没有匹配的提示词", "点击上方“新建提示词”创建第一条提示词。") }
         }
         item {
             FeatureCard("草稿箱", "自动保存当前编辑内容，重新打开后继续", Icons.Outlined.Edit, if (draft.isBlank()) "新建" else "已保存") { showDraft = true }

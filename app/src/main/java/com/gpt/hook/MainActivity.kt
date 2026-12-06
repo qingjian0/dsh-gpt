@@ -408,7 +408,7 @@ private fun DshApp(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(
+            if (currentTab in listOf(2, 3, 5)) Column(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)

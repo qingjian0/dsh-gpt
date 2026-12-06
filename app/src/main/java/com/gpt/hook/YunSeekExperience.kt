@@ -208,9 +208,9 @@ internal fun ChatHubScreen(
         }
         item {
             FeatureCard(
-                title = "提示词库",
-                subtitle = "分类管理 · 搜索 · 编辑 · 一键复制",
-                icon = Icons.Outlined.AutoAwesome,
+                title = "新建提示词",
+                subtitle = "添加一条提示词到本地分类库",
+                icon = Icons.Outlined.Add,
                 trailing = "${prompts.size} 条",
                 onClick = { showEditor = true; editingId = null; editorTitle = ""; editorCategory = "通用"; editorContent = "" }
             )
@@ -510,6 +510,7 @@ internal fun SettingsHubScreen(
     var hideRecents by remember { mutableStateOf(prefs.getBoolean("hide_recents", true)) }
     var showAbout by remember { mutableStateOf(false) }
     var showDataCenter by remember { mutableStateOf(false) }
+    var showImportConfirm by remember { mutableStateOf(false) }
     var settingsQuery by remember { mutableStateOf("") }
     val query = settingsQuery.trim()
     val showAppearance = query.isBlank() || listOf("外观", "主题", "深色").any { it.contains(query, true) || query.contains(it, true) }
@@ -581,6 +582,43 @@ internal fun SettingsHubScreen(
         )
     }
 
+    if (showImportConfirm) {
+        AlertDialog(
+            onDismissRequest = { showImportConfirm = false },
+            title = { Text("确认覆盖本地工作区？") },
+            text = { Text("将从剪贴板读取 DSH-GPT 备份，并覆盖当前提示词库、草稿和附加系统提示词。此操作不可自动撤销。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val raw = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                        require(raw.isNotBlank()) { "剪贴板为空" }
+                        val payload = JSONObject(raw)
+                        require(payload.optString("schema") == "dsh-gpt-workspace-v1") { "不支持的备份格式" }
+                        val prompts = payload.optString("prompts", "[]")
+                        val promptArray = JSONArray(prompts)
+                        for (index in 0 until promptArray.length()) {
+                            val item = promptArray.optJSONObject(index) ?: throw IllegalArgumentException("提示词数据格式错误")
+                            require(item.optString("id").isNotBlank() && item.optString("title").isNotBlank()) { "提示词缺少 ID 或标题" }
+                        }
+                        prefs.edit()
+                            .putString("prompts", prompts)
+                            .putString("draft", payload.optString("draft", ""))
+                            .putString("system_prompt", payload.optString("system_prompt", ""))
+                            .apply()
+                        Toast.makeText(context, "工作区数据已恢复；重新进入聊天页刷新", Toast.LENGTH_SHORT).show()
+                        showImportConfirm = false
+                    }.onFailure {
+                        Toast.makeText(context, "导入失败：${it.message ?: "备份格式无效"}", Toast.LENGTH_LONG).show()
+                    }
+                }) { Text("确认覆盖", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportConfirm = false }) { Text("取消") }
+            }
+        )
+    }
+
     if (showDataCenter) {
         AlertDialog(
             onDismissRequest = { showDataCenter = false },
@@ -602,21 +640,8 @@ internal fun SettingsHubScreen(
             dismissButton = {
                 Row {
                     TextButton(onClick = {
-                        runCatching {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val raw = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                            val payload = JSONObject(raw)
-                            require(payload.optString("schema") == "dsh-gpt-workspace-v1") { "不支持的备份格式" }
-                            val prompts = payload.optString("prompts", "[]")
-                            JSONArray(prompts)
-                            prefs.edit()
-                                .putString("prompts", prompts)
-                                .putString("draft", payload.optString("draft", ""))
-                                .putString("system_prompt", payload.optString("system_prompt", ""))
-                                .apply()
-                            Toast.makeText(context, "工作区数据已恢复；重新进入聊天页刷新", Toast.LENGTH_SHORT).show()
-                            showDataCenter = false
-                        }.onFailure { Toast.makeText(context, "导入失败：${it.message ?: "备份格式无效"}", Toast.LENGTH_LONG).show() }
+                        showDataCenter = false
+                        showImportConfirm = true
                     }) { Text("从剪贴板导入") }
                     TextButton(onClick = { showDataCenter = false }) { Text("关闭") }
                 }

@@ -636,8 +636,13 @@ private fun DshApp(
                     onEndpointChange = { endpoint = it },
                     onKeyChange = { apiKey = it },
                     onSave = {
-                        onConfigChange(endpoint, apiKey)
-                        notify("配置已保存")
+                        val validationError = validateApiBaseUrl(endpoint)
+                        if (validationError != null) {
+                            notify(validationError)
+                        } else {
+                            onConfigChange(endpoint.trim().trimEnd('/'), apiKey)
+                            notify("配置已保存")
+                        }
                     },
                     onCopy = {
                         copyText(context, it)
@@ -645,6 +650,11 @@ private fun DshApp(
                     },
                     onTest = {
                         scope.launch {
+                            val validationError = validateApiBaseUrl(endpoint)
+                            if (validationError != null) {
+                                notify(validationError)
+                                return@launch
+                            }
                             val start = System.currentTimeMillis()
                             try {
                                 val response = backend.get("/health")
@@ -1163,9 +1173,14 @@ private fun ApiPage(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
                                 AppTextField(
-                                    if (showKey) apiKey else "•".repeat(apiKey.length),
+                                    apiKey,
                                     onKeyChange,
-                                    "sk-..."
+                                    "sk-...",
+                                    visualTransformation = if (showKey) {
+                                        VisualTransformation.None
+                                    } else {
+                                        PasswordVisualTransformation()
+                                    }
                                 )
                             }
                             IconButton(onClick = { showKey = !showKey }) {
@@ -2428,7 +2443,8 @@ private fun AppTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
     OutlinedTextField(
         value = value,
@@ -2439,8 +2455,26 @@ private fun AppTextField(
         },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        textStyle = MaterialTheme.typography.bodyMedium
+        textStyle = MaterialTheme.typography.bodyMedium,
+        visualTransformation = visualTransformation
     )
+}
+
+private fun validateApiBaseUrl(raw: String): String? {
+    val value = raw.trim()
+    if (value.isBlank()) return "API 地址不能为空"
+    return try {
+        val parsed = URL(value)
+        when {
+            parsed.protocol !in setOf("http", "https") -> "API 地址仅支持 HTTP 或 HTTPS"
+            parsed.host.isBlank() -> "请输入有效的服务器域名或 IP 地址"
+            parsed.userInfo != null -> "请勿把账号或密钥写入 URL"
+            parsed.query != null || parsed.ref != null -> "Base URL 不应包含查询参数或片段"
+            else -> null
+        }
+    } catch (_: Exception) {
+        "API 地址格式无效，请输入完整的 http(s):// 地址"
+    }
 }
 
 private fun JSONObjectOrEmpty(value: String): JSONObject =

@@ -1612,7 +1612,7 @@ private fun ToolListPage(
         ) {
             val groups = filtered.groupBy { it.group }
             groups.forEach { (group, itemsInGroup) ->
-                item(key = "group_$group") {
+                item(key = "tool-group:$group") {
                     Row(
                         Modifier.padding(top = 10.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1623,7 +1623,7 @@ private fun ToolListPage(
                     }
                 }
 
-                items(itemsInGroup, key = { it.name }) { tool ->
+                items(itemsInGroup, key = { "tool:${it.group}:${it.name}" }) { tool ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

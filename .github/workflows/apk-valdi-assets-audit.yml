@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ripgrep unzip
+          sudo apt-get install -y -qq ripgrep unzip zstd
           mkdir -p work/apks work/assets reports
           curl -fsSL --retry 3 \
             "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/releases/ChatGPT_1.2026.335.apks" \
@@ -95,14 +95,21 @@ jobs:
             while IFS= read -r -d '' f; do
               base="$(basename "$f")"
               case "$base" in
-                *chatgpt_application.valdimodule|*chatgpt_subscription_pricing.valdimodule|*chatgpt_commerce_reporting.valdimodule|*oai_attachments.valdimodule|*oai_conversation.valdimodule|*foundation.valdimodule|*valdi_core.valdimodule|*valdi_tsx.valdimodule|*.js|*.bundle) ;;
+                *.valdimodule|*.js|*.bundle) ;;
                 *) continue ;;
               esac
               echo
               echo "--- FILE: $f ---"
               file "$f" || true
-              strings -a -n 4 "$f" 2>/dev/null | rg -i -m 80 'send|composer|attach|quota|usage|limit|rate|message|button|disabled|enabled|visibility|visible|sheet|banner|modal|exceeded|exhausted|upload|file' || true
-              strings -el -n 4 "$f" 2>/dev/null | rg -i -m 30 'send|composer|attach|quota|usage|limit|rate|message|button|disabled|enabled|visibility|visible|sheet|banner|modal|exceeded|exhausted|upload|file' || true
+              scan="$f"
+              if [[ "$f" == *.valdimodule ]]; then
+                scan="$(mktemp)"
+                zstd -qdc "$f" -o "$scan"
+                file "$scan" || true
+              fi
+              strings -a -n 4 "$scan" 2>/dev/null | rg -i -m 120 'send|composer|attach|quota|usage|limit|rate|message|button|disabled|enabled|visibility|visible|sheet|banner|modal|exceeded|exhausted|upload|file' || true
+              strings -el -n 4 "$scan" 2>/dev/null | rg -i -m 50 'send|composer|attach|quota|usage|limit|rate|message|button|disabled|enabled|visibility|visible|sheet|banner|modal|exceeded|exhausted|upload|file' || true
+              if [[ "$scan" != "$f" ]]; then rm -f "$scan"; fi
             done
 
             echo "===== ASSET TYPE COUNTS ====="

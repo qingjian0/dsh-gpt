@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: apk-dex-triage-335
@@ -97,6 +97,21 @@ jobs:
             echo
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish compact report to repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p reports
+          git add reports/dex-hits.txt
+          if git diff --cached --quiet; then
+            echo "No report changes to publish."
+          else
+            git commit -m "docs: publish ChatGPT 1.2026.335 DEX triage report"
+            git push origin HEAD:main
+          fi
 
       - name: Upload text report
         uses: actions/upload-artifact@v4

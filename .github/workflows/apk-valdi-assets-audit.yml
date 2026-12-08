@@ -130,6 +130,55 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Focused Valdi composer and attachment symbol extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          : > reports/valdi-targeted-analysis.txt
+          for module in oai_conversation oai_attachments oai_file_picker valdi_ui oai_core chatgpt_application valdi_navigation valdi_platform_alert source_map; do
+            f="$(find work/assets -type f -name "assets__${module}.valdimodule" -print -quit)"
+            [ -n "$f" ] || continue
+            scan="$(mktemp)"
+            zstd -qdc "$f" > "$scan"
+            {
+              echo
+              echo "===== MODULE: $module ====="
+              echo "compressed: $(stat -c '%s bytes' "$f")"
+              echo "decompressed: $(stat -c '%s bytes' "$scan")"
+              sha256sum "$scan"
+              echo "header: $(od -An -tx1 -N64 "$scan" | tr -s ' ')"
+              python3 - "$scan" <<'PY'
+          import sys,re
+          p=sys.argv[1]
+          b=open(p,'rb').read()
+          terms=re.compile(rb'composer|sendbutton|senddisabled|sendenabled|attach|filepicker|quota|usage|rate.?limit|bottom.?sheet|banner|modal|disabled|enabled|visibility|visible|submit|canSend|canSubmit|sourceMappingURL|sourceURL|\.js(?:\W|$)',re.I)
+          seen=set()
+          count=0
+          for m in terms.finditer(b):
+              lo=max(0,m.start()-100); hi=min(len(b),m.end()+180)
+              chunk=b[lo:hi]
+              key=(m.start()//64, chunk[:80])
+              if key in seen: continue
+              seen.add(key)
+              print(f"offset=0x{m.start():x} {chunk.decode('utf-8','replace')!r}")
+              count+=1
+              if count>=260: break
+          print(f"-- emitted {count} contexts --")
+          PY
+            } >> reports/valdi-targeted-analysis.txt
+            rm -f "$scan"
+          done
+          {
+            echo "## Focused Valdi composer analysis"
+            echo
+            echo "Only selected UI modules were decompressed and inspected on the GitHub runner."
+            echo '~~~text'
+            head -c 50000 reports/valdi-targeted-analysis.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish text report
         shell: bash
         run: |

@@ -82,13 +82,14 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y apktool
+          sudo apt-get install -y apktool zip unzip
           URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '.assets[] | select(.name | test("^jadx-[0-9.]+\\.zip$")) | .browser_download_url' | head -n1)"
           test -n "$URL"
           curl -fsSL "$URL" -o /tmp/jadx.zip
           mkdir -p /opt/jadx
           sudo unzip -q /tmp/jadx.zip -d /opt/jadx
           echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          export PATH="/opt/jadx/bin:$PATH"
           jadx --version
 
       - name: Verify signatures and extract package metadata

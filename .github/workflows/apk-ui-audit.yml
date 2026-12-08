@@ -78,6 +78,19 @@ jobs:
               'Usage limit reached|Attachment limit reached|limits_progress|FileUploadRateLimitException|PendingAttachmentRateLimitedException|composer|attachment|send.?button|setEnabled\(|isEnabled\(' \
               "work/decompiled/$name" >> reports/ui-state-hits.txt || true
           done
+          # Preserve focused source excerpts for real method/signature review.
+          {
+            echo
+            echo "===== FOCUSED COMPOSER AND RATE-LIMIT SOURCE ====="
+            mapfile -t focused < <(rg -l -i --glob '*.java' \
+              'ComposerActionButton|ComposerAttachButton|ComposerAttachmentsButtonImpl|ComposerControlVisibility|ComposerEditorState|ComposerPromptAction|ConversationComposer|ComposerRateLimitBottomSheetImpl|RateLimitBottomSheetImpl|RateLimitBannerEffect|GlobalLimitsExceeded|FileUploadRateLimitException|PendingAttachmentRateLimitedException|account/rateLimits/(read|updated)' \
+              work/decompiled | head -n 35)
+            for f in "${focused[@]}"; do
+              echo
+              echo "===== $f ====="
+              sed -n '1,240p' "$f"
+            done
+          } >> reports/ui-state-hits.txt
           {
             echo "## ChatGPT 1.2026.335 UI state audit"
             echo

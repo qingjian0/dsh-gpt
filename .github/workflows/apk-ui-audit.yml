@@ -1,0 +1,110 @@
+name: ChatGPT 1.2026.335 UI state audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apk-ui-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-ui-audit-335
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and unpack repository APK bundle on runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/apks reports
+          curl -fsSL --retry 3 \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/releases/ChatGPT_1.2026.335.apks" \
+            -o work/ChatGPT_1.2026.335.apks
+          python3 - <<'PY'
+          import zipfile, os
+          with zipfile.ZipFile("work/ChatGPT_1.2026.335.apks") as z:
+              for n in z.namelist():
+                  if n.lower().endswith(".apk"):
+                      out = "work/apks/" + n.replace("/", "__")
+                      with z.open(n) as src, open(out, "wb") as dst:
+                          while True:
+                              b = src.read(1024 * 1024)
+                              if not b: break
+                              dst.write(b)
+                      print(out)
+          PY
+          find work/apks -type f -name '*.apk' -printf '%f %s bytes\n' | tee reports/apks.txt
+
+      - name: Install JADX
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '.assets[] | select(.name | test("^jadx-[0-9.]+\\.zip$")) | .browser_download_url' | head -n1)"
+          test -n "$URL"
+          curl -fsSL "$URL" -o /tmp/jadx.zip
+          sudo mkdir -p /opt/jadx
+          sudo unzip -oq /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+
+      - name: Decompile APK splits individually and index UI state evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/decompiled
+          : > reports/ui-state-hits.txt
+          shopt -s nullglob
+          for apk in work/apks/*.apk; do
+            name="$(basename "$apk" .apk)"
+            if ! unzip -Z1 "$apk" | grep -qE '^classes[0-9]*\.dex$'; then
+              continue
+            fi
+            echo "### $name" >> reports/ui-state-hits.txt
+            mkdir -p "work/decompiled/$name"
+            # Process one split at a time to avoid the combined multi-APK heap spike.
+            JAVA_OPTS="-Xmx4g" jadx --threads-count 1 --no-res --no-imports --show-bad-code \
+              -d "work/decompiled/$name" "$apk" > "reports/jadx-$name.log" 2>&1 || true
+            rg -n -i --glob '*.java' \
+              'Usage limit reached|Attachment limit reached|limits_progress|FileUploadRateLimitException|PendingAttachmentRateLimitedException|composer|attachment|send.?button|setEnabled\(|isEnabled\(' \
+              "work/decompiled/$name" >> reports/ui-state-hits.txt || true
+          done
+          {
+            echo "## ChatGPT 1.2026.335 UI state audit"
+            echo
+            echo "Static evidence only. This report distinguishes client UI state from server quota enforcement."
+            echo
+            echo "### APK splits"
+            cat reports/apks.txt
+            echo
+            echo "### Candidate source locations and matching lines"
+            if [ -s reports/ui-state-hits.txt ]; then
+              echo '~~~text'
+              head -c 45000 reports/ui-state-hits.txt
+              echo
+              echo '~~~'
+            else
+              echo "No matching decompiled source lines found; inspect per-split JADX logs."
+            fi
+            echo
+            echo "### JADX diagnostics"
+            for f in reports/jadx-*.log; do
+              echo "- $(basename "$f"): $(tail -n 2 "$f" | tr '\n' ' ')"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload compact text-only audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-1.2026.335-ui-audit
+          path: |
+            reports/*.txt
+            reports/*.log
+          retention-days: 14

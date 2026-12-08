@@ -133,8 +133,8 @@ jobs:
             echo "No APK payload with classes*.dex found" >> reports/decode-warnings.txt
             exit 0
           fi
-          export JAVA_OPTS="-Xmx6g"
-          jadx --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
+          java -Xms512m -Xmx8g -cp "/opt/jadx/lib/*" jadx.cli.JadxCLI \
+            --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
             > reports/jadx.log 2>&1 || echo "JADX returned warnings; inspect reports/jadx.log" >> reports/decode-warnings.txt
 
       - name: Build static-analysis index

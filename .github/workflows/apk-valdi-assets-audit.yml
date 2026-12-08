@@ -179,6 +179,98 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Parse Valdi archives and index embedded JS modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > reports/valdi-archive-index.txt
+          import os,glob,struct,subprocess,re,json,hashlib
+          root="work/assets"
+          wanted=["oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","valdi_navigation","valdi_platform_alert","source_map"]
+          terms=re.compile(rb'composer|sendbutton|senddisabled|sendenabled|attach|filepicker|quota|usage|rate.?limit|bottom.?sheet|banner|modal|disabled|enabled|visibility|visible|submit|canSend|canSubmit|RateLimit',re.I)
+          for module in wanted:
+              matches=glob.glob(f"{root}/**/assets__{module}.valdimodule",recursive=True)
+              if not matches: continue
+              path=matches[0]
+              raw=subprocess.check_output(["zstd","-qdc",path])
+              if len(raw)<8: print(f"ERROR {module}: short archive"); continue
+              magic,total=struct.unpack_from("<II",raw,0)
+              print(f"\n===== {module} =====")
+              print(f"archive_magic=0x{magic:08x} total={total} decompressed={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}")
+              if magic!=0x0100C633:
+                  print("ERROR: unexpected Valdi packet magic; first64="+raw[:64].hex()); continue
+              end=min(len(raw),8+total); off=8; entries=[]
+              while off<end:
+                  if off+4>end: print("TRUNCATED name length"); break
+                  nr=struct.unpack_from("<I",raw,off)[0]; off+=4
+                  nl=nr&0x7fffffff
+                  if nl>end-off: print("BAD name length",nl); break
+                  name=raw[off:off+nl].decode("utf-8","replace"); off+=nl
+                  if nr&0x80000000: off+=(4-nl%4)%4
+                  if off+4>end: print("TRUNCATED data length",name); break
+                  dr=struct.unpack_from("<I",raw,off)[0]; off+=4
+                  dl=dr&0x7fffffff
+                  if dl>end-off: print("BAD data length",name,dl); break
+                  payload=raw[off:off+dl]; off+=dl
+                  if dr&0x80000000: off+=(4-dl%4)%4
+                  entries.append((name,payload))
+              print(f"entry_count={len(entries)}")
+              for name,payload in entries:
+                  if re.search(r'\.js$|\.map$|\.json$|composer|attach|limit|quota|usage|rate',name,re.I):
+                      prefix=payload[:8].hex()
+                      compiled=payload[:4]==bytes.fromhex("34c60001")
+                      print(f"ENTRY {name} size={len(payload)} prefix={prefix} quickjs_wrapped={compiled}")
+                      data=payload[4:] if compiled else payload
+                      emitted=0
+                      for m in terms.finditer(data):
+                          lo=max(0,m.start()-100); hi=min(len(data),m.end()+180)
+                          ctx=data[lo:hi].decode("utf-8","replace").replace("\n"," ")
+                          print(f"  HIT +0x{m.start():x}: {ctx[:420]}")
+                          emitted+=1
+                          if emitted>=16: break
+                      if name.endswith(".map"):
+                          try:
+                              obj=json.loads(payload)
+                              print("  SOURCES",obj.get("sources",[])[:30])
+                              print("  SOURCES_CONTENT",bool(obj.get("sourcesContent")))
+                          except Exception: pass
+              print("ENTRY_PATHS:")
+              for name,payload in entries:
+                  if re.search(r'composer|attach|file.?picker|conversation|message|rate.?limit|quota|usage|\.map
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/valdi-assets-audit.txt
+          if git diff --cached --quiet; then
+            echo "No report changes."
+          else
+            git commit -m "docs: publish ChatGPT Valdi asset audit"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+
+      - name: Upload text-only report
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-1.2026.335-valdi-asset-audit
+          path: reports/valdi-assets-audit.txt
+          retention-days: 14
+,name,re.I):
+                      print(" ",name,len(payload),payload[:4].hex())
+          PY
+          {
+            echo "## Parsed Valdi module archive index"
+            echo
+            echo "Archive parsing follows the public Valdi packet/archive layout; JS bytecode entries are identified by the Valdi precompiled-module marker."
+            echo '~~~text'
+            head -c 50000 reports/valdi-archive-index.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish text report
         shell: bash
         run: |

@@ -36,8 +36,6 @@ jobs:
               names = [n for n in z.namelist() if n.lower().endswith(".apk")]
               for i, n in enumerate(names):
                   out = f"work/apks/split_{i}.apk"
-                  with z.open(n) as src, zipfile.ZipFile(out, "w") as dst:
-                      pass
                   with z.open(n) as src, open(out, "wb") as dst:
                       while True:
                           b = src.read(1024*1024)
@@ -45,15 +43,8 @@ jobs:
                           dst.write(b)
                   with zipfile.ZipFile(out) as apk:
                       for d in apk.namelist():
-                          if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", d):
+                          if re.fullmatch(r"classes(?:[0-9]+)?\.dex", d):
                               dexout = f"work/dex/split_{i}_{d}"
-                              with apk.open(d) as src, open(dexout, "wb") as dst:
-                                  while True:
-                                      b = src.read(1024*1024)
-                                      if not b: break
-                                  # copy loop body writes each chunk below
-                                  # (streamed in bounded memory)
-                              # Re-extract safely in a second streaming pass.
                               with apk.open(d) as src, open(dexout, "wb") as dst:
                                   while True:
                                       b = src.read(1024*1024)
@@ -71,7 +62,7 @@ jobs:
               for i in range(n):
                   idx=struct.unpack_from("<I",buf,off+4*i)[0]
                   _,p=uleb(buf,idx)
-                  q=buf.find(b"\\0",p)
+                  q=buf.find(b"\0",p)
                   out.append(buf[p:q].decode("utf-8","replace"))
               return out
           terms=re.compile(r"usage|limit|quota|attachment|upload|composer|send.?button|message|disabled|enabled|rate.?limit|reset",re.I)
@@ -81,22 +72,20 @@ jobs:
                   buf=open(path,"rb").read()
                   if len(buf)<112 or buf[:3]!=b"dex": continue
                   strings=dex_strings(buf)
-                  report.write(f"\\n### {fn} ({len(buf)} bytes)\\n")
+                  report.write(f"\n### {fn} ({len(buf)} bytes)\n")
                   hits=[(i,s) for i,s in enumerate(strings) if terms.search(s)]
                   for i,s in hits[:500]:
-                      report.write(f"STRING[{i}] {s[:400]}\\n")
-                  # Enumerate class and method identifiers to identify likely UI owners.
-                  sc,so=struct.unpack_from("<II",buf,56)
+                      report.write(f"STRING[{i}] {s[:400]}\n")
                   tc,to=struct.unpack_from("<II",buf,64)
                   mc,mo=struct.unpack_from("<II",buf,88)
                   type_desc=[strings[struct.unpack_from("<I",buf,to+4*i)[0]] for i in range(tc)]
-                  report.write("-- candidate methods --\\n")
+                  report.write("-- candidate methods --\n")
                   for i in range(mc):
                       ci,pi,ni=struct.unpack_from("<HHI",buf,mo+8*i)
                       cls=type_desc[ci] if ci<len(type_desc) else "?"
                       name=strings[ni] if ni<len(strings) else "?"
                       if re.search(r"composer|attachment|upload|send|message|limit|quota|usage|rate",cls+" "+name,re.I):
-                          report.write(f"{cls}->{name}()\\n")
+                          report.write(f"{cls}->{name}()\n")
           print("DEX files:", len(os.listdir("work/dex")))
           PY
           {

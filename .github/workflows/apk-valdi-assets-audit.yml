@@ -261,10 +261,13 @@ jobs:
           import sys
           p=sys.argv[1]
           s=open(p).read()
-          marker="    return obj;\nfail:\n    JS_FreeValue(ctx, obj);\n    return JS_EXCEPTION;\n}\n\nstatic JSValue JS_ReadObjectTag"
-          assert marker in s, "QuickJS JS_ReadFunctionTag insertion point not found"
-          repl="#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n"+marker
-          s=s.replace(marker,repl,1)
+          start=s.index("static JSValue JS_ReadFunctionTag")
+          end=s.index("static JSValue JS_ReadObjectTag",start)
+          pos=s.rfind("    return obj;",start,end)
+          assert pos>=0, "QuickJS JS_ReadFunctionTag return not found"
+          insert="#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n    "
+          s=s[:pos]+insert+s[pos:]
+
           open(p,"w").write(s)
           PY
           cat > work/qjsdump.c <<'C'

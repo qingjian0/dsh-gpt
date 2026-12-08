@@ -18,22 +18,35 @@ concurrency:
 jobs:
   static-analysis:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Android analysis tools
-        uses: android-actions/setup-android@v3
-      - name: Install build tools
+      - name: Locate preinstalled Android SDK
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -n1)"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "build-tools;35.0.0"
+          test -d "$SDK_ROOT" || { echo "::error::Android SDK not found at $SDK_ROOT"; exit 1; }
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Ensure Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$ANDROID_HOME"
+          BT="$SDK_ROOT/build-tools/35.0.0"
+          if [ ! -x "$BT/aapt" ] || [ ! -x "$BT/apksigner" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n1)"
+            test -n "$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "build-tools;35.0.0"
+          fi
+          test -x "$BT/aapt"
+          test -x "$BT/apksigner"
+          echo "BUILD_TOOLS=$BT" >> "$GITHUB_ENV"
 
       - name: Download exact APK bundle from this repository
         shell: bash
@@ -82,8 +95,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
           for apk in work/extracted/*.apk; do
             name="$(basename "$apk" .apk)"
             {
@@ -108,7 +121,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t APKS < <(find work/extracted -maxdepth 1 -name '*.apk' -print | sort)
+          mkdir -p work/apks-with-dex
+          for apk in work/extracted/*.apk; do
+            if unzip -Z1 "$apk" | grep -qE '^classes[0-9]*\.dex$'; then
+              cp "$apk" "work/apks-with-dex/$(basename "$apk")"
+            fi
+          done
+          mapfile -t APKS < <(find work/apks-with-dex -maxdepth 1 -name '*.apk' -print | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "No APK payload with classes*.dex found" >> reports/decode-warnings.txt
+            exit 0
+          fi
           jadx --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
             > reports/jadx.log 2>&1 || echo "JADX returned warnings; inspect reports/jadx.log" >> reports/decode-warnings.txt
 

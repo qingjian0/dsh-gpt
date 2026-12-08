@@ -184,7 +184,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY' > reports/valdi-archive-index.txt
-          import os,glob,struct,subprocess,re,json,hashlib
+          import glob,struct,subprocess,re,json,hashlib
           root="work/assets"
           wanted=["oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","valdi_navigation","valdi_platform_alert","source_map"]
           terms=re.compile(rb'composer|sendbutton|senddisabled|sendenabled|attach|filepicker|quota|usage|rate.?limit|bottom.?sheet|banner|modal|disabled|enabled|visibility|visible|submit|canSend|canSubmit|RateLimit',re.I)
@@ -236,29 +236,7 @@ jobs:
                           except Exception: pass
               print("ENTRY_PATHS:")
               for name,payload in entries:
-                  if re.search(r'composer|attach|file.?picker|conversation|message|rate.?limit|quota|usage|\.map
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/valdi-assets-audit.txt
-          if git diff --cached --quiet; then
-            echo "No report changes."
-          else
-            git commit -m "docs: publish ChatGPT Valdi asset audit"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          fi
-
-      - name: Upload text-only report
-        uses: actions/upload-artifact@v4
-        with:
-          name: chatgpt-1.2026.335-valdi-asset-audit
-          path: reports/valdi-assets-audit.txt
-          retention-days: 14
-,name,re.I):
+                  if re.search(r'composer|attach|file.?picker|conversation|message|rate.?limit|quota|usage|\.map$',name,re.I):
                       print(" ",name,len(payload),payload[:4].hex())
           PY
           {
@@ -277,7 +255,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/valdi-assets-audit.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else
@@ -291,5 +269,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chatgpt-1.2026.335-valdi-asset-audit
-          path: reports/valdi-assets-audit.txt
+          path: |
+            reports/valdi-assets-audit.txt
+            reports/valdi-targeted-analysis.txt
+            reports/valdi-archive-index.txt
           retention-days: 14

@@ -82,9 +82,18 @@ jobs:
           {
             echo
             echo "===== FOCUSED COMPOSER AND RATE-LIMIT SOURCE ====="
-            mapfile -t focused < <(rg -l -i --glob '*.java' \
-              'ComposerActionButton|ComposerAttachButton|ComposerAttachmentsButtonImpl|ComposerControlVisibility|ComposerEditorState|ComposerPromptAction|ConversationComposer|ComposerRateLimitBottomSheetImpl|RateLimitBottomSheetImpl|RateLimitBannerEffect|GlobalLimitsExceeded|FileUploadRateLimitException|PendingAttachmentRateLimitedException|account/rateLimits/(read|updated)' \
-              work/decompiled | head -n 35)
+            mapfile -t focused < <(
+              {
+                find work/decompiled -type f \\
+                  \( -name 'FileUploadRateLimitException.java' -o -name 'PendingAttachmentPreparationHandler*.java' \)
+                rg -l -i --glob '*.java' \
+                  'composer-fast-menu-button|Usage limit reached|Attachment limit reached|limits_progress|RateLimitBottomSheet|RateLimitBanner|GlobalLimitsExceeded|account/rateLimits/(read|updated)' \
+                  work/decompiled || true
+                rg -l -i --glob '*.java' \
+                  'ComposerActionButton|ComposerAttachButton|ComposerAttachmentsButtonImpl|ComposerControlVisibility|ComposerEditorState|ComposerPromptAction|ConversationComposer' \
+                  work/decompiled || true
+              } | awk '!seen[$0]++' | head -n 80
+            )
             for f in "${focused[@]}"; do
               echo
               echo "===== $f ====="

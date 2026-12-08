@@ -1,0 +1,186 @@
+name: Analyze ChatGPT 1.2026.335 APK bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apk-analysis.yml'
+      - 'releases/ChatGPT_1.2026.335.apks'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-analysis-335
+  cancel-in-progress: false
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Android analysis tools
+        uses: android-actions/setup-android@v3
+      - name: Install build tools
+        run: sdkmanager "platform-tools" "build-tools;35.0.0"
+
+      - name: Download exact APK bundle from this repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/input work/extracted reports
+          curl --fail --location --retry 4 --retry-delay 2 \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/releases/ChatGPT_1.2026.335.apks" \
+            --output work/input/ChatGPT_1.2026.335.apks
+          sha256sum work/input/ChatGPT_1.2026.335.apks | tee reports/SHA256.txt
+          stat --printf='bytes=%s\n' work/input/ChatGPT_1.2026.335.apks | tee reports/size.txt
+          unzip -t work/input/ChatGPT_1.2026.335.apks | tee reports/archive-test.txt
+          unzip -Z1 work/input/ChatGPT_1.2026.335.apks | tee reports/bundle-file-list.txt
+          python3 - <<'PY'
+          import zipfile
+          src = "work/input/ChatGPT_1.2026.335.apks"
+          with zipfile.ZipFile(src) as z:
+              names = [n for n in z.namelist() if n.lower().endswith(".apk")]
+              if not names:
+                  raise SystemExit("No APK payloads found in the .apks archive")
+              for name in names:
+                  target = "work/extracted/" + name.replace("/", "__")
+                  with z.open(name) as r, open(target, "wb") as w:
+                      while True:
+                          block = r.read(1024 * 1024)
+                          if not block: break
+                          w.write(block)
+                  print(f"{name}\t{target}")
+          PY
+
+      - name: Install JADX and Apktool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '.assets[] | select(.name | test("^jadx-[0-9.]+\\.zip$")) | .browser_download_url' | head -n1)"
+          test -n "$URL"
+          curl -fsSL "$URL" -o /tmp/jadx.zip
+          mkdir -p /opt/jadx
+          sudo unzip -q /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          jadx --version
+
+      - name: Verify signatures and extract package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          for apk in work/extracted/*.apk; do
+            name="$(basename "$apk" .apk)"
+            {
+              echo "===== $name ====="
+              "$APKSIGNER" verify --verbose --print-certs "$apk" || true
+              "$AAPT" dump badging "$apk" || true
+            } >> reports/package-and-signature.txt 2>&1
+          done
+
+      - name: Decode manifests and resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/apktool
+          for apk in work/extracted/*.apk; do
+            name="$(basename "$apk" .apk)"
+            apktool d --force --no-src "$apk" -o "work/apktool/$name" \
+              > "reports/apktool-$name.log" 2>&1 || echo "Decode warning: $name" >> reports/decode-warnings.txt
+          done
+
+      - name: Decompile DEX to Java-like source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t APKS < <(find work/extracted -maxdepth 1 -name '*.apk' -print | sort)
+          jadx --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
+            > reports/jadx.log 2>&1 || echo "JADX returned warnings; inspect reports/jadx.log" >> reports/decode-warnings.txt
+
+      - name: Build static-analysis index
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, glob, xml.etree.ElementTree as ET
+          out = ["# ChatGPT 1.2026.335 — static analysis", "",
+                 "This report is generated from the APK bundle in this repository.",
+                 "Static analysis only; no app execution, account access, credential extraction,",
+                 "challenge bypass, or network interception is performed.", ""]
+          out += ["## Bundle", ""]
+          for p in sorted(glob.glob("work/extracted/*.apk")):
+              out.append(f"- {os.path.basename(p)} — {os.path.getsize(p):,} bytes")
+          out += ["", "## Manifest inventory", ""]
+          ns = {"a":"http://schemas.android.com/apk/res/android"}
+          for p in sorted(glob.glob("work/apktool/*/AndroidManifest.xml")):
+              out += [f"### {os.path.basename(os.path.dirname(p))}", ""]
+              try:
+                  root = ET.parse(p).getroot()
+                  out.append(f"- package: `{root.attrib.get('package','?')}`")
+                  app = root.find("application")
+                  if app is not None:
+                      out.append(f"- application: `{app.attrib.get('{%s}name' % ns['a'],'(none)')}`")
+                      out.append(f"- debuggable: `{app.attrib.get('{%s}debuggable' % ns['a'],'false')}`")
+                      out.append(f"- usesCleartextTraffic: `{app.attrib.get('{%s}usesCleartextTraffic' % ns['a'],'(default)')}`")
+                  for tag in ("uses-permission","uses-permission-sdk-23"):
+                      for e in root.findall(tag):
+                          out.append(f"- permission: `{e.attrib.get('{%s}name' % ns['a'],'?')}`")
+                  if app is not None:
+                      for tag in ("activity","activity-alias","service","receiver","provider"):
+                          for e in app.findall(tag):
+                              name=e.attrib.get('{%s}name' % ns['a'],'?')
+                              exported=e.attrib.get('{%s}exported' % ns['a'],'(implicit)')
+                              out.append(f"- {tag}: `{name}` (exported={exported})")
+              except Exception as e:
+                  out.append(f"- manifest parse warning: {e}")
+              out.append("")
+          out += ["## Network / protocol indicators", "",
+                  "Only endpoint-like literals and code locations are indexed; credential values are not reported.", ""]
+          pats = re.compile(r'https?://[A-Za-z0-9._:-]+|/(?:backend-api|api|auth|oauth|conversation|models|responses|graphql)[A-Za-z0-9_./?=&%-]*', re.I)
+          roots = ["work/jadx", "work/apktool"]
+          hits=set()
+          for root in roots:
+              for base, _, files in os.walk(root):
+                  for fn in files:
+                      if not fn.endswith((".java",".xml",".smali",".json",".txt")): continue
+                      path=os.path.join(base,fn)
+                      try:
+                          with open(path,encoding="utf-8",errors="ignore") as f:
+                              for ln,line in enumerate(f,1):
+                                  for m in pats.finditer(line):
+                                      v=m.group(0)
+                                      if any(x in v.lower() for x in ("token=","cookie=","authorization:","bearer ")): continue
+                                      hits.add((path,ln,v[:180]))
+                      except OSError: pass
+          for path,ln,v in sorted(hits)[:500]:
+              out.append(f"- `{path}:{ln}` — `{v}`")
+          if not hits: out.append("- No endpoint-like literals found in decoded text.")
+          out += ["", "## DEX/source inventory", ""]
+          for p in sorted(glob.glob("work/extracted/*.apk")):
+              out.append(f"- `{os.path.basename(p)}`: " + ", ".join(re.findall(r"classes(?:\\d+)?\\.dex", __import__('subprocess').getoutput(f"unzip -Z1 '{p}'"))))
+          os.makedirs("reports",exist_ok=True)
+          with open("reports/ANALYSIS.md","w") as f: f.write("\n".join(out)+"\n")
+          PY
+
+      - name: Package reports and decompiled outputs
+        run: |
+          mkdir -p deliverable
+          cp -r reports deliverable/
+          cp -r work/apktool deliverable/
+          cp -r work/jadx deliverable/
+          (cd deliverable && zip -qr ../chatgpt-1.2026.335-static-analysis.zip .)
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-1.2026.335-static-analysis
+          path: chatgpt-1.2026.335-static-analysis.zip
+          if-no-files-found: error
+          retention-days: 14

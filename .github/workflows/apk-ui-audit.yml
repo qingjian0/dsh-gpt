@@ -78,29 +78,33 @@ jobs:
               'Usage limit reached|Attachment limit reached|limits_progress|FileUploadRateLimitException|PendingAttachmentRateLimitedException|composer|attachment|send.?button|setEnabled\(|isEnabled\(' \
               "work/decompiled/$name" >> reports/ui-state-hits.txt || true
           done
-          # Preserve focused source excerpts for real method/signature review.
+          # Focus source by exact symbol strings, prioritizing state/rendering classes.
           {
             echo
-            echo "===== FOCUSED COMPOSER AND RATE-LIMIT SOURCE ====="
+            echo "===== TARGETED SEND / COMPOSER / QUOTA SOURCE ====="
             mapfile -t focused < <(
-              {
-                find work/decompiled -type f \
-                  \( -name 'FileUploadRateLimitException.java' -o -name 'PendingAttachmentPreparationHandler*.java' \)
-                rg -l -i --glob '*.java' \
-                  'composer-fast-menu-button|Usage limit reached|Attachment limit reached|limits_progress|RateLimitBottomSheet|RateLimitBanner|GlobalLimitsExceeded|account/rateLimits/(read|updated)' \
-                  work/decompiled || true
-                rg -l -i --glob '*.java' \
-                  'ComposerActionButton|ComposerAttachButton|ComposerAttachmentsButtonImpl|ComposerControlVisibility|ComposerEditorState|ComposerPromptAction|ConversationComposer' \
-                  work/decompiled || true
-              } | awk '!seen[$0]++' | head -n 80
+              for term in \
+                'RateLimitBottomSheetRenderer' 'ComposerRateLimitBottomSheet' \
+                '_quotaExceeded' 'GlobalLimitsExceeded' \
+                'SendDisabled' 'SendEnabled' 'SendButtonSurface' 'SendMessageToThread' \
+                'ComposerControlVisibility' 'ComposerAttachmentsButtonImpl' \
+                'ComposerAttachmentsButton' 'ComposerActionButton' \
+                'ConversationComposerReady_' 'ConversationComposer' \
+                'composer-fast-menu-button' 'RateLimitBottomSheet' 'RateLimitBanner' \
+                'FileUploadRateLimitException' 'PendingAttachmentRateLimitedException'; do
+                rg -l -F --glob '*.java' "$term" work/decompiled || true
+              done | awk '!seen[$0]++' | head -n 180
             )
+            printf 'Matched source files: %s\\n' "${#focused[@]}"
             for f in "${focused[@]}"; do
               echo
               echo "===== $f ====="
-              if [ "$(wc -l < "$f")" -le 360 ]; then
+              if [ "$(wc -l < "$f")" -le 520 ]; then
                 cat "$f"
               else
-                rg -n -C 14 -i 'isEnabled|setEnabled|enabled|disabled|canSend|canSubmit|attachment|rate.?limit|limits_progress|show.*(sheet|dialog)|ModalBottomSheet|composer-fast-menu-button|Usage limit reached|Attachment limit reached' "$f" | head -n 260
+                rg -n -C 30 -i \
+                  'RateLimitBottomSheetRenderer|ComposerRateLimitBottomSheet|quotaExceeded|GlobalLimitsExceeded|SendDisabled|SendEnabled|SendButtonSurface|SendMessageToThread|ComposerControlVisibility|ComposerAttachmentsButton|ComposerActionButton|ConversationComposer|composer-fast-menu-button|RateLimitBottomSheet|RateLimitBanner|FileUploadRateLimitException|PendingAttachmentRateLimitedException|isEnabled|setEnabled|canSend|canSubmit|enabled|disabled|show.*(sheet|dialog)' \
+                  "$f" | head -n 520
               fi
             done
           } >> reports/ui-state-hits.txt

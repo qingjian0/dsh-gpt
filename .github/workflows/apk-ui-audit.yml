@@ -50,9 +50,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '.assets[] | select(.name | test("^jadx-[0-9.]+\\.zip$")) | .browser_download_url' | head -n1)"
+          URL="$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 -H 'User-Agent: dsh-gpt-cloud-audit' https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '.assets[] | select(.name | test("^jadx-[0-9.]+\\.zip$")) | .browser_download_url' | head -n1)"
           test -n "$URL"
-          curl -fsSL "$URL" -o /tmp/jadx.zip
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -H "User-Agent: dsh-gpt-cloud-audit" "$URL" -o /tmp/jadx.zip
           sudo mkdir -p /opt/jadx
           sudo unzip -oq /tmp/jadx.zip -d /opt/jadx
           echo "/opt/jadx/bin" >> "$GITHUB_PATH"

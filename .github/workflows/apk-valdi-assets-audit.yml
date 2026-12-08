@@ -1,0 +1,130 @@
+name: ChatGPT 1.2026.335 Valdi asset audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apk-valdi-assets-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-valdi-assets-audit-335
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and unpack APK bundle on runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep unzip
+          mkdir -p work/apks work/assets reports
+          curl -fsSL --retry 3 \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/releases/ChatGPT_1.2026.335.apks" \
+            -o work/ChatGPT_1.2026.335.apks
+          python3 - <<'PY'
+          import zipfile, os
+          with zipfile.ZipFile("work/ChatGPT_1.2026.335.apks") as z:
+              for n in z.namelist():
+                  if n.lower().endswith(".apk"):
+                      out = "work/apks/" + n.replace("/", "__")
+                      with z.open(n) as src, open(out, "wb") as dst:
+                          while True:
+                              b = src.read(1024 * 1024)
+                              if not b: break
+                              dst.write(b)
+          PY
+
+      - name: Inventory and inspect Valdi UI assets and embedded bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          : > reports/valdi-assets-audit.txt
+          {
+            echo "## APK asset inventory"
+            for apk in work/apks/*.apk; do
+              name="$(basename "$apk" .apk)"
+              echo
+              echo "===== APK: $name ====="
+              unzip -Z1 "$apk" | awk '
+                /^assets\// || /\.(js|mjs|bundle|map|json|html|xml|proto|pb|bin|dat|valdi|vdl|zip|jar)$/ {
+                  print
+                }' | head -n 2500
+              mkdir -p "work/assets/$name"
+              python3 - "$apk" "work/assets/$name" <<'PY'
+          import sys, zipfile, os
+          apk, out = sys.argv[1], sys.argv[2]
+          keep = (".js", ".mjs", ".bundle", ".map", ".json", ".html", ".xml",
+                  ".proto", ".pb", ".bin", ".dat", ".valdi", ".vdl", ".zip", ".jar")
+          with zipfile.ZipFile(apk) as z:
+              for n in z.namelist():
+                  if n.startswith("assets/") or n.lower().endswith(keep):
+                      if n.endswith("/"): continue
+                      try:
+                          info=z.getinfo(n)
+                          if info.file_size > 80*1024*1024: continue
+                          dst=os.path.join(out, n.replace("/", "__"))
+                          with z.open(n) as src, open(dst,"wb") as f:
+                              while True:
+                                  b=src.read(1024*1024)
+                                  if not b: break
+                                  f.write(b)
+                      except Exception as e:
+                          print("extract-skip", n, str(e))
+          PY
+            done
+            echo
+            echo "===== STRING HITS ====="
+            rg -a -n -i -m 8 \
+              'SendButton|SendDisabled|SendEnabled|ComposerAttach|ComposerAction|ConversationComposer|composer-fast-menu-button|quotaExceeded|GlobalLimitsExceeded|RateLimitBottomSheet|RateLimitBanner|Usage limit reached|Attachment limit reached|rate.?limit|limit.?reached|canSend|canSubmit|isSendEnabled|sendEnabled|attachment.*visible|visible.*attachment' \
+              work/assets || true
+            echo
+            echo "===== ASSET TYPE COUNTS ====="
+            find work/assets -type f | awk '
+              { n=$0; sub(/^.*\./,"",n); c[n]++ }
+              END { for (x in c) print x, c[x] }' | sort
+          } > reports/valdi-assets-audit.txt
+
+          {
+            echo "## ChatGPT 1.2026.335 Valdi asset audit"
+            echo
+            echo "APK extraction and string inspection ran only on GitHub-hosted runner."
+            echo "No APK, DEX, decompiled source, or report was transferred to a user device."
+            echo
+            echo '~~~text'
+            head -c 55000 reports/valdi-assets-audit.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish text report
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/valdi-assets-audit.txt
+          if git diff --cached --quiet; then
+            echo "No report changes."
+          else
+            git commit -m "docs: publish ChatGPT Valdi asset audit"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+
+      - name: Upload text-only report
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-1.2026.335-valdi-asset-audit
+          path: reports/valdi-assets-audit.txt
+          retention-days: 14

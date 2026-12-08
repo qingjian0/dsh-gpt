@@ -26,6 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/apks reports
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
           curl -fsSL --retry 3 \
             "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/releases/ChatGPT_1.2026.335.apks" \
             -o work/ChatGPT_1.2026.335.apks

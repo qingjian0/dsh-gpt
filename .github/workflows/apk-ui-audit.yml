@@ -139,6 +139,10 @@ jobs:
             echo "No audit report changes to publish."
           else
             git commit -m "docs: publish ChatGPT 1.2026.335 UI audit report"
+            # Rebase generated report onto the latest main to avoid losing
+            # concurrent workflow/source commits between checkout and publish.
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 

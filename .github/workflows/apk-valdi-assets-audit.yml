@@ -249,13 +249,119 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Disassemble target Valdi QuickJS bytecode with matching engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/qjs-in reports
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Snapchat/Valdi.git work/valdi
+          git -C work/valdi sparse-checkout set third-party/quickjs
+          Q=work/valdi/third-party/quickjs
+          python3 - "$Q/src/quickjs/quickjs.c" <<'PY'
+          import sys
+          p=sys.argv[1]
+          s=open(p).read()
+          marker="    return obj;\nfail:\n    JS_FreeValue(ctx, obj);\n    return JS_EXCEPTION;\n}\n\nstatic JSValue JS_ReadObjectTag"
+          assert marker in s, "QuickJS JS_ReadFunctionTag insertion point not found"
+          repl="#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n"+marker
+          s=s.replace(marker,repl,1)
+          open(p,"w").write(s)
+          PY
+          cat > work/qjsdump.c <<'C'
+          #include "quickjs.h"
+          #include <stdio.h>
+          #include <stdlib.h>
+          int main(int argc, char **argv) {
+              for (int i=1;i<argc;i++) {
+                  FILE *f=fopen(argv[i],"rb");
+                  if(!f){perror(argv[i]);continue;}
+                  fseek(f,0,SEEK_END); long n=ftell(f); rewind(f);
+                  if(n<=0){fclose(f);continue;}
+                  uint8_t *buf=malloc((size_t)n);
+                  if(!buf || fread(buf,1,(size_t)n,f)!=(size_t)n){fprintf(stderr,"read failed: %s\n",argv[i]);fclose(f);free(buf);continue;}
+                  fclose(f);
+                  printf("\n===== BYTECODE FILE: %s =====\n",argv[i]);
+                  JSRuntime *rt=JS_NewRuntime();
+                  JSContext *ctx=JS_NewContext(rt);
+                  JSValue obj=JS_ReadObject(ctx,buf,(size_t)n,JS_READ_OBJ_BYTECODE);
+                  if(JS_IsException(obj)){
+                      JSValue ex=JS_GetException(ctx);
+                      const char *msg=JS_ToCString(ctx,ex);
+                      fprintf(stderr,"READ ERROR %s: %s\n",argv[i],msg?msg:"unknown");
+                      if(msg) JS_FreeCString(ctx,msg);
+                      JS_FreeValue(ctx,ex);
+                  } else {
+                      JS_FreeValue(ctx,obj);
+                  }
+                  JS_FreeContext(ctx); JS_FreeRuntime(rt); free(buf);
+              }
+              return 0;
+          }
+          C
+          cc -O0 -g -DDUMP_BYTECODE=1 -DCONFIG_VERSION='"2021-03-27"' \
+            -I"$Q/include/quickjs" -I"$Q/src/quickjs" \
+            "$Q"/src/quickjs/*.c work/qjsdump.c -lm -ldl -pthread -o work/qjsdump
+          python3 - <<'PY'
+          import glob,subprocess,struct,os,re
+          wanted={
+            "oai_conversation":[
+              "src/composer/MessageComposerView.js","src/composer/ComposerInputView.js",
+              "src/composer/ComposerTextArea.js","src/composer/attachment/ComposerAttachmentPlugin.js",
+              "src/composer/attachment/ComposerAttachmentAcquisitionView.js",
+              "src/composer/attachment/ComposerAttachmentTrayView.js",
+              "src/composer/attachment/ComposerAttachmentMenuView.js",
+              "src/composer/attachment/ComposerPhotoShelfView.js",
+              "src/api/composer/MessageComposer.js"
+            ],
+            "oai_attachments":["src/AttachmentDraftController.js"],
+            "oai_file_picker":["src/FilePickerPolicy.js"]
+          }
+          os.makedirs("work/qjs-in",exist_ok=True)
+          out=[]
+          for mod,targets in wanted.items():
+            files=glob.glob(f"work/assets/**/assets__{mod}.valdimodule",recursive=True)
+            if not files: continue
+            raw=subprocess.check_output(["zstd","-qdc",files[0]])
+            magic,total=struct.unpack_from("<II",raw,0)
+            if magic!=0x0100C633: raise SystemExit(f"bad Valdi archive: {mod} magic={magic:x}")
+            off=8; end=8+total
+            while off<end:
+              nr=struct.unpack_from("<I",raw,off)[0]; off+=4
+              nl=nr&0x7fffffff; name=raw[off:off+nl].decode("utf-8","replace"); off+=nl
+              if nr&0x80000000: off+=(4-nl%4)%4
+              dr=struct.unpack_from("<I",raw,off)[0]; off+=4
+              dl=dr&0x7fffffff; payload=raw[off:off+dl]; off+=dl
+              if dr&0x80000000: off+=(4-dl%4)%4
+              if name in targets:
+                if payload[:4]!=bytes.fromhex("34c60001"):
+                  out.append(f"SKIP {mod}/{name}: unexpected bytecode marker {payload[:8].hex()}"); continue
+                dest=f"work/qjs-in/{mod}__{name.replace('/','__')}.qbc"
+                open(dest,"wb").write(payload[4:])
+                out.append(dest)
+          open("work/qjs-inputs.txt","w").write("\n".join(out)+"\n")
+          print("\n".join(out))
+          PY
+          : > reports/quickjs-disassembly.txt
+          while IFS= read -r f; do
+            case "$f" in SKIP*) echo "$f" >> reports/quickjs-disassembly.txt ;; *) work/qjsdump "$f" >> reports/quickjs-disassembly.txt 2>&1 || true ;; esac
+          done < work/qjs-inputs.txt
+          {
+            echo "## Target QuickJS bytecode disassembly"
+            echo
+            echo "Disassembled only composer, attachment and file-picker bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
+            echo '~~~text'
+            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish text report
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else
@@ -273,4 +379,5 @@ jobs:
             reports/valdi-assets-audit.txt
             reports/valdi-targeted-analysis.txt
             reports/valdi-archive-index.txt
+            reports/quickjs-disassembly.txt
           retention-days: 14

@@ -1,0 +1,5 @@
+split_config.zh.apk 1827026 bytes
+split_config.en.apk 1233106 bytes
+base.apk 106648651 bytes
+split_config.arm64_v8a.apk 18256947 bytes
+split_config.xxxhdpi.apk 952444 bytes

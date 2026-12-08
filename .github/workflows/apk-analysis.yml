@@ -24,7 +24,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Android analysis tools
-        uses: android-actions/setup-android@v3
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -x "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager" || true
       - name: Install build tools
         run: sdkmanager "platform-tools" "build-tools;35.0.0"
 

@@ -133,6 +133,7 @@ jobs:
             echo "No APK payload with classes*.dex found" >> reports/decode-warnings.txt
             exit 0
           fi
+          export JAVA_OPTS="-Xmx6g"
           jadx --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
             > reports/jadx.log 2>&1 || echo "JADX returned warnings; inspect reports/jadx.log" >> reports/decode-warnings.txt
 
@@ -196,7 +197,7 @@ jobs:
           if not hits: out.append("- No endpoint-like literals found in decoded text.")
           out += ["", "## DEX/source inventory", ""]
           for p in sorted(glob.glob("work/extracted/*.apk")):
-              out.append(f"- `{os.path.basename(p)}`: " + ", ".join(re.findall(r"classes(?:\\d+)?\\.dex", __import__('subprocess').getoutput(f"unzip -Z1 '{p}'"))))
+              out.append(f"- `{os.path.basename(p)}`: " + ", ".join(re.findall(r"classes[0-9]*\.dex", __import__('subprocess').getoutput(f"unzip -Z1 '{p}'"))))
           os.makedirs("reports",exist_ok=True)
           with open("reports/ANALYSIS.md","w") as f: f.write("\n".join(out)+"\n")
           PY

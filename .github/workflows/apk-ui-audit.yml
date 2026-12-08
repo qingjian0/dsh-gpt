@@ -84,7 +84,7 @@ jobs:
             echo "===== FOCUSED COMPOSER AND RATE-LIMIT SOURCE ====="
             mapfile -t focused < <(
               {
-                find work/decompiled -type f \\
+                find work/decompiled -type f \
                   \( -name 'FileUploadRateLimitException.java' -o -name 'PendingAttachmentPreparationHandler*.java' \)
                 rg -l -i --glob '*.java' \
                   'composer-fast-menu-button|Usage limit reached|Attachment limit reached|limits_progress|RateLimitBottomSheet|RateLimitBanner|GlobalLimitsExceeded|account/rateLimits/(read|updated)' \
@@ -97,7 +97,11 @@ jobs:
             for f in "${focused[@]}"; do
               echo
               echo "===== $f ====="
-              sed -n '1,240p' "$f"
+              if [ "$(wc -l < "$f")" -le 360 ]; then
+                cat "$f"
+              else
+                rg -n -C 14 -i 'isEnabled|setEnabled|enabled|disabled|canSend|canSubmit|attachment|rate.?limit|limits_progress|show.*(sheet|dialog)|ModalBottomSheet|composer-fast-menu-button|Usage limit reached|Attachment limit reached' "$f" | head -n 260
+              fi
             done
           } >> reports/ui-state-hits.txt
           {

@@ -58,7 +58,7 @@ jobs:
               unzip -Z1 "$apk" | awk '
                 /^assets\// || /\.(js|mjs|bundle|map|json|html|xml|proto|pb|bin|dat|valdi|vdl|zip|jar)$/ {
                   print
-                }' | head -n 2500
+                }' | head -n 2500 || true
               mkdir -p "work/assets/$name"
               python3 - "$apk" "work/assets/$name" <<'PY'
           import sys, zipfile, os

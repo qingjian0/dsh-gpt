@@ -58,7 +58,7 @@ jobs:
               unzip -Z1 "$apk" | awk '
                 /^assets\// || /\.(js|mjs|bundle|map|json|html|xml|proto|pb|bin|dat|valdi|vdl|zip|jar)$/ {
                   print
-                }' | head -n 2500 || true
+                }' | awk 'NR <= 2500' || true
               mkdir -p "work/assets/$name"
               python3 - "$apk" "work/assets/$name" <<'PY'
           import sys, zipfile, os
@@ -104,7 +104,7 @@ jobs:
               scan="$f"
               if [[ "$f" == *.valdimodule ]]; then
                 scan="$(mktemp)"
-                zstd -qdc "$f" -o "$scan"
+                zstd -qdc "$f" > "$scan"
                 file "$scan" || true
               fi
               strings -a -n 4 "$scan" 2>/dev/null | rg -i -m 120 'send|composer|attach|quota|usage|limit|rate|message|button|disabled|enabled|visibility|visible|sheet|banner|modal|exceeded|exhausted|upload|file' || true

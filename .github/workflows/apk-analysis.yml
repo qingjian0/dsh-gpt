@@ -122,20 +122,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work/apks-with-dex
+          mkdir -p work/dex
           for apk in work/extracted/*.apk; do
             if unzip -Z1 "$apk" | grep -qE '^classes[0-9]*\.dex$'; then
-              cp "$apk" "work/apks-with-dex/$(basename "$apk")"
+              name="$(basename "$apk" .apk)"
+              mkdir -p "work/dex/$name"
+              unzip -o -q "$apk" 'classes*.dex' -d "work/dex/$name" || true
             fi
           done
-          mapfile -t APKS < <(find work/apks-with-dex -maxdepth 1 -name '*.apk' -print | sort)
-          if [ "${#APKS[@]}" -eq 0 ]; then
-            echo "No APK payload with classes*.dex found" >> reports/decode-warnings.txt
+          mapfile -t DEXES < <(find work/dex -name 'classes*.dex' -print | sort -V)
+          if [ "${#DEXES[@]}" -eq 0 ]; then
+            echo "No classes*.dex found in any APK payload" >> reports/decode-warnings.txt
             exit 0
           fi
-          java -Xms512m -Xmx8g -cp "/opt/jadx/lib/*" jadx.cli.JadxCLI \
-            --threads-count 2 --show-bad-code -d work/jadx "${APKS[@]}" \
-            > reports/jadx.log 2>&1 || echo "JADX returned warnings; inspect reports/jadx.log" >> reports/decode-warnings.txt
+          {
+            echo "DEX batch list (${#DEXES[@]} files):"
+            printf '%s\n' "${DEXES[@]}"
+            echo "JVM max heap:"
+            java -Xmx4g -XX:+PrintFlagsFinal -version 2>&1 | grep -i "MaxHeapSize" || true
+          } > reports/jadx.log
+          for dex in "${DEXES[@]}"; do
+            rel="${dex#work/dex/}"
+            out="work/jadx/${rel%.dex}"
+            mkdir -p "$out"
+            echo "=== decompile $dex ===" >> reports/jadx.log
+            java -Xms256m -Xmx4g -cp "/opt/jadx/lib/*" jadx.cli.JadxCLI \
+              --no-res --threads-count 2 --show-bad-code -d "$out" "$dex" \
+              >> reports/jadx.log 2>&1 || echo "JADX failed for $dex" >> reports/decode-warnings.txt
+          done
 
       - name: Build static-analysis index
         shell: bash

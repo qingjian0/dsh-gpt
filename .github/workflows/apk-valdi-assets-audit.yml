@@ -430,6 +430,9 @@ jobs:
             "com/snap/valdi/nativebridge/ContextNative.java",
             "com/snap/valdi/ValdiRuntime.java",
             "com/snap/valdi/nativebridge/RuntimeNative.java",
+            "com/snap/valdi/context/ContextManager.java",
+            "com/snapchat/client/valdi/NativeBridge.java",
+            "com/openai/valdi/compose/ComposeValdiRootView.java",
           ]
           budget=140000
           for rel in targets:

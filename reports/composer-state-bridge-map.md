@@ -400,3 +400,88 @@ public final class FileUploadRateLimitException extends IllegalStateException {
 这四条路径暂时不能合并为“发送消息额度”。后续追踪要看 PendingAttachment 的失败是否会改变根 `composer` 对象；目前尚无该因果证据。
 
 **DEX 类上下文状态：**#42 对 `ValdiRootView`、`ValdiContext`、`ContextNative`、`RuntimeNative` 的指定 Java 源路径仍输出 `NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED`。这只是 JADX 源输出缺失，不推翻 #41 的 DEX 类型/字符串池命中。#43 新增导出 `NativeBridge`、`ContextManager`、`ComposeValdiRootView`，而新的轻量 DEX 表解析器会直接从 `class_defs / method_ids / proto_ids / class_data` 确认这些方法是否真正定义在 APK 中。
+
+
+## 直接 DEX 表解析 #1：目标 APK 内的完整类定义与 JVM 描述符
+
+轻量工作流 `apk-dex-symbol-map.yml` 已成功解析目标 APK 的 DEX 表，不依赖 JADX 的 Java 源码恢复。证据来自 `base.apk!classes2.dex` 的 `class_defs`、`class_data_items`、`method_ids`、`proto_ids` 与 `field_ids`。
+
+### 1. `com.snap.valdi.context.ValdiContext`
+
+DEX 确认类定义和方法实现：
+
+| 成员 | JVM 描述符 | access | code_off |
+|---|---|---:|---:|
+| `setViewModel` | `(Ljava/lang/Object;)V` | `0x1` public | `0x69b714` |
+| `setViewModelNoUpdate` | `(Ljava/lang/Object;)V` | `0x11` public final | `0x69b754` |
+| `getViewModel` | `()Ljava/lang/Object;` | `0x1` public | `0x69ad8c` |
+| `getNative` | `()Lyhu;` | `0x11` public final | `0x69a8dc` |
+
+关键字段：
+- `innerViewModel:Ljava/lang/Object;`
+- `native:Lyhu;`
+- `rootViewHandler:Lw8e0;`
+- `owner:Lh2g1;`
+
+其中 `setViewModel` 与 `setViewModelNoUpdate` 是两个不同入口，后续需分别读取方法体，区分 JNI 更新与仅修改 Java 侧缓存的路径。
+
+### 2. `com.snap.valdi.views.ValdiRootView`
+
+目标 APK 的真实定义：
+- `setViewModelUntyped(Ljava/lang/Object;)V`
+- access `0x11`（public final）
+- `code_off=0x6a8254`
+
+继承关系：`ValdiRootView extends ValdiView`。应用级 `com.openai.valdi.compose.ComposeValdiRootView` 则继承 `ValdiRootView`，其自身未覆盖 `setViewModelUntyped`。
+
+### 3. `com.snapchat.client.valdi.NativeBridge`
+
+目标 APK 的 JNI 声明：
+- `setViewModel(JLjava/lang/Object;)V`
+- access `0x109` = public + static + native
+- `code_off=0`（JNI native，无 DEX Java 方法体）
+
+因此 APK 内精确入口是：
+
+```java
+public static native void setViewModel(long contextHandle, Object viewModel);
+```
+
+与之并列的 `createContext` 签名是：
+
+```text
+(JLjava/lang/String;Ljava/lang/Object;Ljava/lang/Object;JZ)Ljava/lang/Object;
+```
+
+注意目标 APK 的 `createContext` 带有额外的 long 参数，和所参考公开 Valdi 版本的 Java API 不完全相同。
+
+### 4. `com.snap.valdi.context.ContextManager`
+
+目标 APK 定义：
+- `createContext(JILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Lcom/snap/valdi/context/ValdiContext;)Lcom/snap/valdi/context/ValdiContext;`
+- access `0x11`（public final）
+- `code_off=0x69a7bc`
+
+### 5. `com.openai.valdi.compose.ComposeValdiRootView`
+
+目标 APK 的类定义存在于 `classes8.dex`：
+- extends `com.snap.valdi.views.ValdiRootView`
+- 未定义 `setViewModelUntyped` 覆盖方法
+- 提供触摸、绘制、宿主可见性和 attachment token 相关方法
+
+这意味着实际根 View 更新会沿继承的 `ValdiRootView.setViewModelUntyped` 进入 ValdiContext，而不是由 Compose 子类重新实现一套 ViewModel 更新。
+
+### 当前 Hook 候选分级
+
+| 优先级 | 类 / 方法 | 作用 | 状态 |
+|---|---|---|---|
+| P0 | `com.snap.valdi.context.ValdiContext.setViewModel(Object)` | 根 ViewModel 更新入口 | APK 类定义、方法签名和 code_off 已确认 |
+| P0 | `com.snapchat.client.valdi.NativeBridge.setViewModel(long,Object)` | JNI 更新终点 | APK 内 public static native 声明已确认 |
+| P1 | `com.snap.valdi.views.ValdiRootView.setViewModelUntyped(Object)` | Android 根 View API | APK 类定义和方法签名已确认 |
+| P1 | `com.snap.valdi.context.ValdiContext.setViewModelNoUpdate(Object)` | Java 侧缓存/无更新路径 | APK 类定义和方法签名已确认 |
+| P2 | `com.snap.valdi.context.ContextManager.createContext(...)` | 创建根上下文 | APK 类定义和方法签名已确认 |
+| P2 | `com.openai.valdi.compose.ComposeValdiRootView` | ChatGPT Compose 根容器 | APK 类定义已确认 |
+
+**关键边界：**这些签名确认的是 Valdi 根 ViewModel 更新机制，尚未单凭签名证明每一次传入的对象都含有 `composer.submitEnabled`。下一步应反汇编 `ValdiContext.setViewModel`（code offset `0x69b714`）和 `ValdiRootView.setViewModelUntyped`（`0x6a8254`）的 DEX 指令，验证 `setViewModel` 是否调用 `NativeBridge.setViewModel`，再追溯哪个 ChatGPT 业务类构造/更新根 ViewModel。
+
+解析报告 artifact：`chatgpt-1.2026.335-dex-valdi-method-index`，Actions run #1；后续 #2 已将 `Lyhu` 和相关混淆包装类加入类定义索引，专门解决 `ValdiContext.native` 的实际包装类型。

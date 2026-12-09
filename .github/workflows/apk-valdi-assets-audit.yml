@@ -262,7 +262,7 @@ jobs:
           p=sys.argv[1]
           s=open(p).read()
           import re
-          matches=list(re.finditer(r"static\s+JSValue\s+JS_ReadFunctionTag\s*\([^;]*?\)\s*\{",s,re.S))
+          matches=list(re.finditer(r"static\\s+JSValue\\s+JS_ReadFunctionTag\\s*\\([^;]*?\\)\\s*\\{",s,re.S))
           assert matches, "QuickJS JS_ReadFunctionTag definition not found"
           m=matches[-1]
           depth=0
@@ -274,12 +274,14 @@ jobs:
                   if depth==0:
                       close=i
                       break
-          assert close is not None, "QuickJS JS_ReadFunctionTag closing brace not found"
+          assert close is not None, "JS_ReadFunctionTag closing brace not found"
           body=s[m.end():close]
-          assert re.search(r"\bJSFunctionBytecode\s*\*\s*b\b",body), "JS_ReadFunctionTag bytecode variable b not found"
-          insert="\n#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n"
-          s=s[:close]+insert+s[close:]
-
+          assert re.search(r"\\bJSFunctionBytecode\\s*\\*\\s*b\\b",body), "bytecode variable b not found"
+          returns=list(re.finditer(r"\\breturn\\s+obj\\s*;",body))
+          assert returns, "JS_ReadFunctionTag return obj not found"
+          pos=m.end()+returns[-1].start()
+          insert="#ifdef DUMP_BYTECODE\\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\\n#endif\\n    "
+          s=s[:pos]+insert+s[pos:]
           open(p,"w").write(s)
           PY
           cat > work/qjsdump.c <<'C'

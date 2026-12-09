@@ -1,0 +1,167 @@
+## Android DEX quota/composer source map
+
+JADX source matches for native usage-limit and composer state indicators.
+~~~text
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-1-package com.plaid.link.result;
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-2-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-3-/* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-4-/* JADX INFO: loaded from: classes8.dex */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:5:@kotlin.Metadata(d1 = {"\u0000<\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u000e\n\u0002\b\u0010\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b6\u0018\u0000 \u00132\u00020\u0001:\u000b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013B\u0013\b\u0004\u0012\b\b\u0002\u0010\u0002\u001a\u00020\u0003¢\u0006\u0004\b\u0004\u0010\u0005J\n\u0010\b\u001a\u00020\u0003H\u0096\u0080\u0004R\u0011\u0010\u0002\u001a\u00020\u0003¢\u0006\b\n\u0000\u001a\u0004\b\u0006\u0010\u0007\u0082\u0001\n\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d¨\u0006\u001e"}, d2 = {"Lcom/plaid/link/result/LinkErrorType;", "Landroid/os/Parcelable;", "json", "", "<init>", "(Ljava/lang/String;)V", "getJson", "()Ljava/lang/String;", "toString", "INVALID_REQUEST", "INVALID_INPUT", "INSTITUTION_ERROR", "RATE_LIMIT_EXCEEDED", "API_ERROR", "ITEM_ERROR", "ASSET_REPORT_ERROR", "INTERNAL_ERROR_TYPE", "SDK_ERROR", "UNKNOWN", "Companion", "Lcom/plaid/link/result/LinkErrorType$API_ERROR;", "Lcom/plaid/link/result/LinkErrorType$ASSET_REPORT_ERROR;", "Lcom/plaid/link/result/LinkErrorType$INSTITUTION_ERROR;", "Lcom/plaid/link/result/LinkErrorType$INTERNAL_ERROR_TYPE;", "Lcom/plaid/link/result/LinkErrorType$INVALID_INPUT;", "Lcom/plaid/link/result/LinkErrorType$INVALID_REQUEST;", "Lcom/plaid/link/result/LinkErrorType$ITEM_ERROR;", "Lcom/plaid/link/result/LinkErrorType$RATE_LIMIT_EXCEEDED;", "Lcom/plaid/link/result/LinkErrorType$SDK_ERROR;", "Lcom/plaid/link/result/LinkErrorType$UNKNOWN;", "core-sdk"}, k = 1, mv = {2, 3, 0}, xi = 48)
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-6-public abstract class LinkErrorType implements android.os.Parcelable {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-7-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-8-    /* JADX INFO: renamed from: Companion, reason: from kotlin metadata */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-9-    public static final com.plaid.link.result.LinkErrorType.Companion INSTANCE = new com.plaid.link.result.LinkErrorType.Companion(null);
+--
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-15-    }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-16-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-17-    /* JADX INFO: Access modifiers changed from: private */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-18-    public static final java.util.Map typeMap_delegate$lambda$0() {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:19:        return defpackage.nvm0.j0(new defpackage.ljt0("INVALID_REQUEST", com.plaid.link.result.LinkErrorType.INVALID_REQUEST.INSTANCE), new defpackage.ljt0("INVALID_INPUT", com.plaid.link.result.LinkErrorType.INVALID_INPUT.INSTANCE), new defpackage.ljt0("INSTITUTION_ERROR", com.plaid.link.result.LinkErrorType.INSTITUTION_ERROR.INSTANCE), new defpackage.ljt0("RATE_LIMIT_EXCEEDED", com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED.INSTANCE), new defpackage.ljt0("API_ERROR", com.plaid.link.result.LinkErrorType.API_ERROR.INSTANCE), new defpackage.ljt0("ITEM_ERROR", com.plaid.link.result.LinkErrorType.ITEM_ERROR.INSTANCE), new defpackage.ljt0("ASSET_REPORT_ERROR", com.plaid.link.result.LinkErrorType.ASSET_REPORT_ERROR.INSTANCE));
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-20-    }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-21-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-22-    public final java.lang.String getJson() {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-23-        return this.json;
+--
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-339-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-340-    }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-341-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-342-    /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:343:    @kotlin.Metadata(d1 = {"\u0000$\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0002\n\u0002\u0010\b\n\u0002\b\u0002\n\u0002\u0018\u0002\n\u0002\b\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\bÇ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003J\r\u0010\u0005\u001a\u00020\u0004¢\u0006\u0004\b\u0005\u0010\u0006J\u001d\u0010\u000b\u001a\u00020\n2\u0006\u0010\b\u001a\u00020\u00072\u0006\u0010\t\u001a\u00020\u0004¢\u0006\u0004\b\u000b\u0010\f¨\u0006\r"}, d2 = {"Lcom/plaid/link/result/LinkErrorType$RATE_LIMIT_EXCEEDED;", "Lcom/plaid/link/result/LinkErrorType;", "<init>", "()V", "", "describeContents", "()I", "Landroid/os/Parcel;", "dest", "flags", "Lole1;", "writeToParcel", "(Landroid/os/Parcel;I)V", "core-sdk"}, k = 1, mv = {2, 3, 0}, xi = 48)
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:344:    public static final class RATE_LIMIT_EXCEEDED extends com.plaid.link.result.LinkErrorType {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:345:        public static final com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED INSTANCE = new com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED();
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:346:        public static final android.os.Parcelable.Creator<com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED> CREATOR = new com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED.Creator();
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-347-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:348:        private RATE_LIMIT_EXCEEDED() {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:349:            super("RATE_LIMIT_EXCEEDED", null);
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-350-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-351-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-352-        @Override // android.os.Parcelable
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-353-        public final int describeContents() {
+--
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-361-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-362-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-363-        /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-364-        @kotlin.Metadata(k = 3, mv = {2, 3, 0}, xi = 48)
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:365:        public static final class Creator implements android.os.Parcelable.Creator<com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED> {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-366-            /* JADX WARN: Can't rename method to resolve collision */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-367-            @Override // android.os.Parcelable.Creator
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:368:            public final com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED createFromParcel(android.os.Parcel parcel) {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-369-                parcel.getClass();
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-370-                parcel.readInt();
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:371:                return com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED.INSTANCE;
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-372-            }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-373-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-374-            /* JADX WARN: Can't rename method to resolve collision */
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-375-            @Override // android.os.Parcelable.Creator
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:376:            public final com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED[] newArray(int i) {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java:377:                return new com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED[i];
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-378-            }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-379-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-380-    }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorType.java-381-
+--
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2960-            this(str);
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2961-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2962-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2963-        private RateLimit(java.lang.String str) {
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java:2964:            super(str, com.plaid.link.result.LinkErrorType.RATE_LIMIT_EXCEEDED.INSTANCE, null);
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2965-        }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2966-    }
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2967-
+work/jadx-out/sources/com/plaid/link/result/LinkErrorCode.java-2968-    /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+--
+work/jadx-out/sources/defpackage/br01.java-11-        a = br01Var;
+work/jadx-out/sources/defpackage/br01.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("oc9sBj6nS329sabhpBrQhSAwSsZ32sVwoHS9dJE26eE=", br01Var, 3);
+work/jadx-out/sources/defpackage/br01.java-13-        pluginGeneratedSerialDescriptor.l("programId", false);
+work/jadx-out/sources/defpackage/br01.java-14-        pluginGeneratedSerialDescriptor.l("entrypoint", false);
+work/jadx-out/sources/defpackage/br01.java:15:        pluginGeneratedSerialDescriptor.l("rateLimitType", false);
+work/jadx-out/sources/defpackage/br01.java-16-        descriptor = pluginGeneratedSerialDescriptor;
+work/jadx-out/sources/defpackage/br01.java-17-    }
+work/jadx-out/sources/defpackage/br01.java-18-
+work/jadx-out/sources/defpackage/br01.java-19-    @Override // defpackage.rfb0
+--
+work/jadx-out/sources/defpackage/fnu.java-13-        pluginGeneratedSerialDescriptor.l("primaryCtaRequestType", true);
+work/jadx-out/sources/defpackage/fnu.java-14-        pluginGeneratedSerialDescriptor.l("primaryCtaUrl", true);
+work/jadx-out/sources/defpackage/fnu.java-15-        pluginGeneratedSerialDescriptor.l("primaryCtaUrlAction", true);
+work/jadx-out/sources/defpackage/fnu.java-16-        pluginGeneratedSerialDescriptor.l("primaryCtaCopy", true);
+work/jadx-out/sources/defpackage/fnu.java:17:        pluginGeneratedSerialDescriptor.l("chatgptReferralRateLimitType", true);
+work/jadx-out/sources/defpackage/fnu.java-18-        pluginGeneratedSerialDescriptor.l("workUsageMode", true);
+work/jadx-out/sources/defpackage/fnu.java-19-        pluginGeneratedSerialDescriptor.l("workReserve", true);
+work/jadx-out/sources/defpackage/fnu.java-20-        pluginGeneratedSerialDescriptor.l("isHardBlockBanner", true);
+work/jadx-out/sources/defpackage/fnu.java-21-        pluginGeneratedSerialDescriptor.l("announcementNux", true);
+--
+work/jadx-out/sources/defpackage/su90.java-1-package defpackage;
+work/jadx-out/sources/defpackage/su90.java-2-
+work/jadx-out/sources/defpackage/su90.java-3-/* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+work/jadx-out/sources/defpackage/su90.java-4-/* JADX INFO: loaded from: classes8.dex */
+work/jadx-out/sources/defpackage/su90.java:5:@defpackage.slf1(propertyReplacements = "", schema = "'onPrimaryAction':f(),'onLearnMore':f(),'onRefresh':f?(),'platformServices':r?:'[0]','onNavigate':f?(r:'[1]'),'onPrimaryActionVisibilityChanged':f?(r<e>:'[2]', b@),'onPrimaryActionWithVariant':f?(r<e>:'[2]')", typeReferences = {com.openai.valdi.oai.platform.OAIPlatformServices.class, defpackage.uu90.class, com.openai.valdi.chatgpt.finance.connections.FinanceBlankSlateVariant.class})
+work/jadx-out/sources/defpackage/su90.java:6:@kotlin.Metadata(d1 = {"\u00004\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0010\u000b\n\u0002\b\u0010\b\u0007\u0018\u00002\u00020\u0001B\u0091\u0001\b\u0017\u0012\f\u0010\u0004\u001a\b\u0012\u0004\u0012\u00020\u00030\u0002\u0012\f\u0010\u0005\u001a\b\u0012\u0004\u0012\u00020\u00030\u0002\u0012\u0010\b\u0002\u0010\u0006\u001a\n\u0012\u0004\u0012\u00020\u0003\u0018\u00010\u0002\u0012\n\b\u0002\u0010\b\u001a\u0004\u0018\u00010\u0007\u0012\u0016\b\u0002\u0010\u000b\u001a\u0010\u0012\u0004\u0012\u00020\n\u0012\u0004\u0012\u00020\u0003\u0018\u00010\t\u0012\u001c\b\u0002\u0010\u000f\u001a\u0016\u0012\u0004\u0012\u00020\r\u0012\u0004\u0012\u00020\u000e\u0012\u0004\u0012\u00020\u0003\u0018\u00010\f\u0012\u0016\b\u0002\u0010\u0010\u001a\u0010\u0012\u0004\u0012\u00020\r\u0012\u0004\u0012\u00020\u0003\u0018\u00010\t¢\u0006\u0004\b\u0011\u0010\u0012R\u001c\u0010\u0013\u001a\b\u0012\u0004\u0012\u00020\u00030\u00028\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u0013\u0010\u0014R\u001c\u0010\u0015\u001a\b\u0012\u0004\u0012\u00020\u00030\u00028\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u0015\u0010\u0014R\u001e\u0010\u0016\u001a\n\u0012\u0004\u0012\u00020\u0003\u0018\u00010\u00028\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u0016\u0010\u0014R\u0018\u0010\u0017\u001a\u0004\u0018\u00010\u00078\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u0017\u0010\u0018R$\u0010\u0019\u001a\u0010\u0012\u0004\u0012\u00020\n\u0012\u0004\u0012\u00020\u0003\u0018\u00010\t8\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u0019\u0010\u001aR*\u0010\u001b\u001a\u0016\u0012\u0004\u0012\u00020\r\u0012\u0004\u0012\u00020\u000e\u0012\u0004\u0012\u00020\u0003\u0018\u00010\f8\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u001b\u0010\u001cR$\u0010\u001d\u001a\u0010\u0012\u0004\u0012\u00020\r\u0012\u0004\u0012\u00020\u0003\u0018\u00010\t8\u0002@\u0002X\u0083\u000e¢\u0006\u0006\n\u0004\b\u001d\u0010\u001a¨\u0006\u001e"}, d2 = {"Lsu90;", "Lcom/snap/valdi/utils/b;", "Lkotlin/Function0;", "Lole1;", "onPrimaryAction", "onLearnMore", "onRefresh", "Lcom/openai/valdi/oai/platform/OAIPlatformServices;", "platformServices", "Lkotlin/Function1;", "Luu90;", "onNavigate", "Lkotlin/Function2;", "Lcom/openai/valdi/chatgpt/finance/connections/FinanceBlankSlateVariant;", "", "onPrimaryActionVisibilityChanged", "onPrimaryActionWithVariant", "<init>", "(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lcom/openai/valdi/oai/platform/OAIPlatformServices;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V", "_onPrimaryAction", "Lkotlin/jvm/functions/Function0;", "_onLearnMore", "_onRefresh", "_platformServices", "Lcom/openai/valdi/oai/platform/OAIPlatformServices;", "_onNavigate", "Lkotlin/jvm/functions/Function1;", "_onPrimaryActionVisibilityChanged", "Lkotlin/jvm/functions/Function2;", "_onPrimaryActionWithVariant", "modules_chatgpt_finance_connections-chatgpt_finance_connections_api_kt_kt"}, k = 1, mv = {1, 8, 0}, xi = 48)
+work/jadx-out/sources/defpackage/su90.java-7-public final class su90 extends com.snap.valdi.utils.b {
+work/jadx-out/sources/defpackage/su90.java-8-    private kotlin.jvm.functions.Function0 _onLearnMore;
+work/jadx-out/sources/defpackage/su90.java-9-    private kotlin.jvm.functions.Function1 _onNavigate;
+work/jadx-out/sources/defpackage/su90.java:10:    private kotlin.jvm.functions.Function0 _onPrimaryAction;
+work/jadx-out/sources/defpackage/su90.java:11:    private kotlin.jvm.functions.Function2 _onPrimaryActionVisibilityChanged;
+work/jadx-out/sources/defpackage/su90.java:12:    private kotlin.jvm.functions.Function1 _onPrimaryActionWithVariant;
+work/jadx-out/sources/defpackage/su90.java-13-    private kotlin.jvm.functions.Function0 _onRefresh;
+work/jadx-out/sources/defpackage/su90.java-14-    private com.openai.valdi.oai.platform.OAIPlatformServices _platformServices;
+work/jadx-out/sources/defpackage/su90.java-15-
+work/jadx-out/sources/defpackage/su90.java-16-    public su90(kotlin.jvm.functions.Function0 function0, kotlin.jvm.functions.Function0 function1, kotlin.jvm.functions.Function0 function2, com.openai.valdi.oai.platform.OAIPlatformServices oAIPlatformServices, kotlin.jvm.functions.Function1 function3, kotlin.jvm.functions.Function2 function4, kotlin.jvm.functions.Function1 function5) {
+work/jadx-out/sources/defpackage/su90.java:17:        this._onPrimaryAction = function0;
+work/jadx-out/sources/defpackage/su90.java-18-        this._onLearnMore = function1;
+work/jadx-out/sources/defpackage/su90.java-19-        this._onRefresh = function2;
+work/jadx-out/sources/defpackage/su90.java-20-        this._platformServices = oAIPlatformServices;
+work/jadx-out/sources/defpackage/su90.java-21-        this._onNavigate = function3;
+work/jadx-out/sources/defpackage/su90.java:22:        this._onPrimaryActionVisibilityChanged = function4;
+work/jadx-out/sources/defpackage/su90.java:23:        this._onPrimaryActionWithVariant = function5;
+work/jadx-out/sources/defpackage/su90.java-24-    }
+work/jadx-out/sources/defpackage/su90.java-25-}
+--
+work/jadx-out/sources/defpackage/os3.java-8-
+work/jadx-out/sources/defpackage/os3.java-9-    static {
+work/jadx-out/sources/defpackage/os3.java-10-        defpackage.os3 os3Var = new defpackage.os3();
+work/jadx-out/sources/defpackage/os3.java-11-        f = os3Var;
+work/jadx-out/sources/defpackage/os3.java:12:        g = os3Var.h("no_auth_rate_limit_count", 10, defpackage.k9i0.A1);
+work/jadx-out/sources/defpackage/os3.java-13-    }
+work/jadx-out/sources/defpackage/os3.java-14-}
+--
+work/jadx-out/sources/defpackage/b8k1.java-11-        a = b8k1Var;
+work/jadx-out/sources/defpackage/b8k1.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("OHRIKrwHUgePBaxUfmnWBNE98DvY03vYpmBYroZFwvw=", b8k1Var, 5);
+work/jadx-out/sources/defpackage/b8k1.java-13-        pluginGeneratedSerialDescriptor.l("header", false);
+work/jadx-out/sources/defpackage/b8k1.java-14-        pluginGeneratedSerialDescriptor.l("description", false);
+work/jadx-out/sources/defpackage/b8k1.java:15:        pluginGeneratedSerialDescriptor.l("primaryAction", false);
+work/jadx-out/sources/defpackage/b8k1.java-16-        pluginGeneratedSerialDescriptor.l("secondaryAction", true);
+work/jadx-out/sources/defpackage/b8k1.java-17-        pluginGeneratedSerialDescriptor.l("footer", true);
+work/jadx-out/sources/defpackage/b8k1.java-18-        descriptor = pluginGeneratedSerialDescriptor;
+work/jadx-out/sources/defpackage/b8k1.java-19-    }
+--
+work/jadx-out/sources/defpackage/pt3.java-11-        a = pt3Var;
+work/jadx-out/sources/defpackage/pt3.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("QY9IXVtgIcTRgGAnKIWKCB5A19X31NTHmYglmJ7aPGk=", pt3Var, 8);
+work/jadx-out/sources/defpackage/pt3.java-13-        pluginGeneratedSerialDescriptor.l("hasSeenWelcomeBackModal", true);
+work/jadx-out/sources/defpackage/pt3.java-14-        pluginGeneratedSerialDescriptor.l("hasSeenNewConversationDialog", true);
+work/jadx-out/sources/defpackage/pt3.java:15:        pluginGeneratedSerialDescriptor.l("hasSeenSoftLimitModal", true);
+work/jadx-out/sources/defpackage/pt3.java-16-        pluginGeneratedSerialDescriptor.l("hasUserLoggedInBefore", true);
+work/jadx-out/sources/defpackage/pt3.java-17-        pluginGeneratedSerialDescriptor.l("userMessageCount", true);
+work/jadx-out/sources/defpackage/pt3.java-18-        pluginGeneratedSerialDescriptor.l("hasAcceptedNoAuthDisclosure", true);
+work/jadx-out/sources/defpackage/pt3.java-19-        pluginGeneratedSerialDescriptor.l("seenAccountDisclosuresFor", true);
+--
+work/jadx-out/sources/defpackage/pk51.java-4-/* JADX INFO: loaded from: classes.dex */
+work/jadx-out/sources/defpackage/pk51.java-5-public enum pk51 {
+work/jadx-out/sources/defpackage/pk51.java-6-    b("VoiceIntegratedUxOff"),
+work/jadx-out/sources/defpackage/pk51.java-7-    c("VoiceIntegratedUxLoading"),
+work/jadx-out/sources/defpackage/pk51.java:8:    d("SendEnabled"),
+work/jadx-out/sources/defpackage/pk51.java-9-    e("SendDisabled"),
+work/jadx-out/sources/defpackage/pk51.java-10-    f("Stop");
+work/jadx-out/sources/defpackage/pk51.java-11-
+work/jadx-out/sources/defpackage/pk51.java-12-    public final java.lang.Integer a;
+--
+work/jadx-out/sources/defpackage/dq00.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("k_GvLQB079OoiFql032yHfOEUcRPEKbS-IJgePauvyo=", dq00Var, 3);
+work/jadx-out/sources/defpackage/dq00.java-13-        pluginGeneratedSerialDescriptor.l("programId", false);
+work/jadx-out/sources/defpackage/dq00.java-14-        pluginGeneratedSerialDescriptor.m(new defpackage.gm00("program_id"));
+work/jadx-out/sources/defpackage/dq00.java-15-        pluginGeneratedSerialDescriptor.l("entrypoint", false);
+work/jadx-out/sources/defpackage/dq00.java:16:        pluginGeneratedSerialDescriptor.l("rateLimitType", true);
+work/jadx-out/sources/defpackage/dq00.java-17-        pluginGeneratedSerialDescriptor.m(new defpackage.sk00());
+work/jadx-out/sources/defpackage/dq00.java-18-        descriptor = pluginGeneratedSerialDescriptor;
+work/jadx-out/sources/defpackage/dq00.java-19-    }
+work/jadx-out/sources/defpackage/dq00.java-20-
+
+~~~

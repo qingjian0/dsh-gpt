@@ -276,7 +276,7 @@ jobs:
                       break
           assert close is not None, "JS_ReadFunctionTag closing brace not found"
           body=s[m.end():close]
-          assert re.search(r"\bJSFunctionBytecode\s*\*\s*b\b",body), "bytecode variable b not found"
+          assert re.search(r"\bJSFunctionBytecode\b[^;{}]*\*\s*b\b",body), "bytecode variable b not found (accept combined declaration such as JSFunctionBytecode bc, *b)"
           returns=list(re.finditer(r"\breturn\s+obj\s*;",body))
           assert returns, "JS_ReadFunctionTag return obj not found"
           pos=m.end()+returns[-1].start()

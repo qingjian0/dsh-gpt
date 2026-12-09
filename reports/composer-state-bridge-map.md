@@ -363,3 +363,40 @@ viewModel.submitEnabled
 **重要修正：**#41 没有命中 `ContextNative` 这个确切类名；这说明目标 APK 与目前用来对照的公开 Valdi 源码在 Android bridge 的包装类布局上存在差异，或者该类未进入当前 JADX 导出。不得把公开源码里的 `ContextNative` 直接当成目标 APK 已存在类。
 
 **当前目标 APK 侧已证实：**Valdi `ValdiRootView` / `ValdiContext` 类型、`setViewModelUntyped` / `setViewModel` 方法名及 `com.snapchat.client.valdi.NativeBridge` 类型引用均存在于 DEX 字符串/类型索引。尚未证实：这些符号所属的具体定义类、方法访问标志、精确参数 descriptor 与调用路径。#42 的定向类源码导出继续确认。
+
+
+## #42 针对性 DEX 类导出：上传准备限流异常已恢复
+
+#42 的 `reports/dex-targeted-class-context.txt` 恢复了两个位于 `classes6.dex` 的实际类：
+
+### `com.openai.feature.conversations.upload.FileUploadRateLimitException`
+
+```java
+public final class FileUploadRateLimitException extends IllegalStateException {
+    public final defpackage.h2v a;
+
+    public FileUploadRateLimitException(defpackage.h2v value) {
+        super("File upload rate limited");
+        this.a = value;
+    }
+}
+```
+
+该类不是泛化的文件服务异常；它具有专门的上传限流异常类型和 `h2v` 状态载荷。
+
+### `com.openai.feature.conversations.impl.coordinator.PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException`
+
+- 已恢复为独立异常类，继承 `java.lang.Exception`；
+- 当前 JADX 源输出没有恢复其外层 `PendingAttachmentPreparationHandler`；
+- 该嵌套异常的存在说明附件准备阶段有专门的限流分支。
+
+### 当前分流判断
+
+- `FileUploadRateLimitException` / `PendingAttachmentRateLimitedException`：附件上传或准备限流；
+- `FileServiceException`：文件服务错误到错误提示模型的转换；
+- `LibraryStorageLimitExceeded`：文件库存储空间额度；
+- `submitEnabled`：Valdi 消息 Composer 的发送状态。
+
+这四条路径暂时不能合并为“发送消息额度”。后续追踪要看 PendingAttachment 的失败是否会改变根 `composer` 对象；目前尚无该因果证据。
+
+**DEX 类上下文状态：**#42 对 `ValdiRootView`、`ValdiContext`、`ContextNative`、`RuntimeNative` 的指定 Java 源路径仍输出 `NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED`。这只是 JADX 源输出缺失，不推翻 #41 的 DEX 类型/字符串池命中。#43 新增导出 `NativeBridge`、`ContextManager`、`ComposeValdiRootView`，而新的轻量 DEX 表解析器会直接从 `class_defs / method_ids / proto_ids / class_data` 确认这些方法是否真正定义在 APK 中。

@@ -323,13 +323,24 @@ jobs:
           wanted={
             "oai_conversation":[
               "src/composer/MessageComposerView.js","src/composer/ComposerInputView.js",
-              "src/composer/ComposerTextArea.js","src/composer/attachment/ComposerAttachmentPlugin.js",
+              "src/composer/ComposerTextArea.js","src/composer/ComposerPlugins.js",
+              "src/composer/presentation/ComposerPresentation.js",
+              "src/composer/presentation/ComposerPresentationHostView.js",
+              "src/composer/attachment/ComposerAttachmentPlugin.js",
               "src/composer/menu/ComposerMenuView.js","src/composer/menu/ComposerMenuContentView.js",
               "src/composer/attachment/ComposerAttachmentAcquisitionView.js",
               "src/composer/attachment/ComposerAttachmentTrayView.js",
               "src/composer/attachment/ComposerAttachmentMenuView.js",
               "src/composer/attachment/ComposerPhotoShelfView.js",
-              "src/api/composer/MessageComposer.js"
+              "src/composer/model/ComposerModelPlugin.js",
+              "src/composer/model/ComposerModelPresenter.js",
+              "src/composer/permission/ComposerPermissionView.js",
+              "src/composer/permission/ComposerPermissionConfigurationView.js",
+              "src/api/composer/MessageComposer.js",
+              "src/api/composer/ComposerPlugin.js",
+              "src/api/composer/ComposerAttachmentPlugin.js",
+              "src/api/composer/ComposerPermissionPlugin.js",
+              "src/api/composer/ComposerModelPlugin.js"
             ],
             "oai_attachments":["src/AttachmentDraftController.js"],
             "oai_file_picker":["src/FilePickerPolicy.js"]

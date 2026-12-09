@@ -7959,3 +7959,3684 @@ oai_file_picker/src/FilePickerPolicy:1: function: <eval>
         set_loc0 0: "<ret>"
         return
 
+
+===== BYTECODE FILE: work/qjs-in/chatgpt_services__src__files__ChatGPTFileUploadService.js.qbc =====
+chatgpt_services/src/files/ChatGPTFileUploadService:10: function: <null>
+  mode: strict
+  args: e t n
+  locals:
+    0: var this
+  closure vars:
+    0: <class_fields_init> local:loc10 const
+  stack_size: 2
+  opcodes:
+        push_this
+        put_loc0 0: this
+        check_ctor
+        get_var_ref_check 0: "<class_fields_init>"
+        dup
+        if_false8 14
+        get_loc0 0: this
+        swap
+        call_method 0
+   14:  drop
+        get_loc0 0: this
+        get_arg0 0: e
+        put_field session
+        get_loc0 0: this
+        get_arg1 1: t
+        put_field networkClient
+        get_loc0 0: this
+        get_arg2 2: n
+        put_field uploadClient
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:13: function: <null>
+  mode: strict
+  args: e
+  closure vars:
+    0: c local:loc12 var
+  stack_size: 2
+  opcodes:
+        get_var_ref0 0: c
+        get_arg0 0: e
+        call1 1
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:16: function: <null>
+  mode: strict
+  args: e t
+  locals:
+    0: const n [level:1 next:-1]
+    1: const o [level:2 next:0]
+    2: const e [level:3 next:1]
+    3: const i [level:3 next:2]
+    4: var this
+  closure vars:
+    0: v local:loc22 var
+  stack_size: 8
+  opcodes:
+        push_this
+        put_loc8 4: this
+        set_loc_uninitialized 0: n
+        array_from 0
+        put_loc0 0: n
+        set_loc_uninitialized 1: o
+        get_arg0 0: e
+        for_of_start
+        goto16 496
+   18:  put_loc1 1: o
+        set_loc_uninitialized 3: i
+        set_loc_uninitialized 2: e
+        get_arg1 1: t
+        get_field2 isActive
+        call_method 0
+        lnot
+        if_false8 73
+        get_loc_check 0: n
+        nip_catch
+        rot3r
+        undefined
+        iterator_close
+        return_async
+   73:  get_loc8 4: this
+        get_field2 createFileUpload
+        get_loc_check 1: o
+        get_arg1 1: t
+        call_method 2
+        await
+        put_loc2 2: e
+        get_arg1 1: t
+        get_field2 isActive
+        call_method 0
+        lnot
+        if_false8 165
+        get_loc_check 0: n
+        nip_catch
+        rot3r
+        undefined
+        iterator_close
+        return_async
+  165:  get_loc8 4: this
+        get_field2 uploadFileContents
+        get_loc_check 1: o
+        get_loc_check 2: e
+        get_arg1 1: t
+        call_method 3
+        await
+        put_loc3 3: i
+        get_arg1 1: t
+        get_field2 isActive
+        call_method 0
+        lnot
+        if_false8 260
+        get_loc_check 0: n
+        nip_catch
+        rot3r
+        undefined
+        iterator_close
+        return_async
+  260:  get_var_ref0 0: v
+        get_loc_check 2: e
+        get_field uploadURL
+        call1 1
+        dup
+        if_true8 381
+        drop
+        get_loc8 4: this
+        get_field2 processUploadedFile
+        get_loc_check 1: o
+        get_loc_check 2: e
+        get_field fileId
+        get_arg1 1: t
+        call_method 3
+        await
+  381:  drop
+        get_loc_check 0: n
+        get_field2 push
+        object
+        get_loc_check 1: o
+        define_field file
+        get_loc_check 2: e
+        get_field fileId
+        define_field fileId
+        undefined
+        get_loc_check 3: i
+        strict_eq
+        if_false8 478
+        object
+        goto8 487
+  478:  object
+        get_loc_check 3: i
+        define_field imageDimensions
+  487:  null
+        copy_data_properties 6
+        drop
+        drop
+        call_method 1
+        drop
+  496:  for_of_next 0
+        if_false 18
+        drop
+        iterator_close
+        get_loc_check 0: n
+        return_async
+
+chatgpt_services/src/files/ChatGPTFileUploadService:52: function: <null>
+  mode: strict
+  args: e
+  stack_size: 1
+  opcodes:
+        get_arg0 0: e
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:34: function: <null>
+  mode: strict
+  args: e t
+  locals:
+    0: const o [level:1 next:-1]
+    1: const i [level:1 next:0]
+    2: var this
+  closure vars:
+    0: r local:loc5 const
+    1: n local:loc2 const
+    2: P local:loc26 var
+    3: p local:loc18 var
+  stack_size: 8
+  opcodes:
+        push_this
+        put_loc2 2: this
+        set_loc_uninitialized 1: i
+        set_loc_uninitialized 0: o
+        get_loc2 2: this
+        get_field networkClient
+        get_field2 requestJson
+        object
+        object
+        push_atom_value POST
+        define_field method
+        get_var_ref_check 0: r
+        define_field path
+        object
+        get_arg0 0: e
+        get_field mimeType
+        define_field client_resolved_mime_type
+        push_atom_value chat_composer
+        define_field entry_surface
+        get_arg0 0: e
+        get_field name
+        define_field file_name
+        get_arg0 0: e
+        get_field size
+        define_field file_size
+        push_atom_value declared_mime
+        define_field mime_resolution_source
+        get_arg0 0: e
+        get_field mimeType
+        define_field mime_type
+        push_1 1
+        lnot
+        define_field reset_rate_limits
+        push_atom_value file_picker
+        define_field selection_method
+        get_var Date
+        dup
+        call_constructor 0
+        get_field2 getTimezoneOffset
+        call_method 0
+        define_field timezone_offset_min
+        get_arg0 0: e
+        get_field mimeType
+        get_field2 startsWith
+        push_atom_value "image/"
+        call_method 1
+        if_false8 423
+        push_atom_value multimodal
+        goto8 428
+  423:  push_atom_value ace_upload
+  428:  define_field use_case
+        define_field jsonBody
+        define_field request
+        fclosure8 0: [bytecode <null>]
+        set_name decode
+        define_field decode
+        call_method 1
+        put_loc0 0: o
+        get_arg1 1: t
+        get_field2 trackAPIRequest
+        get_loc_check 0: o
+        call_method 1
+        drop
+        get_loc_check 0: o
+        get_field result
+        await
+        put_loc1 1: i
+        get_loc_check 1: i
+        get_field kind
+        get_var_ref_check 1: n
+        get_field OAINetworkResultKind
+        get_field Success
+        strict_neq
+        if_false8 726
+        get_var_ref2 2: P
+        get_loc_check 1: i
+        get_field kind
+        get_loc_check 1: i
+        get_field statusCode
+        push_atom_value start
+        call3 3
+        throw
+  726:  get_var_ref3 3: p
+        get_loc_check 1: i
+        get_field value
+        get_loc2 2: this
+        get_field session
+        get_field baseUrl
+        call2 2
+        return_async
+
+chatgpt_services/src/files/ChatGPTFileUploadService:59: function: <null>
+  mode: strict
+  args: e t n
+  locals:
+    0: const r [level:1 next:-1]
+    1: const a [level:1 next:0]
+    2: let s [level:1 next:1]
+    3: let l [level:1 next:2]
+    4: const n [level:3 next:3]
+    5: const o [level:3 next:4]
+    6: const n [level:4 next:3]
+    7: catch c [level:6 next:3]
+    8: var this
+  closure vars:
+    0: d local:loc13 var
+    1: h local:loc14 var
+    2: _ local:loc21 var
+    3: i local:loc4 const
+    4: y local:loc24 var
+    5: w local:loc23 var
+    6: o local:loc3 const
+  stack_size: 8
+  opcodes:
+        push_this
+        put_loc8 8: this
+        set_loc_uninitialized 3: l
+        set_loc_uninitialized 2: s
+        set_loc_uninitialized 1: a
+        set_loc_uninitialized 0: r
+        get_var_ref0 0: d
+        get_arg0 0: e
+        call1 1
+        put_loc0 0: r
+        get_arg0 0: e
+        get_field mimeType
+        get_field2 startsWith
+        push_atom_value "image/"
+        call_method 1
+        if_false8 137
+        get_var_ref1 1: h
+        get_arg0 0: e
+        get_field mimeType
+        get_loc_check 0: r
+        call2 2
+        goto8 138
+  137:  undefined
+  138:  put_loc1 1: a
+        undefined
+        put_loc2 2: s
+        undefined
+        put_loc3 3: l
+        get_var_ref2 2: _
+        get_arg1 1: t
+        get_field uploadURL
+        call1 1
+        if_false 705
+        set_loc_uninitialized 5: o
+        set_loc_uninitialized 4: n
+        push_atom_value "valdi-"
+        get_field2 concat
+        get_var_ref_check 3: i
+        get_field createChatGPTConversationMessageId
+        call0 0
+        call_method 1
+        put_loc8 4: n
+        get_var_ref 4: y
+        get_arg0 0: e
+        get_loc_check 0: r
+        get_arg1 1: t
+        get_loc_check 4: n
+        call 4
+        put_loc8 5: o
+        get_loc8 8: this
+        get_field uploadClient
+        get_field2 post
+        get_arg1 1: t
+        get_field uploadURL
+        get_field href
+        get_loc_check 5: o
+        object
+        push_atom_value "Bearer "
+        get_field2 concat
+        get_loc8 8: this
+        get_field session
+        get_field accessToken
+        call_method 1
+        define_field Authorization
+        get_loc8 8: this
+        get_field session
+        get_field activeAccount
+        get_field id
+        define_field "ChatGPT-Account-Id"
+        push_atom_value "multipart/form-data; boundary="
+        get_field2 concat
+        get_loc_check 4: n
+        call_method 1
+        define_field "Content-Type"
+        call_method 3
+        dup
+        put_loc_check 2: s
+        drop
+        goto16 972
+  705:  set_loc_uninitialized 6: n
+        object
+        get_arg0 0: e
+        get_field mimeType
+        define_field "Content-Type"
+        put_loc8 6: n
+        get_var_ref 5: w
+        get_arg1 1: t
+        get_field uploadURL
+        call1 1
+        dup
+        if_true8 822
+        drop
+        get_loc_check 6: n
+        push_atom_value "x-ms-blob-type"
+        push_atom_value BlockBlob
+        put_array_el
+        get_loc_check 6: n
+        push_atom_value "x-ms-version"
+        to_propkey2
+        push_atom_value "2020-04-08"
+        insert3
+        put_array_el
+  822:  drop
+        get_loc8 8: this
+        get_field uploadClient
+        get_field2 put
+        get_arg1 1: t
+        get_field uploadURL
+        get_field href
+        get_loc_check 0: r
+        get_loc_check 6: n
+        call_method 3
+        dup
+        put_loc_check 2: s
+        drop
+  972:  get_arg2 2: n
+        get_field2 trackUploadRequest
+        get_loc_check 2: s
+        call_method 1
+        drop
+        catch 1037
+        get_loc_check 2: s
+        await
+        dup
+        put_loc_check 3: l
+        drop
+        drop
+        undefined
+        gosub 1096
+        drop
+        goto8 1136
+ 1037:  put_loc8 7: c
+        catch 1090
+        get_var_ref_check 6: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment could not be uploaded."
+        call_constructor 1
+        throw
+ 1090:  gosub 1096
+        throw
+ 1096:  get_arg2 2: n
+        get_field2 trackUploadRequest
+        undefined
+        call_method 1
+        drop
+        ret
+ 1136:  get_loc_check 3: l
+        get_field statusCode
+        push_i16 200
+        lt
+        dup
+        if_true8 1220
+        drop
+        get_loc_check 3: l
+        get_field statusCode
+        push_i16 300
+        gte
+ 1220:  if_false8 1268
+        get_var_ref_check 6: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment could not be uploaded."
+        call_constructor 1
+        throw
+ 1268:  get_loc_check 1: a
+        return_async
+
+chatgpt_services/src/files/ChatGPTFileUploadService:87: function: <null>
+  mode: strict
+  args: e t o
+  locals:
+    0: const i [level:1 next:-1]
+    1: const r [level:1 next:0]
+    2: var this
+  closure vars:
+    0: a local:loc6 const
+    1: n local:loc2 const
+    2: g local:loc25 var
+    3: P local:loc26 var
+  stack_size: 7
+  opcodes:
+        push_this
+        put_loc2 2: this
+        set_loc_uninitialized 1: r
+        set_loc_uninitialized 0: i
+        get_loc2 2: this
+        get_field networkClient
+        get_field2 requestText
+        object
+        push_atom_value POST
+        define_field method
+        get_var_ref_check 0: a
+        define_field path
+        object
+        push_atom_value chat_composer
+        define_field entry_surface
+        get_arg1 1: t
+        define_field file_id
+        get_arg0 0: e
+        get_field name
+        define_field file_name
+        push_1 1
+        lnot
+        define_field index_for_retrieval
+        get_arg0 0: e
+        get_field mimeType
+        get_field2 startsWith
+        push_atom_value "image/"
+        call_method 1
+        if_false8 241
+        push_atom_value multimodal
+        goto8 246
+  241:  push_atom_value ace_upload
+  246:  define_field use_case
+        define_field jsonBody
+        call_method 1
+        put_loc0 0: i
+        get_arg2 2: o
+        get_field2 trackAPIRequest
+        get_loc_check 0: i
+        call_method 1
+        drop
+        get_loc_check 0: i
+        get_field result
+        await
+        put_loc1 1: r
+        get_loc_check 1: r
+        get_field kind
+        get_var_ref_check 1: n
+        get_field OAINetworkResultKind
+        get_field Success
+        strict_neq
+        dup
+        if_true8 487
+        drop
+        get_var_ref2 2: g
+        get_loc_check 1: r
+        get_field value
+        call1 1
+  487:  if_false8 569
+        get_var_ref3 3: P
+        get_loc_check 1: r
+        get_field kind
+        get_loc_check 1: r
+        get_field statusCode
+        push_atom_value process
+        call3 3
+        throw
+  569:  undefined
+        return_async
+
+chatgpt_services/src/files/ChatGPTFileUploadService:109: function: <null>
+  mode: strict
+  args: e
+  closure vars:
+    0: a local:loc4 const
+    1: i local:loc1 const
+  stack_size: 3
+  opcodes:
+        get_arg0 0: e
+        get_field2 startsWith
+        push_atom_value "."
+        call_method 1
+        if_false8 85
+        get_var_ref_check 0: a
+        get_field2 endsWith
+        get_arg0 0: e
+        call_method 1
+        return
+   85:  get_arg0 0: e
+        get_var_ref_check 1: i
+        get_field mimeType
+        strict_eq
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:105: function: c
+  mode: strict
+  args: e
+  locals:
+    0: let n [level:1 next:-1]
+    1: const i [level:3 next:0]
+    2: const e [level:4 next:1]
+    3: const r [level:4 next:2]
+    4: const a [level:4 next:3]
+    5: const l [level:4 next:4]
+  closure vars:
+    0: t local:loc1 const
+    1: o local:loc3 const
+    2: s local:loc7 const
+  stack_size: 6
+  opcodes:
+        set_loc_uninitialized 0: n
+        get_arg0 0: e
+        get_length
+        get_var_ref_check 0: t
+        get_field MAX_PICKED_FILES
+        gt
+        if_false8 90
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "Too many attachments were selected."
+        call_constructor 1
+        throw
+   90:  push_0 0
+        put_loc0 0: n
+        set_loc_uninitialized 1: i
+        get_arg0 0: e
+        close_loc 1: i
+        for_of_start
+        goto16 973
+  103:  put_loc1 1: i
+        set_loc_uninitialized 5: l
+        set_loc_uninitialized 4: a
+        set_loc_uninitialized 3: r
+        set_loc_uninitialized 2: e
+        get_loc_check 1: i
+        get_field name
+        get_length
+        push_0 0
+        gt
+        dup
+        if_false8 282
+        drop
+        get_loc_check 1: i
+        get_field name
+        get_length
+        get_var_ref_check 2: s
+        lte
+        dup
+        if_false8 282
+        drop
+        push_const8 0: 1"[\\u0000-\\u001f\\u007f/\\\\\"]"
+        push_const8 1: 1"\u0000\u0001\u0000'\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0015\u0005\u0000\u0000\u0000\u001f\u0000\"\u0000\"\u0000/\u0000/\u0000\\\u0000\\\u0000\u007f\u0000\u007f\u0000\u000c\u0000\n"
+        regexp
+        get_field2 test
+        get_loc_check 1: i
+        get_field name
+        call_method 1
+        lnot
+  282:  put_loc2 2: e
+        get_loc_check 1: i
+        get_field mimeType
+        get_length
+        push_i16 128
+        lte
+        dup
+        if_false8 405
+        drop
+        push_const8 2: 1"^[A-Za-z\\d][A-Za-z\\d!#$&^_.+-]*\\/[A-Za-z\\d][A-Za-z\\d!#$&^_.+-]*$"
+        push_const8 3: 1"\u0000\u0001\u0000\u00a5\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0005\u0015\u0003\u00000\u00009\u0000A\u0000Z\u0000a\u0000z\u0000\u001c(\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0009\u0000!\u0000!\u0000#\u0000$\u0000&\u0000&\u0000+\u0000+\u0000-\u0000.\u00000\u00009\u0000A\u0000Z\u0000^\u0000_\u0000a\u0000z\u0000\n\u0001/\u0000\u0015\u0003\u00000\u00009\u0000A\u0000Z\u0000a\u0000z\u0000\u001c(\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0009\u0000!\u0000!\u0000#\u0000$\u0000&\u0000&\u0000+\u0000+\u0000-\u0000.\u00000\u00009\u0000A\u0000Z\u0000^\u0000_\u0000a\u0000z\u0000\n\u0006\u000c\u0000\n"
+        regexp
+        get_field2 test
+        get_loc_check 1: i
+        get_field mimeType
+        call_method 1
+  405:  put_loc3 3: r
+        get_loc_check 1: i
+        get_field name
+        get_field2 toLowerCase
+        call_method 0
+        put_loc8 4: a
+        get_var_ref_check 0: t
+        get_field ATTACHMENT_ACCEPT_TYPES
+        get_field2 some
+        fclosure8 4: [bytecode <null>]
+        call_method 1
+        put_loc8 5: l
+        get_loc_check 2: e
+        lnot
+        dup
+        if_true 786
+        drop
+        get_loc_check 3: r
+        lnot
+        dup
+        if_true 786
+        drop
+        get_loc_check 5: l
+        lnot
+        dup
+        if_true 786
+        drop
+        get_var Number
+        get_field2 isSafeInteger
+        get_loc_check 1: i
+        get_field size
+        call_method 1
+        lnot
+        dup
+        if_true8 786
+        drop
+        get_loc_check 1: i
+        get_field size
+        push_0 0
+        lte
+        dup
+        if_true8 786
+        drop
+        get_loc_check 1: i
+        get_field size
+        get_var_ref_check 0: t
+        get_field MAX_PICKED_FILE_BYTES
+        gt
+  786:  if_false8 834
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment is invalid or too large."
+        call_constructor 1
+        throw
+  834:  get_loc_check 0: n
+        get_loc_check 1: i
+        get_field size
+        add
+        dup
+        put_loc_check 0: n
+        drop
+        get_loc_check 0: n
+        get_var_ref_check 0: t
+        get_field MAX_PICKED_TOTAL_BYTES
+        gt
+        if_false8 967
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachments exceed the upload size limit."
+        call_constructor 1
+        throw
+  967:  close_loc 4: a
+        close_loc 1: i
+  973:  for_of_next 0
+        if_false 103
+        drop
+        iterator_close
+        close_loc 1: i
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:115: function: d
+  mode: strict
+  args: t
+  locals:
+    0: const n [level:1 next:-1]
+    1: const i [level:1 next:0]
+    2: let r [level:1 next:1]
+    3: catch a [level:5 next:2]
+  closure vars:
+    0: o local:loc3 const
+    1: e local:loc0 const
+  stack_size: 4
+  opcodes:
+        set_loc_uninitialized 2: r
+        set_loc_uninitialized 1: i
+        set_loc_uninitialized 0: n
+        push_atom_value "data:"
+        get_field2 concat
+        get_arg0 0: t
+        get_field mimeType
+        push_atom_value ";base64,"
+        call_method 2
+        put_loc0 0: n
+        get_arg0 0: t
+        get_field dataUrl
+        get_field2 startsWith
+        get_loc_check 0: n
+        call_method 1
+        lnot
+        if_false8 212
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment contents are invalid."
+        call_constructor 1
+        throw
+  212:  get_arg0 0: t
+        get_field dataUrl
+        get_field2 slice
+        get_loc_check 0: n
+        get_length
+        call_method 1
+        put_loc1 1: i
+        push_0 0
+        get_loc_check 1: i
+        get_length
+        strict_eq
+        dup
+        if_true8 374
+        drop
+        undefined
+        get_var_ref_check 1: e
+        get_field Base64
+        get_field2 paddedByteLength
+        get_loc_check 1: i
+        call_method 1
+        strict_eq
+  374:  if_false8 422
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment contents are invalid."
+        call_constructor 1
+        throw
+  422:  undefined
+        put_loc2 2: r
+        catch 512
+        get_var_ref_check 1: e
+        get_field Base64
+        get_field2 toByteArray
+        get_loc_check 1: i
+        call_method 1
+        dup
+        put_loc_check 2: r
+        drop
+        drop
+        goto8 565
+  512:  put_loc3 3: a
+        catch 564
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment contents are invalid."
+        call_constructor 1
+        throw
+  564:  throw
+  565:  get_loc_check 2: r
+        get_field byteLength
+        get_arg0 0: t
+        get_field size
+        strict_neq
+        if_false8 684
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected attachment contents are invalid."
+        call_constructor 1
+        throw
+  684:  get_loc_check 2: r
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:130: function: h
+  mode: strict
+  args: e t
+  locals:
+    0: let n [level:1 next:-1]
+    1: let i [level:1 next:0]
+    2: const e [level:5 next:1]
+  closure vars:
+    0: m local:loc16 var
+    1: f local:loc17 var
+    2: u local:loc15 var
+    3: o local:loc3 const
+  stack_size: 5
+  opcodes:
+        set_loc_uninitialized 1: i
+        set_loc_uninitialized 0: n
+        push_0 0
+        put_loc0 0: n
+        push_0 0
+        put_loc1 1: i
+        push_atom_value "image/png"
+        get_arg0 0: e
+        strict_eq
+        if_false8 126
+        get_arg1 1: t
+        get_field byteLength
+        push_i8 24
+        gte
+        if_false8 126
+        push_i16 137
+        get_arg1 1: t
+        push_0 0
+        get_array_el
+        strict_eq
+        if_false8 126
+        push_i8 80
+        get_arg1 1: t
+        push_1 1
+        get_array_el
+        strict_eq
+        if_false8 126
+        push_i8 78
+        get_arg1 1: t
+        push_2 2
+        get_array_el
+        strict_eq
+        if_false8 126
+        push_i8 71
+        get_arg1 1: t
+        push_3 3
+        get_array_el
+        strict_eq
+        if_false8 126
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_i8 12
+        push_atom_value IHDR
+        call3 3
+        if_false8 126
+        get_var_ref1 1: f
+        get_arg1 1: t
+        push_i8 16
+        call2 2
+        dup
+        put_loc_check 0: n
+        drop
+        get_var_ref1 1: f
+        get_arg1 1: t
+        push_i8 20
+        call2 2
+        dup
+        put_loc_check 1: i
+        drop
+        goto16 711
+  126:  push_atom_value "image/gif"
+        get_arg0 0: e
+        strict_eq
+        if_false8 235
+        get_arg1 1: t
+        get_field byteLength
+        push_i8 10
+        gte
+        if_false8 235
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_0 0
+        push_atom_value GIF87a
+        call3 3
+        dup
+        if_true8 196
+        drop
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_0 0
+        push_atom_value GIF89a
+        call3 3
+  196:  if_false8 235
+        get_arg1 1: t
+        push_6 6
+        get_array_el
+        push_i16 256
+        get_arg1 1: t
+        push_7 7
+        get_array_el
+        mul
+        add
+        dup
+        put_loc_check 0: n
+        drop
+        get_arg1 1: t
+        push_i8 8
+        get_array_el
+        push_i16 256
+        get_arg1 1: t
+        push_i8 9
+        get_array_el
+        mul
+        add
+        dup
+        put_loc_check 1: i
+        drop
+        goto16 711
+  235:  push_atom_value "image/jpeg"
+        get_arg0 0: e
+        strict_eq
+        if_false8 336
+        set_loc_uninitialized 2: e
+        get_var_ref2 2: u
+        get_arg1 1: t
+        call1 1
+        put_loc2 2: e
+        get_loc_check 2: e
+        get_field width
+        dup
+        put_loc_check 0: n
+        drop
+        get_loc_check 2: e
+        get_field height
+        dup
+        put_loc_check 1: i
+        drop
+        goto16 711
+  336:  push_atom_value "image/webp"
+        get_arg0 0: e
+        strict_eq
+        dup
+        if_false 710
+        drop
+        get_arg1 1: t
+        get_field byteLength
+        push_i8 30
+        gte
+        dup
+        if_false 710
+        drop
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_0 0
+        push_atom_value RIFF
+        call3 3
+        dup
+        if_false 710
+        drop
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_i8 8
+        push_atom_value WEBP
+        call3 3
+        dup
+        if_false 710
+        drop
+        get_var_ref0 0: m
+        get_arg1 1: t
+        push_i8 12
+        push_atom_value VP8X
+        call3 3
+        if_false8 503
+        push_1 1
+        get_arg1 1: t
+        push_i8 24
+        get_array_el
+        add
+        push_i16 256
+        get_arg1 1: t
+        push_i8 25
+        get_array_el
+        mul
+        add
+        push_i32 65536
+        get_arg1 1: t
+        push_i8 26
+        get_array_el
+        mul
+        add
+        dup
+        put_loc_check 0: n
+        drop
+        push_1 1
+        get_arg1 1: t
+        push_i8 27
+        get_array_el
+        add
+        push_i16 256
+        get_arg1 1: t
+        push_i8 28
+        get_array_el
+        mul
+        add
+        push_i32 65536
+        get_arg1 1: t
+        push_i8 29
+        get_array_el
+        mul
+        add
+        dup
+        put_loc_check 1: i
+        goto16 710
+  503:  get_var_ref0 0: m
+        get_arg1 1: t
+        push_i8 12
+        push_atom_value VP8L
+        call3 3
+        if_false8 622
+        push_i8 47
+        get_arg1 1: t
+        push_i8 20
+        get_array_el
+        strict_eq
+        if_false8 622
+        push_1 1
+        get_arg1 1: t
+        push_i8 21
+        get_array_el
+        add
+        push_i16 256
+        push_i8 63
+        get_arg1 1: t
+        push_i8 22
+        get_array_el
+        and
+        mul
+        add
+        dup
+        put_loc_check 0: n
+        drop
+        push_1 1
+        get_var Math
+        get_field2 floor
+        get_arg1 1: t
+        push_i8 22
+        get_array_el
+        push_i8 64
+        div
+        call_method 1
+        add
+        push_4 4
+        get_arg1 1: t
+        push_i8 23
+        get_array_el
+        mul
+        add
+        push_i16 1024
+        push_i8 15
+        get_arg1 1: t
+        push_i8 24
+        get_array_el
+        and
+        mul
+        add
+        dup
+        put_loc_check 1: i
+        goto8 710
+  622:  get_var_ref0 0: m
+        get_arg1 1: t
+        push_i8 12
+        push_atom_value "VP8 "
+        call3 3
+        dup
+        if_false8 710
+        drop
+        push_i16 157
+        get_arg1 1: t
+        push_i8 23
+        get_array_el
+        strict_eq
+        dup
+        if_false8 710
+        drop
+        push_1 1
+        get_arg1 1: t
+        push_i8 24
+        get_array_el
+        strict_eq
+        dup
+        if_false8 710
+        drop
+        push_i8 42
+        get_arg1 1: t
+        push_i8 25
+        get_array_el
+        strict_eq
+        dup
+        if_false8 710
+        drop
+        get_arg1 1: t
+        push_i8 26
+        get_array_el
+        push_i16 256
+        push_i8 63
+        get_arg1 1: t
+        push_i8 27
+        get_array_el
+        and
+        mul
+        add
+        dup
+        put_loc_check 0: n
+        drop
+        get_arg1 1: t
+        push_i8 28
+        get_array_el
+        push_i16 256
+        push_i8 63
+        get_arg1 1: t
+        push_i8 29
+        get_array_el
+        and
+        mul
+        add
+        dup
+        put_loc_check 1: i
+  710:  drop
+  711:  get_loc_check 0: n
+        push_0 0
+        lte
+        dup
+        if_true8 751
+        drop
+        get_loc_check 1: i
+        push_0 0
+        lte
+        dup
+        if_true8 751
+        drop
+        get_loc_check 0: n
+        push_i32 32768
+        gt
+        dup
+        if_true8 751
+        drop
+        get_loc_check 1: i
+        push_i32 32768
+        gt
+  751:  if_false8 799
+        get_var_ref_check 3: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected image is invalid or too large."
+        call_constructor 1
+        throw
+  799:  object
+        get_loc_check 1: i
+        define_field height
+        get_loc_check 0: n
+        define_field width
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:148: function: u
+  mode: strict
+  args: e
+  locals:
+    0: let t [level:1 next:-1]
+    1: const n [level:4 next:0]
+    2: const o [level:4 next:1]
+  closure vars:
+    0: o local:loc3 const
+  stack_size: 5
+  opcodes:
+        set_loc_uninitialized 0: t
+        get_arg0 0: e
+        get_field byteLength
+        push_4 4
+        lt
+        dup
+        if_true8 61
+        drop
+        push_i16 255
+        get_arg0 0: e
+        push_0 0
+        get_array_el
+        strict_neq
+        dup
+        if_true8 61
+        drop
+        push_i16 216
+        get_arg0 0: e
+        push_1 1
+        get_array_el
+        strict_neq
+   61:  if_false8 109
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected image is invalid or too large."
+        call_constructor 1
+        throw
+  109:  push_2 2
+        put_loc0 0: t
+  111:  get_loc_check 0: t
+        push_3 3
+        add
+        get_arg0 0: e
+        get_field byteLength
+        lt
+        if_false 588
+        push_i16 255
+        get_arg0 0: e
+        get_loc_check 0: t
+        get_array_el
+        strict_eq
+        if_false 588
+        set_loc_uninitialized 2: o
+        set_loc_uninitialized 1: n
+  176:  get_loc_check 0: t
+        get_arg0 0: e
+        get_field byteLength
+        lt
+        if_false8 237
+        push_i16 255
+        get_arg0 0: e
+        get_loc_check 0: t
+        get_array_el
+        strict_eq
+        if_false8 237
+        get_loc_check 0: t
+        post_inc
+        put_loc_check 0: t
+        drop
+        goto8 176
+  237:  get_arg0 0: e
+        get_loc_check 0: t
+        post_inc
+        put_loc_check 0: t
+        get_array_el
+        put_loc1 1: n
+        push_i16 216
+        get_loc_check 1: n
+        strict_eq
+        dup
+        if_true8 283
+        drop
+        push_1 1
+        get_loc_check 1: n
+        strict_eq
+        dup
+        if_true8 283
+        drop
+        get_loc_check 1: n
+        push_i16 208
+        gte
+        if_false8 288
+        get_loc_check 1: n
+        push_i16 215
+        lte
+  283:  if_true 111
+  288:  push_i16 217
+        get_loc_check 1: n
+        strict_eq
+        dup
+        if_true8 350
+        drop
+        push_i16 218
+        get_loc_check 1: n
+        strict_eq
+        dup
+        if_true8 350
+        drop
+        get_loc_check 0: t
+        push_1 1
+        add
+        get_arg0 0: e
+        get_field byteLength
+        gte
+  350:  if_true 588
+        push_i16 256
+        get_arg0 0: e
+        get_loc_check 0: t
+        get_array_el
+        mul
+        get_arg0 0: e
+        get_loc_check 0: t
+        push_1 1
+        add
+        get_array_el
+        add
+        put_loc2 2: o
+        get_loc_check 2: o
+        push_2 2
+        lt
+        dup
+        if_true8 424
+        drop
+        get_loc_check 0: t
+        get_loc_check 2: o
+        add
+        get_arg0 0: e
+        get_field byteLength
+        gt
+  424:  if_true 588
+        get_loc_check 2: o
+        push_7 7
+        gte
+        if_false 573
+        get_loc_check 1: n
+        push_i16 192
+        gte
+        dup
+        if_false8 457
+        drop
+        get_loc_check 1: n
+        push_i16 195
+        lte
+  457:  dup
+        if_true8 521
+        drop
+        get_loc_check 1: n
+        push_i16 197
+        gte
+        dup
+        if_false8 479
+        drop
+        get_loc_check 1: n
+        push_i16 199
+        lte
+  479:  dup
+        if_true8 521
+        drop
+        get_loc_check 1: n
+        push_i16 201
+        gte
+        dup
+        if_false8 501
+        drop
+        get_loc_check 1: n
+        push_i16 203
+        lte
+  501:  dup
+        if_true8 521
+        drop
+        get_loc_check 1: n
+        push_i16 205
+        gte
+        if_false8 573
+        get_loc_check 1: n
+        push_i16 207
+        lte
+  521:  if_false8 573
+        object
+        push_i16 256
+        get_arg0 0: e
+        get_loc_check 0: t
+        push_3 3
+        add
+        get_array_el
+        mul
+        get_arg0 0: e
+        get_loc_check 0: t
+        push_4 4
+        add
+        get_array_el
+        add
+        define_field height
+        push_i16 256
+        get_arg0 0: e
+        get_loc_check 0: t
+        push_5 5
+        add
+        get_array_el
+        mul
+        get_arg0 0: e
+        get_loc_check 0: t
+        push_6 6
+        add
+        get_array_el
+        add
+        define_field width
+        return
+  573:  get_loc_check 0: t
+        get_loc_check 2: o
+        add
+        dup
+        put_loc_check 0: t
+        drop
+        goto16 111
+  588:  get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The selected image is invalid or too large."
+        call_constructor 1
+        throw
+
+chatgpt_services/src/files/ChatGPTFileUploadService:167: function: m
+  mode: strict
+  args: e t n
+  locals:
+    0: let o [level:3 next:-1]
+  stack_size: 4
+  opcodes:
+        get_arg1 1: t
+        get_arg2 2: n
+        get_length
+        add
+        get_arg0 0: e
+        get_field byteLength
+        gt
+        if_false8 44
+        push_1 1
+        lnot
+        return
+   44:  set_loc_uninitialized 0: o
+        push_0 0
+        put_loc0 0: o
+   49:  get_loc_check 0: o
+        get_arg2 2: n
+        get_length
+        lt
+        if_false8 120
+        get_arg0 0: e
+        get_arg1 1: t
+        get_loc_check 0: o
+        add
+        get_array_el
+        get_arg2 2: n
+        get_field2 charCodeAt
+        get_loc_check 0: o
+        call_method 1
+        strict_neq
+        if_false8 110
+        push_1 1
+        lnot
+        return
+  110:  get_loc_check 0: o
+        post_inc
+        put_loc_check 0: o
+        drop
+        goto8 49
+  120:  push_0 0
+        lnot
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:173: function: f
+  mode: strict
+  args: e t
+  stack_size: 5
+  opcodes:
+        push_i32 16777216
+        get_arg0 0: e
+        get_arg1 1: t
+        get_array_el
+        mul
+        push_i32 65536
+        get_arg0 0: e
+        get_arg1 1: t
+        push_1 1
+        add
+        get_array_el
+        mul
+        add
+        push_i16 256
+        get_arg0 0: e
+        get_arg1 1: t
+        push_2 2
+        add
+        get_array_el
+        mul
+        add
+        get_arg0 0: e
+        get_arg1 1: t
+        push_3 3
+        add
+        get_array_el
+        add
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:181: function: <null>
+  mode: strict
+  args: e
+  closure vars:
+    0: i local:loc1 const
+  stack_size: 3
+  opcodes:
+        get_var_ref_check 0: i
+        get_field hostname
+        get_field2 endsWith
+        get_arg0 0: e
+        tail_call_method 1
+
+chatgpt_services/src/files/ChatGPTFileUploadService:177: function: p
+  mode: strict
+  args: e t
+  locals:
+    0: const n [level:1 next:-1]
+    1: const i [level:1 next:0]
+    2: const r [level:1 next:1]
+    3: const a [level:1 next:2]
+  closure vars:
+    0: G local:loc27 var
+    1: o local:loc3 const
+    2: C local:loc19 var
+    3: l local:loc8 const
+    4: _ local:loc21 var
+  stack_size: 4
+  opcodes:
+        set_loc_uninitialized 3: a
+        set_loc_uninitialized 2: r
+        set_loc_uninitialized 1: i
+        set_loc_uninitialized 0: n
+        get_var_ref0 0: G
+        get_arg0 0: e
+        call1 1
+        lnot
+        dup
+        if_true 236
+        drop
+        push_atom_value success
+        get_arg0 0: e
+        get_field status
+        strict_neq
+        dup
+        if_true 236
+        drop
+        push_atom_value string
+        get_arg0 0: e
+        get_field file_id
+        typeof
+        neq
+        dup
+        if_true8 236
+        drop
+        push_const8 0: 1"^[A-Za-z\\d_-]{1,256}$"
+        push_const8 1: 1"\u0000\u0001\u0000;\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0005\u001c\u0018\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u0000\u0001\u0000\u0000\u0001\u0000\u0000\u0000\u0015\u0005\u0000-\u0000-\u00000\u00009\u0000A\u0000Z\u0000_\u0000_\u0000a\u0000z\u0000\n\u0006\u000c\u0000\n"
+        regexp
+        get_field2 test
+        get_arg0 0: e
+        get_field file_id
+        call_method 1
+        lnot
+        dup
+        if_true8 236
+        drop
+        push_atom_value string
+        get_arg0 0: e
+        get_field upload_url
+        typeof
+        neq
+  236:  if_false8 284
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "ChatGPT could not create a secure attachment upload."
+        call_constructor 1
+        throw
+  284:  get_var_ref2 2: C
+        get_arg1 1: t
+        undefined
+        call2 2
+        put_loc0 0: n
+        get_var_ref2 2: C
+        get_arg0 0: e
+        get_field upload_url
+        get_loc_check 0: n
+        dup
+        is_undefined_or_null
+        if_false8 335
+        drop
+        undefined
+        goto8 368
+  335:  get_field origin
+  368:  call2 2
+        put_loc1 1: i
+        undefined
+        get_loc_check 0: n
+        strict_eq
+        dup
+        if_true8 384
+        drop
+        undefined
+        get_loc_check 1: i
+        strict_eq
+  384:  if_false8 432
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "ChatGPT returned an invalid attachment destination."
+        call_constructor 1
+        throw
+  432:  get_loc_check 1: i
+        get_field origin
+        get_loc_check 0: n
+        get_field origin
+        strict_eq
+        put_loc2 2: r
+        get_var_ref_check 3: l
+        get_field2 some
+        fclosure8 2: [bytecode <null>]
+        call_method 1
+        put_loc3 3: a
+        get_loc_check 2: r
+        lnot
+        dup
+        if_false8 560
+        drop
+        get_loc_check 3: a
+        lnot
+  560:  dup
+        if_true8 577
+        drop
+        get_loc_check 2: r
+        if_false8 625
+        get_var_ref 4: _
+        get_loc_check 1: i
+        call1 1
+        lnot
+  577:  if_false8 625
+        get_var_ref_check 1: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "ChatGPT returned an untrusted attachment destination."
+        call_constructor 1
+        throw
+  625:  object
+        get_arg0 0: e
+        get_field file_id
+        define_field fileId
+        get_loc_check 1: i
+        define_field uploadURL
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:189: function: C
+  mode: strict
+  args: e t
+  locals:
+    0: const n [level:1 next:-1]
+    1: const o [level:1 next:0]
+    2: const i [level:1 next:1]
+    3: const r [level:1 next:2]
+  stack_size: 4
+  opcodes:
+        set_loc_uninitialized 3: r
+        set_loc_uninitialized 2: i
+        set_loc_uninitialized 1: o
+        set_loc_uninitialized 0: n
+        push_const8 0: 1"[\\u0000-\\u001f\\u007f\\\\]"
+        push_const8 1: 1"\u0000\u0001\u0000\u001f\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0015\u0003\u0000\u0000\u0000\u001f\u0000\\\u0000\\\u0000\u007f\u0000\u007f\u0000\u000c\u0000\n"
+        regexp
+        get_field2 test
+        get_arg0 0: e
+        call_method 1
+        dup
+        if_true8 100
+        drop
+        get_arg0 0: e
+        get_field2 includes
+        push_atom_value "#"
+        call_method 1
+  100:  if_false8 103
+        return_undef
+  103:  get_arg0 0: e
+        get_field2 startsWith
+        push_atom_value "/"
+        call_method 1
+        if_false8 238
+        get_arg0 0: e
+        get_field2 startsWith
+        push_atom_value "//"
+        call_method 1
+        lnot
+        if_false8 238
+        undefined
+        get_arg1 1: t
+        strict_neq
+        if_false8 238
+        push_empty_string
+        get_field2 concat
+        get_arg1 1: t
+        get_arg0 0: e
+        call_method 2
+        goto8 239
+  238:  get_arg0 0: e
+  239:  put_loc0 0: n
+        push_const8 2: 1"^https:\\/\\/([^/?#]+)(\\/[^?#]*)?(\\?[^#]*)?$"
+        push_const8 3: 1"\u0000\u0004\u0000\u00af\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0005\u0001h\u0000\u0001t\u0000\u0001t\u0000\u0001p\u0000\u0001s\u0000\u0001:\u0000\u0001/\u0000\u0001/\u0000\u000b\u0001\u001c\u0014\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0004\u0000\u0000\u0000\"\u0000$\u0000.\u00000\u0000>\u0000@\u0000\u00ff\u00ff\n\u000c\u0001\u000d\u0002\u0002\u0009(\u0000\u0000\u0000\u000b\u0002\u0001/\u0000\u001c\u0010\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0003\u0000\u0000\u0000\"\u0000$\u0000>\u0000@\u0000\u00ff\u00ff\n\u000c\u0002\u000d\u0003\u0003\u0009$\u0000\u0000\u0000\u000b\u0003\u0001?\u0000\u001c\u000c\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0002\u0000\u0000\u0000\"\u0000$\u0000\u00ff\u00ff\n\u000c\u0003\u0006\u000c\u0000\n"
+        regexp
+        get_field2 exec
+        get_loc_check 0: n
+        call_method 1
+        put_loc1 1: o
+        null
+        get_loc_check 1: o
+        strict_eq
+        dup
+        if_true8 340
+        drop
+        get_loc_check 1: o
+        push_1 1
+        get_array_el
+        get_field2 includes
+        push_atom_value "@"
+        call_method 1
+  340:  if_false8 343
+        return_undef
+  343:  push_const8 4: 1"^([A-Za-z\\d.-]+)(?::(\\d+))?$"
+        push_const8 5: 1"\u0000\u0003\u0000c\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0005\u000b\u0001\u001c\u0014\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0004\u0000-\u0000.\u00000\u00009\u0000A\u0000Z\u0000a\u0000z\u0000\n\u000c\u0001\u000d\u0002\u0002\u0009 \u0000\u0000\u0000\u0001:\u0000\u000b\u0002\u001c\u0008\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u00ff\u00ff\u00ff\u007f\u0001\u0000\u0000\u0000\u0015\u0001\u00000\u00009\u0000\n\u000c\u0002\u0006\u000c\u0000\n"
+        regexp
+        get_field2 exec
+        get_loc_check 1: o
+        push_1 1
+        get_array_el
+        call_method 1
+        put_loc2 2: i
+        null
+        get_loc_check 2: i
+        strict_eq
+        dup
+        if_true 569
+        drop
+        get_loc_check 2: i
+        push_1 1
+        get_array_el
+        get_field2 startsWith
+        push_atom_value "."
+        call_method 1
+        dup
+        if_true8 569
+        drop
+        get_loc_check 2: i
+        push_1 1
+        get_array_el
+        get_field2 endsWith
+        push_atom_value "."
+        call_method 1
+        dup
+        if_true8 569
+        drop
+        get_loc_check 2: i
+        push_1 1
+        get_array_el
+        get_field2 includes
+        push_atom_value ".."
+        call_method 1
+        dup
+        if_true8 569
+        drop
+        undefined
+        get_loc_check 2: i
+        push_2 2
+        get_array_el
+        strict_neq
+        if_false8 572
+        push_const8 6: 1"443"
+        get_loc_check 2: i
+        push_2 2
+        get_array_el
+        strict_neq
+  569:  if_false8 572
+        return_undef
+  572:  get_loc_check 2: i
+        push_1 1
+        get_array_el
+        get_field2 toLowerCase
+        call_method 0
+        put_loc3 3: r
+        object
+        get_loc_check 0: n
+        define_field href
+        get_loc_check 3: r
+        define_field hostname
+        push_atom_value "https://"
+        get_field2 concat
+        get_loc_check 3: r
+        call_method 1
+        define_field origin
+        get_loc_check 1: o
+        push_2 2
+        get_array_el
+        dup
+        is_undefined_or_null
+        if_false8 695
+        drop
+        push_atom_value "/"
+  695:  define_field pathname
+        get_loc_check 1: o
+        push_3 3
+        get_array_el
+        dup
+        is_undefined_or_null
+        if_false8 713
+        drop
+        undefined
+        goto8 750
+  713:  get_field2 slice
+        push_1 1
+        call_method 1
+  750:  dup
+        is_undefined_or_null
+        if_false8 756
+        drop
+        push_empty_string
+  756:  define_field query
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:205: function: T
+  mode: strict
+  args: e t
+  locals:
+    0: const i [level:2 next:-1]
+    1: const e [level:3 next:0]
+    2: const r [level:3 next:1]
+    3: const a [level:3 next:2]
+    4: catch n [level:6 next:3]
+  closure vars:
+    0: o local:loc3 const
+  stack_size: 9
+  opcodes:
+        set_loc_uninitialized 0: i
+        get_arg0 0: e
+        get_field query
+        get_field2 split
+        push_atom_value "&"
+        call_method 1
+        for_of_start
+        goto16 430
+   82:  put_loc0 0: i
+        set_loc_uninitialized 3: a
+        set_loc_uninitialized 2: r
+        set_loc_uninitialized 1: e
+        get_loc_check 0: i
+        get_field2 indexOf
+        push_atom_value "="
+        call_method 1
+        put_loc1 1: e
+        get_loc_check 1: e
+        push_0 0
+        lt
+        if_false8 149
+        get_loc_check 0: i
+        goto8 192
+  149:  get_loc_check 0: i
+        get_field2 slice
+        push_0 0
+        get_loc_check 1: e
+        call_method 2
+  192:  put_loc2 2: r
+        get_loc_check 1: e
+        push_0 0
+        lt
+        if_false8 203
+        push_empty_string
+        goto8 247
+  203:  get_loc_check 0: i
+        get_field2 slice
+        get_loc_check 1: e
+        push_1 1
+        add
+        call_method 1
+  247:  put_loc3 3: a
+        catch 376
+        get_var decodeURIComponent
+        get_loc_check 2: r
+        get_field2 replace
+        push_const8 0: 1"\\+"
+        push_const8 1: 1"\u0001\u0001\u0000\u0013\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0001+\u0000\u000c\u0000\n"
+        regexp
+        push_atom_value " "
+        call_method 2
+        call1 1
+        get_arg1 1: t
+        strict_eq
+        if_false8 373
+        get_var decodeURIComponent
+        get_loc_check 3: a
+        get_field2 replace
+        push_const8 2: 1"\\+"
+        push_const8 3: 1"\u0001\u0001\u0000\u0013\u0000\u0000\u0000\u0008\u0006\u0000\u0000\u0000\u0004\u0007\u00f5\u00ff\u00ff\u00ff\u000b\u0000\u0001+\u0000\u000c\u0000\n"
+        regexp
+        push_atom_value " "
+        call_method 2
+        call1 1
+        nip_catch
+        nip_catch
+        rot3r
+        undefined
+        iterator_close
+        return
+  373:  drop
+        goto8 430
+  376:  put_loc8 4: n
+        catch 429
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "ChatGPT returned an invalid attachment destination."
+        call_constructor 1
+        throw
+  429:  throw
+  430:  for_of_next 0
+        if_false 82
+        drop
+        iterator_close
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:216: function: _
+  mode: strict
+  args: e
+  stack_size: 3
+  opcodes:
+        get_arg0 0: e
+        get_field pathname
+        get_field2 endsWith
+        push_atom_value "/api/estuary/upload_content_and_finalize"
+        call_method 1
+        dup
+        if_true8 154
+        drop
+        get_arg0 0: e
+        get_field pathname
+        get_field2 endsWith
+        push_atom_value "/api/estuary/upload_content_bytes"
+        call_method 1
+  154:  return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:220: function: v
+  mode: strict
+  args: e
+  stack_size: 3
+  opcodes:
+        get_arg0 0: e
+        get_field pathname
+        get_field2 endsWith
+        push_atom_value "/api/estuary/upload_content_and_finalize"
+        tail_call_method 1
+
+chatgpt_services/src/files/ChatGPTFileUploadService:224: function: w
+  mode: strict
+  args: e
+  stack_size: 3
+  opcodes:
+        get_arg0 0: e
+        get_field hostname
+        get_field2 endsWith
+        push_atom_value ".amazonaws.com"
+        tail_call_method 1
+
+chatgpt_services/src/files/ChatGPTFileUploadService:229: function: <null>
+  mode: strict
+  args: e t
+  closure vars:
+    0: r local:loc1 const
+    1: i local:loc0 const
+    2: o local:arg3 var
+  stack_size: 12
+  opcodes:
+        get_var_ref_check 0: r
+        get_field2 push
+        get_var_ref_check 1: i
+        get_field2 encode
+        push_atom_value "--"
+        get_field2 concat
+        get_var_ref2 2: o
+        push_atom_value "\u000d\nContent-Disposition: form-data; name=\""
+        get_arg0 0: e
+        push_atom_value "\"\u000d\n\u000d\n"
+        get_arg1 1: t
+        push_atom_value "\u000d\n"
+        call_method 6
+        call_method 1
+        call_method 1
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:236: function: <null>
+  mode: strict
+  args: e t
+  stack_size: 2
+  opcodes:
+        get_arg0 0: e
+        get_arg1 1: t
+        get_field byteLength
+        add
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:228: function: y
+  mode: strict
+  args: e t n o
+  locals:
+    0: const i [level:1 next:-1]
+    1: const r [level:1 next:0]
+    2: const a [level:1 next:1]
+    3: const s [level:1 next:2]
+    4: let l [level:1 next:3]
+    5: const c [level:2 next:4]
+  closure vars:
+    0: T local:loc20 var
+    1: v local:loc22 var
+  stack_size: 12
+  opcodes:
+        set_loc_uninitialized 4: l
+        set_loc_uninitialized 3: s
+        set_loc_uninitialized 2: a
+        set_loc_uninitialized 1: r
+        set_loc_uninitialized 0: i
+        get_var TextEncoder
+        dup
+        call_constructor 0
+        put_loc0 0: i
+        array_from 0
+        put_loc1 1: r
+        fclosure8 0: [bytecode <null>]
+        set_name a
+        put_loc2 2: a
+        get_loc_check 1: r
+        get_field2 push
+        get_loc_check 0: i
+        get_field2 encode
+        push_atom_value "--"
+        get_field2 concat
+        get_arg3 3: o
+        push_atom_value "\u000d\nContent-Disposition: form-data; name=\"file\"; filename=\""
+        get_arg0 0: e
+        get_field name
+        push_atom_value "\"\u000d\nContent-Type: "
+        get_arg0 0: e
+        get_field mimeType
+        push_atom_value "\u000d\n\u000d\n"
+        call_method 6
+        call_method 1
+        get_arg1 1: t
+        get_loc_check 0: i
+        get_field2 encode
+        push_atom_value "\u000d\n"
+        call_method 1
+        call_method 3
+        drop
+        get_loc_check 2: a
+        push_atom_value upload_url
+        get_var_ref0 0: T
+        get_arg2 2: n
+        get_field uploadURL
+        push_atom_value upload_url
+        call2 2
+        dup
+        is_undefined_or_null
+        if_false8 407
+        drop
+        get_arg2 2: n
+        get_field uploadURL
+        get_field href
+  407:  call2 2
+        drop
+        get_var_ref1 1: v
+        get_arg2 2: n
+        get_field uploadURL
+        call1 1
+        dup
+        if_false 668
+        drop
+        get_loc_check 2: a
+        push_atom_value file_id
+        get_arg2 2: n
+        get_field fileId
+        call2 2
+        drop
+        get_loc_check 2: a
+        push_atom_value file_name
+        get_arg0 0: e
+        get_field name
+        call2 2
+        drop
+        get_loc_check 2: a
+        push_atom_value use_case
+        get_arg0 0: e
+        get_field mimeType
+        get_field2 startsWith
+        push_atom_value "image/"
+        call_method 1
+        if_false8 632
+        push_atom_value multimodal
+        goto8 637
+  632:  push_atom_value ace_upload
+  637:  call2 2
+        drop
+        get_loc_check 2: a
+        push_atom_value index_for_retrieval
+        push_atom_value false
+        call2 2
+        drop
+        get_loc_check 2: a
+        push_atom_value entry_surface
+        push_atom_value chat_composer
+        call2 2
+  668:  drop
+        get_loc_check 1: r
+        get_field2 push
+        get_loc_check 0: i
+        get_field2 encode
+        push_atom_value "--"
+        get_field2 concat
+        get_arg3 3: o
+        push_atom_value "--\u000d\n"
+        call_method 2
+        call_method 1
+        call_method 1
+        drop
+        get_var Uint8Array
+        dup
+        get_loc_check 1: r
+        get_field2 reduce
+        fclosure8 1: [bytecode <null>]
+        push_0 0
+        call_method 2
+        call_constructor 1
+        put_loc3 3: s
+        push_0 0
+        put_loc8 4: l
+        set_loc_uninitialized 5: c
+        get_loc_check 1: r
+        for_of_start
+        goto8 952
+  859:  put_loc8 5: c
+        get_loc_check 3: s
+        get_field2 set
+        get_loc_check 5: c
+        get_loc_check 4: l
+        call_method 2
+        drop
+        get_loc_check 4: l
+        get_loc_check 5: c
+        get_field byteLength
+        add
+        dup
+        put_loc_check 4: l
+        drop
+  952:  for_of_next 0
+        if_false8 859
+        drop
+        iterator_close
+        get_loc_check 3: s
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:242: function: g
+  mode: strict
+  args: e
+  locals:
+    0: const n [level:3 next:-1]
+    1: const e [level:4 next:0]
+    2: let i [level:4 next:1]
+    3: catch t [level:7 next:2]
+  closure vars:
+    0: o local:loc3 const
+    1: G local:loc27 var
+  stack_size: 8
+  opcodes:
+        undefined
+        get_arg0 0: e
+        strict_eq
+        if_false8 8
+        push_0 0
+        lnot
+        return
+    8:  set_loc_uninitialized 0: n
+        get_arg0 0: e
+        get_field2 split
+        push_atom_value "\n"
+        call_method 1
+        for_of_start
+        goto16 472
+   57:  put_loc0 0: n
+        set_loc_uninitialized 2: i
+        set_loc_uninitialized 1: e
+        get_loc_check 0: n
+        get_field2 trim
+        call_method 0
+        put_loc1 1: e
+        push_0 0
+        get_loc_check 1: e
+        get_length
+        strict_eq
+        if_true 472
+        undefined
+        put_loc2 2: i
+        catch 174
+        get_var JSON
+        get_field2 parse
+        get_loc_check 1: e
+        call_method 1
+        dup
+        put_loc_check 2: i
+        drop
+        drop
+        goto8 227
+  174:  put_loc3 3: t
+        catch 226
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "ChatGPT returned an invalid attachment processing response."
+        call_constructor 1
+        throw
+  226:  throw
+  227:  get_var_ref1 1: G
+        get_loc_check 2: i
+        call1 1
+        if_false 472
+        push_atom_value string
+        get_loc_check 2: i
+        get_field event
+        typeof
+        eq
+        if_false 472
+        push_atom_value error
+        push_atom_value failed
+        push_atom_value cancelled
+        push_atom_value unknown
+        array_from 4
+        get_field2 includes
+        get_loc_check 2: i
+        get_field event
+        get_field2 split
+        push_atom_value "."
+        call_method 1
+        get_field2 pop
+        call_method 0
+        dup
+        is_undefined_or_null
+        if_false8 460
+        drop
+        push_empty_string
+  460:  call_method 1
+        if_false8 472
+        push_0 0
+        lnot
+        nip_catch
+        rot3r
+        undefined
+        iterator_close
+        return
+  472:  for_of_next 0
+        if_false 57
+        drop
+        iterator_close
+        push_1 1
+        lnot
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:258: function: P
+  mode: strict
+  args: e t i
+  closure vars:
+    0: o local:loc3 const
+    1: n local:loc2 const
+  stack_size: 9
+  opcodes:
+        push_i16 401
+        get_arg1 1: t
+        strict_eq
+        if_false8 53
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "Your ChatGPT session expired. Sign in again."
+        call_constructor 1
+        return
+   53:  push_i16 429
+        get_arg1 1: t
+        strict_eq
+        if_false8 106
+        get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The ChatGPT attachment upload limit has been reached."
+        call_constructor 1
+        return
+  106:  get_var_ref_check 0: o
+        get_field ChatGPTConversationError
+        dup
+        push_atom_value "The ChatGPT attachment "
+        get_field2 concat
+        get_arg2 2: i
+        push_atom_value " request failed ("
+        get_var String
+        get_arg1 1: t
+        dup
+        is_undefined_or_null
+        if_false8 236
+        drop
+        get_var_ref_check 1: n
+        get_field OAINetworkResultKind
+        get_arg0 0: e
+        get_array_el
+  236:  call1 1
+        push_atom_value ")."
+        call_method 4
+        call_constructor 1
+        return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:262: function: G
+  mode: strict
+  args: e
+  stack_size: 3
+  opcodes:
+        push_atom_value object
+        get_arg0 0: e
+        typeof
+        eq
+        dup
+        if_false8 62
+        drop
+        null
+        get_arg0 0: e
+        strict_neq
+        dup
+        if_false8 62
+        drop
+        get_var Array
+        get_field2 isArray
+        get_arg0 0: e
+        call_method 1
+        lnot
+   62:  return
+
+chatgpt_services/src/files/ChatGPTFileUploadService:1: function: <null>
+  mode: strict
+  args: require module exports
+  locals:
+    0: const e [level:1 next:-1]
+    1: const t [level:1 next:0]
+    2: const n [level:1 next:1]
+    3: const o [level:1 next:2]
+    4: const i [level:1 next:3]
+    5: const r [level:1 next:4]
+    6: const a [level:1 next:5]
+    7: const s [level:1 next:6]
+    8: const l [level:1 next:7]
+    9: const ChatGPTFileUploadService [level:2 next:11]
+   10: const <class_fields_init> [level:3 next:9]
+   11: let ChatGPTFileUploadService [level:1 next:8]
+   12: var c
+   13: var d
+   14: var h
+   15: var u
+   16: var m
+   17: var f
+   18: var p
+   19: var C
+   20: var T
+   21: var _
+   22: var v
+   23: var w
+   24: var y
+   25: var g
+   26: var P
+   27: var G
+  stack_size: 6
+  opcodes:
+        fclosure8 6: [bytecode c]
+        put_loc8 12: c
+        fclosure8 7: [bytecode d]
+        put_loc8 13: d
+        fclosure8 8: [bytecode h]
+        put_loc8 14: h
+        fclosure8 9: [bytecode u]
+        put_loc8 15: u
+        fclosure8 10: [bytecode m]
+        put_loc8 16: m
+        fclosure8 11: [bytecode f]
+        put_loc8 17: f
+        fclosure8 12: [bytecode p]
+        put_loc8 18: p
+        fclosure8 13: [bytecode C]
+        put_loc8 19: C
+        fclosure8 14: [bytecode T]
+        put_loc8 20: T
+        fclosure8 15: [bytecode _]
+        put_loc8 21: _
+        fclosure8 16: [bytecode v]
+        put_loc8 22: v
+        fclosure8 17: [bytecode w]
+        put_loc8 23: w
+        fclosure8 18: [bytecode y]
+        put_loc8 24: y
+        fclosure8 19: [bytecode g]
+        put_loc8 25: g
+        fclosure8 20: [bytecode P]
+        put_loc8 26: P
+        fclosure8 21: [bytecode G]
+        put_loc8 27: G
+        set_loc_uninitialized 11: ChatGPTFileUploadService
+        set_loc_uninitialized 8: l
+        set_loc_uninitialized 7: s
+        set_loc_uninitialized 6: a
+        set_loc_uninitialized 5: r
+        set_loc_uninitialized 4: i
+        set_loc_uninitialized 3: o
+        set_loc_uninitialized 2: n
+        set_loc_uninitialized 1: t
+        set_loc_uninitialized 0: e
+        get_var Object
+        get_field2 defineProperty
+        get_arg2 2: exports
+        push_atom_value __esModule
+        object
+        push_0 0
+        lnot
+        define_field value
+        call_method 3
+        drop
+        get_arg2 2: exports
+        undefined
+        put_field ChatGPTFileUploadService
+        get_arg0 0: require
+        push_atom_value "coreutils/src/Base64"
+        call1 1
+        put_loc0 0: e
+        get_arg0 0: require
+        push_atom_value "oai_file_picker/src/FilePickerPolicy"
+        call1 1
+        put_loc1 1: t
+        get_arg0 0: require
+        push_atom_value "oai_platform_services/src/OAINetworkClient"
+        call1 1
+        put_loc2 2: n
+        get_arg0 0: require
+        push_atom_value "../conversations/ChatGPTConversationError"
+        call1 1
+        put_loc3 3: o
+        get_arg0 0: require
+        push_atom_value "../conversations/ChatGPTConversationIdentifiers"
+        call1 1
+        put_loc8 4: i
+        push_atom_value "/backend-api/files"
+        put_loc8 5: r
+        push_atom_value "/backend-api/files/process_upload_stream"
+        put_loc8 6: a
+        push_i16 512
+        put_loc8 7: s
+        push_atom_value ".blob.core.windows.net"
+        push_atom_value ".blob.storage.azure.net"
+        push_atom_value ".amazonaws.com"
+        push_atom_value ".oaiusercontent.com"
+        array_from 4
+        put_loc8 8: l
+        set_loc_uninitialized 9: ChatGPTFileUploadService
+        undefined
+        set_loc_uninitialized 10: "<class_fields_init>"
+        push_const8 0: [bytecode <null>]
+        define_class ChatGPTFileUploadService,0
+        fclosure8 1: [bytecode <null>]
+        define_method validate,0
+        fclosure8 2: [bytecode <null>]
+        define_method upload,0
+        fclosure8 3: [bytecode <null>]
+        define_method createFileUpload,0
+        fclosure8 4: [bytecode <null>]
+        define_method uploadFileContents,0
+        fclosure8 5: [bytecode <null>]
+        define_method processUploadedFile,0
+        undefined
+        put_loc8 10: "<class_fields_init>"
+        drop
+        set_loc8 9: ChatGPTFileUploadService
+        close_loc 10: "<class_fields_init>"
+        put_loc8 11: ChatGPTFileUploadService
+        get_arg2 2: exports
+        get_loc_check 11: ChatGPTFileUploadService
+        put_field ChatGPTFileUploadService
+        return_undef
+
+chatgpt_services/src/files/ChatGPTFileUploadService:1: function: <eval>
+  locals:
+    0: var <ret>
+  stack_size: 1
+  opcodes:
+        fclosure8 0: [bytecode <null>]
+        set_loc0 0: "<ret>"
+        return
+
+
+===== BYTECODE FILE: work/qjs-in/chatgpt_subscription_pricing__src__first_rate_limit__FirstRateLimitPresentation.js.qbc =====
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitPresentation:13: function: o
+  mode: strict
+  args: i
+  closure vars:
+    0: e local:loc1 const
+  stack_size: 5
+  opcodes:
+        get_var_ref_check 0: e
+        get_field2 decode
+        get_var JSON
+        get_field2 parse
+        get_arg0 0: i
+        call_method 1
+        call_method 1
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitPresentation:17: function: c
+  mode: strict
+  args: i e
+  locals:
+    0: const a [level:1 next:-1]
+    1: const s [level:1 next:0]
+  closure vars:
+    0: o local:loc7 var
+    1: r local:loc3 const
+    2: n local:loc5 const
+    3: t local:loc2 const
+  stack_size: 4
+  opcodes:
+        set_loc_uninitialized 1: s
+        set_loc_uninitialized 0: a
+        get_var_ref0 0: o
+        get_arg0 0: i
+        call1 1
+        drop
+        get_var_ref_check 1: r
+        get_field Device
+        get_field2 isIOS
+        call_method 0
+        put_loc0 0: a
+        get_loc_check 0: a
+        if_false8 208
+        get_var_ref_check 1: r
+        get_field Device
+        get_field2 isWeb
+        call_method 0
+        dup
+        if_true8 205
+        drop
+        get_var_ref_check 2: n
+        get_field isVersionAtLeast
+        push_i16 432
+        call1 1
+        lnot
+  205:  if_false8 208
+        return_undef
+  208:  get_var_ref_check 3: t
+        get_field experimentLayer
+        get_arg1 1: e
+        get_field experimentService
+        get_loc_check 0: a
+        if_false8 290
+        push_atom_value chatgpt_ios_first_rate_limit_nux_v2
+        goto8 295
+  290:  push_atom_value chatgpt_android_first_rate_limit_nux
+  295:  call2 2
+        dup
+        is_undefined_or_null
+        if_false8 304
+        drop
+        undefined
+        goto8 362
+  304:  get_field2 getString
+        get_loc_check 0: a
+        if_false8 349
+        push_atom_value ios_rate_limit_nux_v2_valdi_copy_variant
+        goto8 354
+  349:  push_atom_value android_rate_limit_nux_valdi_copy_variant
+  354:  push_atom_value disabled
+        call_method 2
+  362:  put_loc1 1: s
+        get_loc_check 1: s
+        dup
+        push_atom_value plan_intro
+        strict_eq
+        if_false8 381
+        push_atom_value "first-rate-limit-plan-intro"
+        return
+  381:  dup
+        push_atom_value limit_reached
+        strict_eq
+        if_false8 396
+        push_atom_value "first-rate-limit-reached"
+        return
+  396:  return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitPresentation:34: function: _
+  mode: strict
+  args: i
+  closure vars:
+    0: s local:loc6 const
+  stack_size: 4
+  opcodes:
+        get_arg0 0: i
+        dup
+        push_atom_value "first-rate-limit-plan-intro"
+        strict_eq
+        if_false8 80
+        get_var_ref_check 0: s
+        get_field FirstRateLimitCopyVariant
+        get_field PlanIntroduction
+        return
+   80:  dup
+        push_atom_value "first-rate-limit-reached"
+        strict_eq
+        if_false8 159
+        get_var_ref_check 0: s
+        get_field FirstRateLimitCopyVariant
+        get_field LimitReached
+        return
+  159:  get_var Error
+        dup
+        push_atom_value "Unknown first rate-limit definition"
+        call_constructor 1
+        throw
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitPresentation:1: function: <null>
+  mode: strict
+  args: require module exports
+  locals:
+    0: const i [level:1 next:-1]
+    1: const e [level:1 next:0]
+    2: const t [level:1 next:1]
+    3: const r [level:1 next:2]
+    4: const a [level:1 next:3]
+    5: const n [level:1 next:4]
+    6: const s [level:1 next:5]
+    7: var o
+    8: var c
+    9: var _
+  stack_size: 6
+  opcodes:
+        fclosure8 0: [bytecode o]
+        put_loc8 7: o
+        fclosure8 1: [bytecode c]
+        put_loc8 8: c
+        fclosure8 2: [bytecode _]
+        put_loc8 9: _
+        set_loc_uninitialized 6: s
+        set_loc_uninitialized 5: n
+        set_loc_uninitialized 4: a
+        set_loc_uninitialized 3: r
+        set_loc_uninitialized 2: t
+        set_loc_uninitialized 1: e
+        set_loc_uninitialized 0: i
+        get_var Object
+        get_field2 defineProperty
+        get_arg2 2: exports
+        push_atom_value __esModule
+        object
+        push_0 0
+        lnot
+        define_field value
+        call_method 3
+        drop
+        get_arg2 2: exports
+        get_arg2 2: exports
+        get_arg2 2: exports
+        undefined
+        insert2
+        put_field validateFirstRateLimitProps
+        insert2
+        put_field prepareFirstRateLimitDefinition
+        put_field firstRateLimitCopyVariant
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/JsonSerializationRuntime"
+        call1 1
+        put_loc0 0: i
+        get_loc_check 0: i
+        get_field2 createJsonSerializer
+        object
+        get_loc_check 0: i
+        get_field JsonSchemaKind
+        get_field Object
+        define_field kind
+        push_atom_value FirstRateLimitProps
+        define_field name
+        array_from 0
+        define_field fields
+        call_method 1
+        put_loc1 1: e
+        get_arg0 0: require
+        push_atom_value "oai_platform_services/src/OAIExperimentService"
+        call1 1
+        put_loc2 2: t
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/Device"
+        call1 1
+        put_loc3 3: r
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/JsonSerialization"
+        call1 1
+        put_loc8 4: a
+        get_arg0 0: require
+        push_atom_value "valdi_tsx/src/CompilerIntrinsics"
+        call1 1
+        put_loc8 5: n
+        get_arg0 0: require
+        push_atom_value "./FirstRateLimitCopy"
+        call1 1
+        put_loc8 6: s
+        get_arg2 2: exports
+        get_loc8 7: o
+        put_field validateFirstRateLimitProps
+        get_arg2 2: exports
+        get_loc8 8: c
+        put_field prepareFirstRateLimitDefinition
+        get_arg2 2: exports
+        get_loc8 9: _
+        put_field firstRateLimitCopyVariant
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitPresentation:1: function: <eval>
+  locals:
+    0: var <ret>
+  stack_size: 1
+  opcodes:
+        fclosure8 0: [bytecode <null>]
+        set_loc0 0: "<ret>"
+        return
+
+
+===== BYTECODE FILE: work/qjs-in/chatgpt_subscription_pricing__src__first_rate_limit__FirstRateLimitCopy.js.qbc =====
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:12: function: <null>
+  mode: strict
+  closure vars:
+    0: n local:arg1 var
+    1: t parent:loc0 const
+  stack_size: 3
+  opcodes:
+        get_var_ref0 0: n
+        get_field2 map
+        get_var_ref_check 1: t
+        get_field Locale
+        get_field parse
+        tail_call_method 1
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:11: function: o
+  mode: strict
+  args: o n
+  locals:
+    0: const l [level:1 next:-1]
+    1: const _ [level:1 next:0]
+  closure vars:
+    0: t local:loc0 const
+    1: i local:loc1 const
+    2: r local:loc2 const
+    3: e local:loc3 var
+    4: a local:loc5 var
+  stack_size: 4
+  opcodes:
+        set_loc_uninitialized 1: _
+        set_loc_uninitialized 0: l
+        get_var_ref_check 1: i
+        get_field LocalizableStringsModule
+        get_field2 fromExports
+        get_var_ref_check 2: r
+        get_field default
+        call_method 1
+        get_field stringResolver
+        get_field2 withCurrentLocales
+        fclosure8 0: [bytecode <null>]
+        push_atom_value en
+        call_method 2
+        put_loc0 0: l
+        get_arg0 0: o
+        get_var_ref3 3: e
+        get_field PlanIntroduction
+        strict_eq
+        put_loc1 1: _
+        object
+        get_var_ref 4: a
+        get_loc_check 0: l
+        get_loc_check 1: _
+        if_false8 247
+        push_atom_value first_rate_limit_nux_plan_intro_title
+        goto8 252
+  247:  push_atom_value first_rate_limit_nux_limit_reached_title
+  252:  call2 2
+        define_field title
+        get_var_ref 4: a
+        get_loc_check 0: l
+        get_loc_check 1: _
+        if_false8 276
+        push_atom_value first_rate_limit_nux_plan_intro_body
+        goto8 281
+  276:  push_atom_value first_rate_limit_nux_limit_reached_body
+  281:  call2 2
+        define_field body
+        get_var_ref 4: a
+        get_loc_check 0: l
+        get_loc_check 1: _
+        if_false8 305
+        push_atom_value first_rate_limit_nux_compare_plans
+        goto8 310
+  305:  push_atom_value first_rate_limit_nux_upgrade_plan
+  310:  call2 2
+        define_field primaryAction
+        get_var_ref 4: a
+        get_loc_check 0: l
+        push_atom_value first_rate_limit_nux_got_it
+        call2 2
+        define_field secondaryAction
+        get_var_ref 4: a
+        get_loc_check 0: l
+        push_atom_value content_description_close
+        call2 2
+        define_field close
+        return
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:22: function: a
+  mode: strict
+  args: t i
+  locals:
+    0: const r [level:1 next:-1]
+  stack_size: 3
+  opcodes:
+        set_loc_uninitialized 0: r
+        get_arg0 0: t
+        get_field2 resolveUnparsedLocalizableString
+        get_arg1 1: i
+        call_method 1
+        put_loc0 0: r
+        get_loc_check 0: r
+        lnot
+        if_false8 63
+        get_var Error
+        dup
+        push_atom_value "First rate-limit catalog entry is unavailable"
+        call_constructor 1
+        throw
+   63:  get_loc_check 0: r
+        return
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:28: function: <null>
+  mode: strict
+  args: t
+  stack_size: 4
+  opcodes:
+        get_arg0 0: t
+        get_arg0 0: t
+        push_0 0
+        insert2
+        put_field PlanIntroduction
+        push_atom_value PlanIntroduction
+        put_array_el
+        get_arg0 0: t
+        get_arg0 0: t
+        push_1 1
+        insert2
+        put_field LimitReached
+        push_atom_value LimitReached
+        put_array_el
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:1: function: <null>
+  mode: strict
+  args: require module exports
+  locals:
+    0: const t [level:1 next:-1]
+    1: const i [level:1 next:0]
+    2: const r [level:1 next:1]
+    3: var e
+    4: var o
+    5: var a
+  stack_size: 6
+  opcodes:
+        fclosure8 0: [bytecode o]
+        put_loc8 4: o
+        fclosure8 1: [bytecode a]
+        put_loc8 5: a
+        set_loc_uninitialized 2: r
+        set_loc_uninitialized 1: i
+        set_loc_uninitialized 0: t
+        get_var Object
+        get_field2 defineProperty
+        get_arg2 2: exports
+        push_atom_value __esModule
+        object
+        push_0 0
+        lnot
+        define_field value
+        call_method 3
+        drop
+        get_arg2 2: exports
+        get_arg2 2: exports
+        undefined
+        insert2
+        put_field FirstRateLimitCopyVariant
+        put_field resolveFirstRateLimitCopy
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/localization/Locale"
+        call1 1
+        put_loc0 0: t
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/localization/LocalizableStringsModule"
+        call1 1
+        put_loc1 1: i
+        get_arg0 0: require
+        push_atom_value "../Strings"
+        call1 1
+        put_loc2 2: r
+        fclosure8 2: [bytecode <null>]
+        get_loc3 3: e
+        dup
+        if_true8 139
+        drop
+        get_arg2 2: exports
+        object
+        set_loc3 3: e
+        insert2
+        put_field FirstRateLimitCopyVariant
+  139:  call1 1
+        lnot
+        drop
+        get_arg2 2: exports
+        get_loc8 4: o
+        put_field resolveFirstRateLimitCopy
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitCopy:1: function: <eval>
+  locals:
+    0: var <ret>
+  stack_size: 1
+  opcodes:
+        fclosure8 0: [bytecode <null>]
+        set_loc0 0: "<ret>"
+        return
+
+
+===== BYTECODE FILE: work/qjs-in/chatgpt_subscription_pricing__src__first_rate_limit__FirstRateLimitContent.js.qbc =====
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:11: function: <null>
+  mode: strict
+  closure vars:
+    0: this local:loc0 let
+  stack_size: 3
+  opcodes:
+        get_var_ref_check 0: this
+        get_field context
+        get_field2 onAction
+        push_atom_value upgrade
+        call_method 1
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:13: function: <null>
+  mode: strict
+  closure vars:
+    0: this local:loc0 let
+  stack_size: 3
+  opcodes:
+        get_var_ref_check 0: this
+        get_field context
+        get_field2 onAction
+        push_atom_value dismiss
+        call_method 1
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:15: function: <null>
+  mode: strict
+  closure vars:
+    0: this local:loc0 let
+    1: C parent:loc0 const
+  stack_size: 4
+  opcodes:
+        get_var_ref_check 0: this
+        get_field context
+        get_field2 onAction
+        get_var_ref_check 1: C
+        get_field Device
+        get_field2 isIOS
+        call_method 0
+        if_false8 150
+        push_atom_value close
+        goto8 155
+  150:  push_atom_value dismiss
+  155:  call_method 1
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:10: function: <null>
+  mode: strict
+  locals:
+    0: let this
+    1: var this.active_func
+    2: var new.target
+    3: var arguments
+  closure vars:
+    0: C local:loc14 const
+    1: <class_fields_init> local:loc21 const
+  stack_size: 5
+  opcodes:
+        special_object 2
+        put_loc1 1: "this.active_func"
+        special_object 3
+        put_loc2 2: "new.target"
+        set_loc_uninitialized 0: this
+        special_object 0
+        put_loc3 3: arguments
+        check_ctor
+        get_loc1 1: "this.active_func"
+        get_super
+        get_loc2 2: "new.target"
+        array_from 0
+        push_0 0
+        get_loc3 3: arguments
+        append
+        drop
+        apply 1
+        dup
+        put_loc_check_init 0: this
+        get_var_ref_check 1: "<class_fields_init>"
+        dup
+        if_false8 43
+        get_loc_check 0: this
+        swap
+        call_method 0
+   43:  drop
+        drop
+        get_loc_check 0: this
+        fclosure8 0: [bytecode <null>]
+        put_field onUpgrade
+        get_loc_check 0: this
+        fclosure8 1: [bytecode <null>]
+        put_field onDismiss
+        get_loc_check 0: this
+        fclosure8 2: [bytecode <null>]
+        put_field onClose
+        get_loc_check 0: this
+        return
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:22: function: <null>
+  mode: strict
+  closure vars:
+    0: t parent:loc0 const
+    1: i parent:loc1 const
+    2: M parent:loc2 const
+    3: e local:loc0 const
+    4: v parent:loc3 const
+    5: n parent:loc4 const
+    6: c local:loc1 const
+    7: this local:loc2 var
+    8: r parent:loc5 const
+    9: g parent:loc6 const
+   10: s parent:loc7 const
+   11: d parent:loc8 const
+   12: m parent:loc9 const
+   13: P parent:loc10 const
+   14: l parent:loc11 const
+   15: a parent:loc12 const
+  stack_size: 6
+  opcodes:
+        get_var_ref_check 0: t
+        get_field2 beginRenderWithStringKey
+        get_var_ref_check 1: i
+        undefined
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setAttributeStyle
+        push_atom_value style
+        get_var_ref_check 2: M
+        get_field root
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setAttributeString
+        push_atom_value backgroundColor
+        get_var_ref_check 3: e
+        get_field surfaceColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 4: v
+        get_field PremiumContentCloseButton
+        get_var_ref_check 5: n
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value label
+        get_var_ref_check 6: c
+        get_field close
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value isDarkMode
+        get_var_ref_check 3: e
+        get_field isDarkMode
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value iconColor
+        get_var_ref_check 3: e
+        get_field iconColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value onPress
+        get_var_ref 7: this
+        get_field onClose
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginRenderWithStringKey
+        get_var_ref_check 8: r
+        undefined
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setAttributeStyle
+        push_atom_value style
+        get_var_ref_check 2: M
+        get_field content
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 9: g
+        get_field PremiumContentText
+        get_var_ref_check 10: s
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value value
+        get_var_ref_check 6: c
+        get_field title
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value role
+        get_var_ref_check 9: g
+        get_field PremiumContentTextRole
+        get_field Title
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value color
+        get_var_ref_check 3: e
+        get_field textColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 9: g
+        get_field PremiumContentText
+        get_var_ref_check 11: d
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value value
+        get_var_ref_check 6: c
+        get_field body
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value role
+        get_var_ref_check 9: g
+        get_field PremiumContentTextRole
+        get_field Body
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value color
+        get_var_ref_check 3: e
+        get_field secondaryTextColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginRenderWithStringKey
+        get_var_ref_check 12: m
+        undefined
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setAttributeStyle
+        push_atom_value style
+        get_var_ref_check 2: M
+        get_field actions
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 13: P
+        get_field PremiumContentButton
+        get_var_ref_check 14: l
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value label
+        get_var_ref_check 6: c
+        get_field primaryAction
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value variant
+        get_var_ref_check 13: P
+        get_field PremiumContentButtonVariant
+        get_field Primary
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value isDarkMode
+        get_var_ref_check 3: e
+        get_field isDarkMode
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value textColor
+        get_var_ref_check 3: e
+        get_field textColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value onPress
+        get_var_ref 7: this
+        get_field onUpgrade
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 13: P
+        get_field PremiumContentButton
+        get_var_ref_check 15: a
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value label
+        get_var_ref_check 6: c
+        get_field secondaryAction
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value variant
+        get_var_ref_check 13: P
+        get_field PremiumContentButtonVariant
+        get_field Secondary
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value isDarkMode
+        get_var_ref_check 3: e
+        get_field isDarkMode
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value textColor
+        get_var_ref_check 3: e
+        get_field textColor
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value onPress
+        get_var_ref 7: this
+        get_field onDismiss
+        call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 endRender
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 endRender
+        call_method 0
+        drop
+        get_var_ref_check 0: t
+        get_field2 endRender
+        call_method 0
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:19: function: <null>
+  mode: strict
+  locals:
+    0: const e [level:1 next:-1]
+    1: const c [level:1 next:0]
+    2: var this
+  closure vars:
+    0: t local:loc1 const
+    1: i local:loc3 const
+    2: M local:loc23 const
+    3: v local:loc17 const
+    4: n local:loc4 const
+    5: r local:loc5 const
+    6: g local:loc18 const
+    7: s local:loc6 const
+    8: d local:loc7 const
+    9: m local:loc8 const
+   10: P local:loc16 const
+   11: l local:loc9 const
+   12: a local:loc10 const
+   13: w local:loc19 const
+   14: p local:loc11 const
+   15: o local:loc2 const
+  stack_size: 6
+  opcodes:
+        push_this
+        put_loc2 2: this
+        set_loc_uninitialized 1: c
+        set_loc_uninitialized 0: e
+        get_loc2 2: this
+        get_field viewModel
+        get_field environment
+        put_loc0 0: e
+        get_var_ref_check 13: w
+        get_field resolveFirstRateLimitCopy
+        get_loc2 2: this
+        get_field viewModel
+        get_field variant
+        get_loc_check 0: e
+        get_field localeTags
+        call2 2
+        put_loc1 1: c
+        get_var_ref_check 0: t
+        get_field2 beginComponentWithStringKey
+        get_var_ref_check 14: p
+        get_field OAITheme
+        get_var_ref_check 15: o
+        undefined
+        undefined
+        call_method 4
+        drop
+        get_var_ref_check 0: t
+        get_field2 setViewModelProperty
+        push_atom_value mode
+        get_loc_check 0: e
+        get_field isDarkMode
+        if_false8 448
+        get_var_ref_check 14: p
+        get_field OAIThemeMode
+        get_field Dark
+        goto8 517
+  448:  get_var_ref_check 14: p
+        get_field OAIThemeMode
+        get_field Light
+  517:  call_method 2
+        drop
+        get_var_ref_check 0: t
+        get_field2 setUnnamedSlot
+        fclosure8 0: [bytecode <null>]
+        call_method 1
+        drop
+        get_var_ref_check 0: t
+        get_field2 endComponent
+        call_method 0
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:1: function: <null>
+  mode: strict
+  args: require module exports
+  locals:
+    0: const e [level:1 next:-1]
+    1: const t [level:1 next:0]
+    2: const o [level:1 next:1]
+    3: const i [level:1 next:2]
+    4: const n [level:1 next:3]
+    5: const r [level:1 next:4]
+    6: const s [level:1 next:5]
+    7: const d [level:1 next:6]
+    8: const m [level:1 next:7]
+    9: const l [level:1 next:8]
+   10: const a [level:1 next:9]
+   11: const p [level:1 next:10]
+   12: const c [level:1 next:11]
+   13: const y [level:1 next:12]
+   14: const C [level:1 next:13]
+   15: const u [level:1 next:14]
+   16: const P [level:1 next:15]
+   17: const v [level:1 next:16]
+   18: const g [level:1 next:17]
+   19: const w [level:1 next:18]
+   20: const FirstRateLimitContent [level:2 next:23]
+   21: const <class_fields_init> [level:3 next:20]
+   22: let FirstRateLimitContent [level:1 next:19]
+   23: const M [level:1 next:22]
+  stack_size: 6
+  opcodes:
+        set_loc_uninitialized 23: M
+        set_loc_uninitialized 22: FirstRateLimitContent
+        set_loc_uninitialized 19: w
+        set_loc_uninitialized 18: g
+        set_loc_uninitialized 17: v
+        set_loc_uninitialized 16: P
+        set_loc_uninitialized 15: u
+        set_loc_uninitialized 14: C
+        set_loc_uninitialized 13: y
+        set_loc_uninitialized 12: c
+        set_loc_uninitialized 11: p
+        set_loc_uninitialized 10: a
+        set_loc_uninitialized 9: l
+        set_loc_uninitialized 8: m
+        set_loc_uninitialized 7: d
+        set_loc_uninitialized 6: s
+        set_loc_uninitialized 5: r
+        set_loc_uninitialized 4: n
+        set_loc_uninitialized 3: i
+        set_loc_uninitialized 2: o
+        set_loc_uninitialized 1: t
+        set_loc_uninitialized 0: e
+        get_var Object
+        get_field2 defineProperty
+        get_arg2 2: exports
+        push_atom_value __esModule
+        object
+        push_0 0
+        lnot
+        define_field value
+        call_method 3
+        drop
+        get_arg2 2: exports
+        undefined
+        put_field FirstRateLimitContent
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/JSX"
+        call1 1
+        put_loc0 0: e
+        get_loc_check 0: e
+        get_field jsx
+        put_loc1 1: t
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        undefined
+        push_atom_value tHlAoOqmp9GxpZXd
+        call_method 2
+        put_loc2 2: o
+        get_loc_check 1: t
+        get_field2 makeNodePrototype
+        push_atom_value view
+        undefined
+        push_atom_value l7G2b13buL67gOng
+        call_method 3
+        put_loc3 3: i
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        push_atom_value accessibilityId
+        push_atom_value "first-rate-limit-close"
+        array_from 2
+        push_atom_value "6rD4v6nxzaSjW_cm"
+        call_method 2
+        put_loc8 4: n
+        get_loc_check 1: t
+        get_field2 makeNodePrototype
+        push_atom_value layout
+        undefined
+        push_atom_value UUGpjN6vCSWJ1o9s
+        call_method 3
+        put_loc8 5: r
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        undefined
+        push_atom_value "J8G2oOmkQ0sIRxz-"
+        call_method 2
+        put_loc8 6: s
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        undefined
+        push_atom_value LLKuyjzPewmUJtwi
+        call_method 2
+        put_loc8 7: d
+        get_loc_check 1: t
+        get_field2 makeNodePrototype
+        push_atom_value layout
+        undefined
+        push_atom_value b8XpnVQASzE0cjJT
+        call_method 3
+        put_loc8 8: m
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        push_atom_value accessibilityId
+        push_atom_value "first-rate-limit-primary"
+        array_from 2
+        push_atom_value CjM5F5QqNWXw3AnK
+        call_method 2
+        put_loc8 9: l
+        get_loc_check 1: t
+        get_field2 makeComponentPrototype
+        push_atom_value accessibilityId
+        push_atom_value "first-rate-limit-secondary"
+        array_from 2
+        push_atom_value Mt3CAwx0mwOPwmz2
+        call_method 2
+        put_loc8 10: a
+        get_arg0 0: require
+        push_atom_value "oai_core/src/OAITheme"
+        call1 1
+        put_loc8 11: p
+        get_arg0 0: require
+        push_atom_value "oai_core/src/OAITokens"
+        call1 1
+        put_loc8 12: c
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/Component"
+        call1 1
+        put_loc8 13: y
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/Device"
+        call1 1
+        put_loc8 14: C
+        get_arg0 0: require
+        push_atom_value "valdi_core/src/Style"
+        call1 1
+        put_loc8 15: u
+        get_arg0 0: require
+        push_atom_value "../premium_content/components/PremiumContentButton"
+        call1 1
+        put_loc8 16: P
+        get_arg0 0: require
+        push_atom_value "../premium_content/components/PremiumContentCloseButton"
+        call1 1
+        put_loc8 17: v
+        get_arg0 0: require
+        push_atom_value "../premium_content/components/PremiumContentText"
+        call1 1
+        put_loc8 18: g
+        get_arg0 0: require
+        push_atom_value "./FirstRateLimitCopy"
+        call1 1
+        put_loc8 19: w
+        set_loc_uninitialized 20: FirstRateLimitContent
+        get_loc_check 13: y
+        get_field Component
+        set_loc_uninitialized 21: "<class_fields_init>"
+        push_const8 0: [bytecode <null>]
+        define_class FirstRateLimitContent,1
+        fclosure8 1: [bytecode <null>]
+        define_method onRender,0
+        undefined
+        put_loc8 21: "<class_fields_init>"
+        drop
+        set_loc8 20: FirstRateLimitContent
+        close_loc 21: "<class_fields_init>"
+        put_loc8 22: FirstRateLimitContent
+        get_arg2 2: exports
+        get_loc_check 22: FirstRateLimitContent
+        put_field FirstRateLimitContent
+        object
+        get_loc_check 15: u
+        get_field Style
+        dup
+        object
+        push_atom_value "100%"
+        define_field width
+        push_atom_value "first-rate-limit-nux"
+        define_field accessibilityId
+        call_constructor 1
+        define_field root
+        get_loc_check 15: u
+        get_field Style
+        dup
+        object
+        push_atom_value "100%"
+        define_field width
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field OnePointFive
+        define_field paddingTop
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field Four
+        define_field paddingLeft
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field Four
+        define_field paddingRight
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field One
+        define_field gap
+        call_constructor 1
+        define_field content
+        get_loc_check 15: u
+        get_field Style
+        dup
+        object
+        push_atom_value "100%"
+        define_field width
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field Two
+        define_field marginTop
+        get_loc_check 12: c
+        get_field OAISpacing
+        get_field OnePointFive
+        define_field gap
+        call_constructor 1
+        define_field actions
+        put_loc8 23: M
+        return_undef
+
+chatgpt_subscription_pricing/src/first_rate_limit/FirstRateLimitContent:1: function: <eval>
+  locals:
+    0: var <ret>
+  stack_size: 1
+  opcodes:
+        fclosure8 0: [bytecode <null>]
+        set_loc0 0: "<ret>"
+        return
+

@@ -1398,3 +1398,4 @@ MODULE assets__valdi_ui.valdimodule ENTRY src/components/TextInput.js size=6172 
 
 MODULE assets__valdi_ui.valdimodule ENTRY src/components/SearchField.js size=10179 hits=onSubmit
   +0x3a2: 'ccessibilityStateDisabled\x10disabled\x12alignSelf\x12flexBasis$setAttributeNumber\x10flexGrow\x14flexShrink\x0cheight\x12maxHeight\x10maxWidth\x10minWidth(setAttributeFunction\x1conSearchChange\x1conSearchSubmit\x10onSubmit\x0eopacity0searchAutocapitalization$autocapitalization\x08none(searchAutocorrection\x1cautocorrection\x1esearchClearable\x1asearchEnabled\x14searchFont\x08font\x14typography\x08body"searchPlaceholder\x16placeholder,searchPlaceholderColor placeholderColor\x0ccolors\x12mutedText\x1esearchRet'
+\n===== DEX STRING SCAN =====

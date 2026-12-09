@@ -1,0 +1,72 @@
+READ ERROR work/qjs-in/oai_conversation__src__composer__presentation__ComposerPresentationHostView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__presentation__ComposerPresentationHostView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__presentation__ComposerPresentation.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__presentation__ComposerPresentation.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__permission__ComposerPermissionView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__permission__ComposerPermissionView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__permission__ComposerPermissionConfigurationView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__permission__ComposerPermissionConfigurationView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__model__ComposerModelPresenter.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__model__ComposerModelPresenter.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__model__ComposerModelPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__model__ComposerModelPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__menu__ComposerMenuView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__menu__ComposerMenuView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__menu__ComposerMenuContentView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__menu__ComposerMenuContentView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__attachment__ComposerPhotoShelfView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__attachment__ComposerPhotoShelfView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentTrayView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentTrayView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentMenuView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentMenuView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentAcquisitionView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__attachment__ComposerAttachmentAcquisitionView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__MessageComposerView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__MessageComposerView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__ComposerTextArea.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__ComposerTextArea.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__ComposerPlugins.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__ComposerPlugins.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__composer__ComposerInputView.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__composer__ComposerInputView.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__api__composer__MessageComposer.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__api__composer__MessageComposer.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__api__composer__ComposerPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__api__composer__ComposerPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__api__composer__ComposerPermissionPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__api__composer__ComposerPermissionPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__api__composer__ComposerModelPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__api__composer__ComposerModelPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_conversation__src__api__composer__ComposerAttachmentPlugin.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_conversation__src__api__composer__ComposerAttachmentPlugin.js.qbc =====
+READ ERROR work/qjs-in/oai_attachments__src__AttachmentDraftController.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_attachments__src__AttachmentDraftController.js.qbc =====
+READ ERROR work/qjs-in/oai_file_picker__src__FilePickerPolicy.js.qbc: SyntaxError: invalid version (1 expected=2)
+
+===== BYTECODE FILE: work/qjs-in/oai_file_picker__src__FilePickerPolicy.js.qbc =====

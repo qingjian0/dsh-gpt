@@ -280,6 +280,183 @@ jobs:
                       except Exception as exc:
                           print(f"DEX_PARSE_ERROR {apk_path}!{dex_name}: {type(exc).__name__}: {exc}")
           PY
+          python3 - <<'PY' > reports/dex-valdi-callgraph.txt
+          import glob, os, re, struct, zipfile
+
+          APK_GLOB = "work/apks/*.apk"
+          TARGETS = {
+              ("Lcom/snap/valdi/context/ValdiContext;", "setViewModel", "(Ljava/lang/Object;)V"),
+              ("Lcom/snap/valdi/context/ValdiContext;", "setViewModelNoUpdate", "(Ljava/lang/Object;)V"),
+              ("Lcom/snap/valdi/views/ValdiRootView;", "setViewModelUntyped", "(Ljava/lang/Object;)V"),
+              ("Lcom/snapchat/client/valdi/NativeBridge;", "setViewModel", "(JLjava/lang/Object;)V"),
+              ("Lcom/snapchat/client/valdi/NativeBridge;", "createContext", "(JLjava/lang/String;Ljava/lang/Object;Ljava/lang/Object;JZ)Ljava/lang/Object;"),
+              ("Lcom/snap/valdi/context/ContextManager;", "createContext", "(JILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Lcom/snap/valdi/context/ValdiContext;)Lcom/snap/valdi/context/ValdiContext;"),
+              ("Lyhu;", "<init>", "(JLbj31;)V"),
+              ("Lg9e0;", "setViewModel", "(Ljava/lang/Object;)V"),
+          }
+
+          W = [1] * 256
+          for op in [0x02,0x05,0x08,0x13,0x15,0x16,0x19,0x1a,0x1c,0x1f,0x20,0x22,0x23,
+                     0x29,0x2d,0x2e,0x2f,0x30,0x31,
+                     *range(0x32,0x3e), *range(0x44,0x6e),
+                     *range(0xd0,0xe3),0xfe,0xff]:
+              W[op] = 2
+          for op in [0x03,0x06,0x09,0x14,0x17,0x18,0x1b,0x24,0x25,0x26,0x2a,0x2b,0x2c,
+                     *range(0x6e,0x73),*range(0x74,0x79),0xfc,0xfd]:
+              W[op] = 3
+          W[0xfa] = 4
+          W[0xfb] = 4
+
+          def u32(b,o): return struct.unpack_from("<I",b,o)[0]
+          def uleb(b,o):
+              v=0; shift=0
+              while o<len(b) and shift<=35:
+                  x=b[o]; o+=1; v|=(x&127)<<shift
+                  if x<128:return v,o
+                  shift+=7
+              raise ValueError("bad uleb")
+          def strdata(b,o):
+              _,p=uleb(b,o); q=b.find(b"\0",p)
+              return b[p:q].decode("utf-8","replace")
+
+          def scan_dex(data, origin):
+              if not data.startswith(b"dex\n") or len(data)<0x70:
+                  return
+              ns,so=struct.unpack_from("<II",data,0x38)
+              nt,to=struct.unpack_from("<II",data,0x40)
+              np,po=struct.unpack_from("<II",data,0x48)
+              nf,fo=struct.unpack_from("<II",data,0x50)
+              nm,mo=struct.unpack_from("<II",data,0x58)
+              nc,co=struct.unpack_from("<II",data,0x60)
+              strings=[strdata(data,u32(data,so+i*4)) for i in range(ns)]
+              types=[strings[u32(data,to+i*4)] for i in range(nt)]
+              protos=[]
+              for i in range(np):
+                  _,ret,params=struct.unpack_from("<III",data,po+i*12)
+                  args=[]
+                  if params:
+                      n=u32(data,params)
+                      args=[types[struct.unpack_from("<H",data,params+4+j*2)[0]] for j in range(n)]
+                  protos.append("("+"".join(args)+")"+types[ret])
+              methods=[]
+              for i in range(nm):
+                  c,p,n=struct.unpack_from("<HHI",data,mo+i*8)
+                  methods.append((types[c],strings[n],protos[p]))
+              fields=[]
+              for i in range(nf):
+                  c,t,n=struct.unpack_from("<HHI",data,fo+i*8)
+                  fields.append((types[c],types[t],strings[n]))
+
+              classes=[]
+              for i in range(nc):
+                  vals=struct.unpack_from("<IIIIIIII",data,co+i*32)
+                  ci,acc,sup,ioff,src,ann,cdo,sv=vals
+                  owner=types[ci]
+                  interfaces=[]
+                  if ioff:
+                      n=u32(data,ioff)
+                      interfaces=[types[struct.unpack_from("<H",data,ioff+4+j*2)[0]] for j in range(n)]
+                  classes.append((owner,acc,types[sup] if sup!=0xffffffff else "<none>",interfaces,cdo))
+
+              defined=[]
+              for owner,acc,sup,interfaces,cdo in classes:
+                  if not cdo: continue
+                  try:
+                      off=cdo
+                      sf,off=uleb(data,off); inf,off=uleb(data,off)
+                      dm,off=uleb(data,off); vm,off=uleb(data,off)
+                      def rf(n):
+                          nonlocal off
+                          ix=0
+                          for _ in range(n):
+                              d,off=uleb(data,off); a,off=uleb(data,off); ix+=d
+                      def rm(n,kind):
+                          nonlocal off
+                          ix=0
+                          for _ in range(n):
+                              d,off=uleb(data,off); a,off=uleb(data,off); c,off=uleb(data,off); ix+=d
+                              if ix<len(methods): defined.append((owner,methods[ix],a,c,kind))
+                      rf(sf); rf(inf); rm(dm,"direct"); rm(vm,"virtual")
+                  except Exception as e:
+                      print(f"CLASSDATA_ERROR {origin} {owner}: {e}")
+
+              by_sig={}
+              for idx,sig in enumerate(methods):
+                  by_sig.setdefault(sig,[]).append(idx)
+              target_idxs={idx for idx,sig in enumerate(methods) if sig in TARGETS}
+
+              print(f"\n===== DEX {origin} =====")
+              for owner,acc,sup,interfaces,cdo in classes:
+                  if owner in ("Lyhu;","Lg9e0;","Lw8e0;","Lmwf1;","Lcom/snap/valdi/context/ValdiContext;"):
+                      print(f"CLASS_META {owner} access=0x{acc:x} super={sup} interfaces={interfaces} class_data=0x{cdo:x}")
+
+              def code_instructions(code_off):
+                  if not code_off or code_off+16>len(data): return []
+                  regs,ins,outs,tries=struct.unpack_from("<HHHH",data,code_off)
+                  debug=u32(data,code_off+8); size=u32(data,code_off+12)
+                  start=code_off+16
+                  if size>200000 or start+size*2>len(data): return []
+                  units=list(struct.unpack_from("<"+"H"*size,data,start))
+                  out=[]; pc=0
+                  while pc<size:
+                      word=units[pc]; op=word&255
+                      width=W[op]
+                      if width<=0 or pc+width>size: break
+                      if 0x6e<=op<=0x72 or 0x74<=op<=0x78:
+                          midx=units[pc+1]
+                          if midx<len(methods):
+                              out.append((pc,op,methods[midx],units[pc:pc+width]))
+                      elif op in (0xfa,0xfb):
+                          midx=units[pc+1]
+                          if midx<len(methods):
+                              out.append((pc,op,methods[midx],units[pc:pc+width]))
+                      pc+=width
+                  return out
+
+              # Target method disassembly: every invoke instruction from each target method body.
+              print("\n--- TARGET METHOD INVOKES ---")
+              total=0
+              for caller_owner,(call_owner,name,proto),acc,code_off,kind in defined:
+                  if (call_owner,name,proto) in TARGETS or caller_owner in ("Lcom/snap/valdi/context/ValdiContext;","Lcom/snap/valdi/views/ValdiRootView;","Lcom/snap/valdi/context/ContextManager;","Lyhu;","Lg9e0;"):
+                      inv=code_instructions(code_off)
+                      if (call_owner,name,proto) in TARGETS or caller_owner in ("Lcom/snap/valdi/context/ValdiContext;","Lcom/snap/valdi/views/ValdiRootView;","Lcom/snap/valdi/context/ContextManager;","Lyhu;","Lg9e0;"):
+                          print(f"\nMETHOD {caller_owner}->{name}{proto} access=0x{acc:x} code_off=0x{code_off:x}")
+                          for pc,op,target,words in inv[:100]:
+                              print(f"  +0x{pc*2:04x} op=0x{op:02x} words={','.join(hex(x) for x in words)} -> {target[0]}->{target[1]}{target[2]}")
+                          total+=1
+
+              # Reverse callsites for selected targets across all defined methods in this DEX.
+              print("\n--- REVERSE CALLS INTO TARGETS ---")
+              hit=0
+              for caller_owner,(call_owner,name,proto),acc,code_off,kind in defined:
+                  if not code_off: continue
+                  for pc,op,target,words in code_instructions(code_off):
+                      if target in TARGETS:
+                          print(f"CALLER {caller_owner}->{name}{proto} access=0x{acc:x} code_off=0x{code_off:x} +0x{pc*2:x} op=0x{op:02x} => {target[0]}->{target[1]}{target[2]}")
+                          hit+=1
+                          if hit>=2000:
+                              print("CALLSITE_LIMIT=2000"); return
+              print(f"REVERSE_CALLSITE_COUNT={hit}")
+
+          for apk in sorted(glob.glob(APK_GLOB)):
+              try:z=zipfile.ZipFile(apk)
+              except Exception as e:
+                  print(f"APK_ERROR {apk}: {e}"); continue
+              with z:
+                  for dn in z.namelist():
+                      if re.fullmatch(r"classes[0-9]*\.dex",os.path.basename(dn)):
+                          try:scan_dex(z.read(dn),os.path.basename(apk)+"!"+dn)
+                          except Exception as e:print(f"DEX_ERROR {dn}: {type(e).__name__}: {e}")
+          PY
+          {
+            echo "## Direct DEX call graph"
+            echo
+            echo "DEX method bodies are decoded to list invokes and reverse callsites for Valdi ViewModel update methods."
+            echo '~~~text'
+            head -c 50000 reports/dex-valdi-callgraph.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
           {
             echo "## Direct DEX symbol index"
             echo
@@ -294,6 +471,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chatgpt-1.2026.335-dex-valdi-method-index
-          path: reports/dex-valdi-method-index.txt
+          path: |
+            reports/dex-valdi-method-index.txt
+            reports/dex-valdi-callgraph.txt
           if-no-files-found: error
           retention-days: 14

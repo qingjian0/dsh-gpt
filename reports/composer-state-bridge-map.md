@@ -607,3 +607,26 @@ DEX 逆向调用索引发现以下方法调用 `ValdiContext.setViewModel(Object
 - 主聊天 `composer.submitEnabled` 的实际业务提供者：仍未在 Java DEX 中找到直接定义。更可能经过根屏幕 ViewModel/Valdi Native marshalling 后，由 JS 组件树内部进一步计算/传播；此推断尚需运行时探针或更深的 JS renderer 证据确认。
 
 下一轮优先追踪 `ConversationView` 所在的 Valdi JS module component 入口和主屏幕根 ViewModel，而不是继续扩大搜索所有名为 composer 的业务字段。
+
+
+## #6/#7 DEX 两跳调用图：通用 Compose 根工厂未发现主聊天 ConversationRoot
+
+直接 DEX invoke-callsite 报告还解析了通用接口：
+
+`Li9e0.x(ValdiGeneratedRootView, String, Object, Object, Function1)V`
+
+它通过 Valdi 运行时把生成式 Android View、组件路径、ViewModel、componentContext 与回调绑定到 Valdi Context。全量 DEX 逆向调用索引共记录 139 个不同的调用点（约 139 个 feature component factory）。
+
+在这 139 个调用者中可见：
+- Ads、Commerce Reporting、Explore Feed、Family、Finance、Health、Learning、Library、Maps、Global Search、Shopping、Subscription Pricing、Wallet 等 Valdi feature roots；
+- 没有 `ConversationView`、`MessageComposerView` 或 `oai_conversation` 对应的 Android 生成根类。
+
+这个阴性结果不是“聊天不用 Valdi”的证明；`oai_conversation` 的消息界面已经在 APK 的 Valdi JS module 中确认存在。更合理的下一步是定位主聊天宿主的上层 Java/Kotlin Activity/Fragment/屏幕容器如何挂载 JS 页面，而非继续把 139 个业务子页面的 Compose 根工厂逐个加入 Hook 列表。
+
+### 业务路径优先级调整
+
+1. `ConversationView` / `MessageComposerView` 的 JS 生命周期与组件属性传播（当前主线）；
+2. 外层聊天页面宿主向 Valdi 根 View / JS bundle 注入 `oai_conversation` 所需组件树的路径；
+3. 只有发现根 ViewModel 中真实出现 `composer` 字段时，才将 Java 根模型 Hook 作为主发送按钮的直接观察源。
+
+本节的 139 调用点数量来自 #6/#7 的 DEX 调用图文件，不是用字符串搜索估算。

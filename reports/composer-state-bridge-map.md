@@ -133,3 +133,47 @@ ConversationView 输入对象
 4. `ConversationView.submit` 的父级校验结果。
 
 在 Hook 设计上，优先做只读状态变化记录：时间、组件身份/generation、`submitEnabled` 新旧值、`primaryAction.kind`、输入会话/替换状态、触发的 ViewModel 更新路径。不要仅凭按钮颜色变化认定账户额度已耗尽。
+
+
+## Android Native → Valdi 根 ViewModel 桥接（公开框架 API 追踪）
+
+进一步追到 Snapchat/Valdi 公共仓库的 Android Kotlin 层。该实现提供了一个更靠近原生宿主的入口，能把应用传入的根 ViewModel 送进 Valdi Native Runtime：
+
+```text
+应用 Android 宿主
+  └─ ValdiRootView.setViewModelUntyped(viewModel)
+       └─ getValdiContext { it.viewModel = viewModel }
+            └─ ValdiContext.viewModel setter
+                 └─ native.setViewModel(ValdiMarshallable.from(value))
+                      └─ Native Valdi Context
+                           └─ 根组件 ViewModel 更新 / render
+                                └─ ConversationView.viewModel
+                                     └─ composer
+                                          └─ MessageComposerView.viewModel
+```
+
+**公开 Android 源码入口与签名：**
+
+| 类 / 文件 | 方法或属性 | 公开签名 / 行为 |
+|---|---|---|
+| `com.snap.valdi.views.ValdiRootView` | `setViewModelUntyped` | `(Any?) -> Unit`；将值传给当前 ValdiContext |
+| `com.snap.valdi.context.ValdiContext` | `viewModel` setter | `set(Any?)`；更新 `innerViewModel`，调用 `native.setViewModel(ValdiMarshallable.from(value))` |
+| `com.snap.valdi.IValdiRuntime` 扩展 | `loadUntypedView` | `(String, Any?, Any?, ValdiViewOwner?, InflationCompletion?) -> ValdiRootView` |
+| `com.snap.valdi.ValdiRuntime` | `inflateViewAsync` | `(ValdiRootView, String, Any?, Any?, ValdiViewOwner?, InflationCompletion?, ValdiContextConfiguration?) -> Unit` |
+| `com.snap.valdi.ValdiRuntime` | `doCreateValdiContext` | `(String, Any?, Any?, ValdiViewOwner?, ValdiContextConfiguration?) -> ValdiContext`，private |
+| `com.snap.valdi.RuntimeNative` | `createContext` | `(String, Any?, Any?, Boolean) -> ValdiContext`；调用 NativeBridge |
+| `com.snapchat.client.valdi.NativeBridge` | `createContext` | JNI bridge 入参为 runtime handle、componentPath、viewModel、componentContext、useSkia |
+
+创建流程还存在一个细节：`doCreateValdiContext` 调用 `native.createContext(...)` 后，会调用 `context.setViewModelNoUpdate(viewModel)` 保存根模型镜像；根模型实际进入 native context 的动作发生在 `NativeBridge.createContext`。
+
+公开源码：
+- [ValdiRootView.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/views/ValdiRootView.kt)
+- [ValdiContext.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/context/ValdiContext.kt)
+- [IValdiRuntime.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/IValdiRuntime.kt)
+- [ValdiRuntime.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/ValdiRuntime.kt)
+- [RuntimeNative.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/nativebridge/RuntimeNative.kt)
+
+**用于 APK 定向核对的 DEX 符号：**
+`ValdiRootView`、`setViewModelUntyped`、`ValdiContext`、`setViewModel`、`loadUntypedView`、`inflateViewAsync`、`doCreateValdiContext`、`RuntimeNative`、`createContext`、`NativeBridge`、`ValdiMarshallable`。
+
+**版本边界：**以上是 Valdi 公开源码中可逐行确认的 Android API 与签名。APK 使用的 Valdi 版本/混淆映射尚未与该公开提交完成比对，因此这组签名是高价值定向核对目标，不记为 APK 中已验证的 Hook 签名。#39 的 DEX 定向报告需确认 APK 是否含有同名类/方法，以及是否存在 R8 混淆。

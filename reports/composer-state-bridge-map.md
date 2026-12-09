@@ -103,3 +103,33 @@ ConversationView 输入对象
 #38 的 JADX 在保存阶段发生 `java.lang.OutOfMemoryError: Java heap space`，退出码为 1；因此旧的 `dex-composer-quota-map.txt` 只是部分输出。
 
 #39 已调整为较低线程数与显式 JVM heap，并新增 `dex-detailed-owner-map.txt`，用于输出 Java 源文件命中位置、类候选与字段上下文。完成前不把候选类当作已证实 Hook 入口。
+
+
+## Valdi Renderer 的属性传播语义（公开框架源码交叉验证）
+
+另对照 Snapchat/Valdi 的公开框架实现（代码快照 `d40f94849d35afdbc15aa07b65423fba8b29ab16`）：
+
+- `JSXBootstrap.ts:228-235)：`setViewModelProperties` 只是把属性传播到当前 Renderer。
+- `Renderer.ts:2875-2884)：遍历属性并逐个调用 `setViewModelProperty`，忽略 `children`。
+- `Renderer.ts:2558-2596)：属性值变化时创建新的 ViewModel 对象、标记 `viewModelChanged` 和 `needRendering`；回调值还会经过 callback reuse。
+- `Renderer.ts:2454-2470)：`endComponent()` 检测 ViewModel 改变，将新对象赋给组件实例，并调用 `onViewModelUpdate(oldViewModel)`。
+- `Renderer.ts:2351-2392)：新组件创建时，构造器接收初始 ViewModel；随后调用 `onCreate()`，再调用 `onViewModelUpdate(undefined)`。
+- `Component.ts:42-58)：公开接口明确说明 `onViewModelUpdate` 在 ViewModel 提供或更新时触发。
+
+公开源码链接：
+- [Renderer.ts](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/src/valdi_modules/src/valdi/valdi_core/src/Renderer.ts)
+- [JSXBootstrap.ts](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/src/valdi_modules/src/valdi/valdi_core/src/JSXBootstrap.ts)
+- [Component.ts](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/src/valdi_modules/src/valdi/valdi_core/src/Component.ts)
+
+这与 APK 字节码观察到的 `setViewModelProperties(composer)`、`MessageComposerView` 的 `onViewModelUpdate` 行为一致，进一步确认这条指令是组件属性传播机制，不是业务层额度判断。
+
+**边界：**公开 Valdi 仓库代码用于解释属性传播语义；尚未证明 APK 内嵌 Native/Valdi Runtime 与公开仓库该提交完全同版本。因此它不能代替 APK 自身的 Java/Kotlin Hook 签名，也不能据此假定可直接 Hook 到 TypeScript 方法名。
+
+## 更新后的观测优先级
+
+1. 上游 `ConversationView` 根 ViewModel 的 Native 创建/更新者（决定 `composer` 对象整体）。
+2. Valdi Renderer 的 `setViewModelProperty("composer", ...)` 更新入口或其 Native bridge。
+3. `MessageComposerView.onViewModelUpdate(previous)` 中 `submitEnabled` 的新旧值、`primaryAction`、`value`、`inputSession`、`replacement`。
+4. `ConversationView.submit` 的父级校验结果。
+
+在 Hook 设计上，优先做只读状态变化记录：时间、组件身份/generation、`submitEnabled` 新旧值、`primaryAction.kind`、输入会话/替换状态、触发的 ViewModel 更新路径。不要仅凭按钮颜色变化认定账户额度已耗尽。

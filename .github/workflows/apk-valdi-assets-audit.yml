@@ -261,12 +261,24 @@ jobs:
           import sys
           p=sys.argv[1]
           s=open(p).read()
-          start=s.index("static JSValue JS_ReadFunctionTag")
-          end=s.index("static JSValue JS_ReadObjectTag",start)
-          pos=s.rfind("    return obj;",start,end)
-          assert pos>=0, "QuickJS JS_ReadFunctionTag return not found"
-          insert="#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n    "
-          s=s[:pos]+insert+s[pos:]
+          import re
+          matches=list(re.finditer(r"static\\s+JSValue\\s+JS_ReadFunctionTag\\s*\\([^;]*?\\)\\s*\\{",s,re.S))
+          assert matches, "QuickJS JS_ReadFunctionTag definition not found"
+          m=matches[-1]
+          depth=0
+          close=None
+          for i in range(m.end()-1,len(s)):
+              if s[i]=="{": depth+=1
+              elif s[i]=="}":
+                  depth-=1
+                  if depth==0:
+                      close=i
+                      break
+          assert close is not None, "QuickJS JS_ReadFunctionTag closing brace not found"
+          body=s[m.end():close]
+          assert re.search(r"\\bJSFunctionBytecode\\s*\\*\\s*b\\b",body), "JS_ReadFunctionTag bytecode variable b not found"
+          insert="\\n#ifdef DUMP_BYTECODE\\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\\n#endif\\n"
+          s=s[:close]+insert+s[close:]
 
           open(p,"w").write(s)
           PY

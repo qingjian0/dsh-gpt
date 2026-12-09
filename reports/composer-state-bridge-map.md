@@ -504,3 +504,83 @@ public static native void setViewModel(long contextHandle, Object viewModel);
 4. `NativeBridge.setViewModel(long,Object)` JNI 终点。
 
 目前没有把 `Lyhu` 误记为公开版本中的 `ContextNative`；它是目标 APK 的具体混淆包装类。#3 直接 DEX 指令解析正在进一步还原 `ValdiContext.setViewModel`、`ValdiRootView.setViewModelUntyped)、`ContextManager.createContext) 的 invoke 目标和调用者。
+
+
+## 直接 DEX 指令解析 #3：ValdiContext → JNI 调用链闭环
+
+新增 `reports/dex-valdi-callgraph.txt`，对目标 APK 的 DEX `code_item` 逐指令解析 invoke（不是单纯字符串扫描）。在 `base.apk!classes2.dex` 中得到以下真实指令：
+
+### 1. `ValdiContext.setViewModel(Object)` 方法体
+
+方法：
+`Lcom/snap/valdi/context/ValdiContext;->setViewModel(Ljava/lang/Object;)V`
+
+指令调用序列：
+
+| 偏移 | invoke 目标 |
+|---:|---|
+| `+0x000c` | `java.lang.Object.getClass()Ljava/lang/Class;` |
+| `+0x0012` | `prf1.a(Object) : ValdiMarshallable` |
+| `+0x001e` | `NativeHandleWrapper.getNativeHandle()J` |
+| `+0x0026` | `NativeBridge.setViewModel(J,Object)V` |
+
+因此，根 ViewModel 的 Java → JNI 更新链已在 APK 本体内直接闭合：
+
+```text
+ValdiContext.setViewModel(Object)
+   ├─ prf1.a(Object) -> ValdiMarshallable
+   ├─ NativeHandleWrapper.getNativeHandle() -> long contextHandle
+   └─ NativeBridge.setViewModel(contextHandle, marshallable)
+```
+
+这里的第二参数已先转换为 ValdiMarshallable，而不是将原始 ViewModel 对象原封不动直传 JNI。
+
+### 2. `ValdiRootView.setViewModelUntyped(Object)`
+
+DEX 方法体内：
+- `+0x0006` 创建 `Lvux(Object, byte)`；
+- `+0x000c` 调用 `ValdiRootView.getValdiContext(Function1)`。
+
+反向调用索引确认：
+`Lvux.invoke(Object)` 是实际调用 `ValdiContext.setViewModel(Object)` 的回调点。
+
+### 3. 其他真实调用者
+
+DEX 逆向调用索引发现以下方法调用 `ValdiContext.setViewModel(Object)`：
+
+| 调用者 | 调用目标 |
+|---|---|
+| `Lhki0.invoke(Object,Object)` | `ValdiContext.setViewModel(Object)` |
+| `Liki0.setViewModel(Object)` | `ValdiContext.setViewModel(Object)` |
+| `Lvux.invoke(Object)` | `ValdiContext.setViewModel(Object)` |
+
+另有：
+- `ValdiGeneratedRootView.setViewModel(Object)` 直接委托 `ValdiRootView.setViewModelUntyped(Object)`；
+- `Lh351.invoke()` 通过 `Lg9e0.setViewModel(Object)` 接口调用根上下文；
+- 这些类是下一轮两跳调用图的重点，因为它们可能连接 Android 宿主、Compose 根视图与业务 ViewModel。
+
+### 4. Context 创建链
+
+`ContextManager.createContext(...)` 的真实指令包括：
+1. 创建 `Lyhu(long, bj31)` native handle 包装；
+2. 创建 `ValdiContext(Lyhu, ...)`；
+3. 取出 `rootViewHandler:Lw8e0`；
+4. 调用 `Lw8e0.d(Lyhu)` 创建/绑定 RootView handler；
+5. 写回 `ValdiContext.rootViewHandler`。
+
+另一个运行时工厂 `mwf1.d(String,Object,Object,...)`：
+- 调用 `NativeBridge.createContext(...)`；
+- 随后调用 `ValdiContext.setViewModelNoUpdate(Object)` 初始化 Java 侧模型缓存。
+
+因此 `setViewModelNoUpdate` 与真正跨 JNI 的 `setViewModel` 分工明确：前者用于创建时的本地模型同步路径；后者执行 NativeBridge ViewModel 更新。
+
+## Hook 观测点更新
+
+当前可验证的最小观察链：
+
+1. `ValdiRootView.setViewModelUntyped(Object)`：根 View 输入更新事件；
+2. `ValdiContext.setViewModel(Object)`：模型转换和 JNI 提交；
+3. `NativeBridge.setViewModel(long,Object)`：JNI 终点；
+4. `Lvux.invoke(Object)`、`Liki0.setViewModel(Object)`、`Lhki0.invoke(Object,Object)`：上游不同调用路径。
+
+用于确认 ChatGPT 文本 Composer 的判据仍是：传入根 ViewModel 或组件 ViewModel 中的 `composer.submitEnabled` 新旧值是否对应改变。当前已证明通用根 ViewModel 的更新机制，尚未把具体 ChatGPT composer 字段的更新者归到某一个业务调用者。

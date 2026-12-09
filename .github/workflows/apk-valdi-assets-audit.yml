@@ -342,8 +342,10 @@ jobs:
           mkdir -p work/jadx work/jadx-out
           unzip -q /tmp/jadx.zip -d work/jadx
           chmod +x work/jadx/bin/jadx
+          export JAVA_OPTS="${JAVA_OPTS:-} -Xmx4g"
+          echo "JADX_JAVA_OPTS=$JAVA_OPTS"
           set +e
-          work/jadx/bin/jadx --no-res --no-imports -j 2 -d work/jadx-out work/apks/*.apk >/tmp/jadx.log 2>&1
+          work/jadx/bin/jadx --no-res --no-imports -j 1 -d work/jadx-out work/apks/*.apk >/tmp/jadx.log 2>&1
           jadx_status=$?
           set -e
           echo "JADX_EXIT=$jadx_status (partial sources are retained when JADX reports individual decode errors)"
@@ -358,6 +360,49 @@ jobs:
             echo
             echo '~~~'
           } > reports/dex-composer-quota-map.txt
+          python3 - <<'PY' > reports/dex-detailed-owner-map.txt
+          from pathlib import Path
+          import re
+          root=Path("work/jadx-out")
+          terms=[
+            ("attachment limit",re.compile(r"android_attachments_limit|file_upload_rate_limit_banner|file_rate_limit_enabled",re.I)),
+            ("file quota",re.compile(r"over_user_quota|expired file upload quota|GlobalLimitsExceeded|FileServiceException|library_storage_limit_exceeded",re.I)),
+            ("conversation usage",re.compile(r"UsageLimitsScreen|UsageLimitsContent|hasSeenSoftLimitModal|no_auth_rate_limit_count|first_rate_limit_nux",re.I)),
+            ("composer bridge",re.compile(r"submitEnabled|setViewModelProperty|setViewModelProperties|MessageComposerView|ComposerViewModel|composerViewModel",re.I)),
+            ("send candidates",re.compile(r"canSubmit|isSendEnabled|sendEnabled|primaryAction|onSubmit",re.I)),
+          ]
+          files=sorted(root.rglob("*.java"))
+          print(f"JAVA_FILES={len(files)}")
+          print("NOTE: source hits identify owners/candidates; call-site relationships require inspection.")
+          emitted=0
+          for path in files:
+              try: lines=path.read_text(errors="replace").splitlines()
+              except Exception: continue
+              hits=[]
+              for i,line in enumerate(lines):
+                  for label,rx in terms:
+                      if rx.search(line):
+                          hits.append((i,label,line.strip()))
+              if not hits: continue
+              print(f"\n===== {path} =====")
+              print("PACKAGE:", next((x.strip() for x in lines[:12] if x.strip().startswith("package ")), ""))
+              print("CLASS:", next((x.strip() for x in lines[:30] if re.search(r"\b(class|enum|interface|record)\b",x)), ""))
+              for i,label,line in hits[:24]:
+                  print(f"  [{label}] L{i+1}: {line[:360]}")
+                  lo=max(0,i-3); hi=min(len(lines),i+5)
+                  for j in range(lo,hi):
+                      print(f"    {j+1}: {lines[j][:360]}")
+                  emitted+=1
+                  if emitted>=350:
+                      print("HIT_LIMIT=350")
+                      raise SystemExit
+          print(f"TOTAL_HITS={emitted}")
+          print("\n===== CLASS FILE CANDIDATES =====")
+          rx=re.compile(r"composer|conversation|usage.?limit|file.?service|rate.?limit|valdi.*view.?model|view.?model.*valdi",re.I)
+          candidates=[str(p) for p in files if rx.search(p.name)]
+          for p in candidates[:500]: print(p)
+          print(f"CANDIDATE_COUNT={len(candidates)}")
+          PY
           {
             echo "## Android DEX quota/composer source map"
             echo
@@ -536,6 +581,7 @@ jobs:
             reports/quickjs-disassembly.txt
             reports/valdi-composer-host-scan.txt
             reports/dex-composer-quota-map.txt
+            reports/dex-detailed-owner-map.txt
           retention-days: 14
 
       - name: Publish text report
@@ -546,7 +592,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git reset --mixed origin/main
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else

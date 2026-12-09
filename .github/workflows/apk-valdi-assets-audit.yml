@@ -356,6 +356,12 @@ jobs:
               "src/api/composer/ComposerPermissionPlugin.js",
               "src/api/composer/ComposerModelPlugin.js"
             ],
+            "oai_conversation":[
+              "src/components/ConversationView.js",
+              "src/internal/conversation/ConversationPresenter.js",
+              "src/internal/conversation/ConversationRenderModel.js",
+              "src/api/ConversationContent.js"
+            ],
             "oai_attachments":["src/AttachmentDraftController.js"],
             "oai_file_picker":["src/FilePickerPolicy.js"]
           }

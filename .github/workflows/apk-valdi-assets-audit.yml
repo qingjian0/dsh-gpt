@@ -186,7 +186,7 @@ jobs:
           python3 - <<'PY' > reports/valdi-archive-index.txt
           import glob,struct,subprocess,re,json,hashlib
           root="work/assets"
-          wanted=["oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","valdi_navigation","valdi_platform_alert","source_map"]
+          wanted=["oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","chatgpt_services","chatgpt_subscription_pricing","valdi_navigation","valdi_platform_alert","source_map"]
           terms=re.compile(rb'composer|sendbutton|senddisabled|sendenabled|attach|filepicker|quota|usage|rate.?limit|bottom.?sheet|banner|modal|disabled|enabled|visibility|visible|submit|canSend|canSubmit|RateLimit',re.I)
           for module in wanted:
               matches=glob.glob(f"{root}/**/assets__{module}.valdimodule",recursive=True)
@@ -254,7 +254,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY' > reports/valdi-composer-host-scan.txt
-          import glob,os,struct,subprocess,re
+          import glob,os,struct,subprocess,re,zipfile
           needles=[
             b"submitEnabled",b"onSubmit",b"prepareForResponse",
             b"canSubmit",b"canSend",b"Composer.submit",
@@ -301,6 +301,28 @@ jobs:
                           emitted+=1; start=pos+len(n)
                           if emitted>=16: break
                       if emitted>=16: break
+          print("\\n===== DEX STRING SCAN =====")
+          dex_needles=[b"submitEnabled",b"onSubmit",b"first_rate_limit_nux",b"rate_limit",b"GlobalLimitsExceeded",b"UsageLimit",b"canSubmit",b"quota"]
+          for apk in sorted(glob.glob("work/apks/*.apk")):
+              try: z=zipfile.ZipFile(apk)
+              except Exception as e:
+                  print(f"DEX-ERROR {apk}: {e}"); continue
+              with z:
+                  for dex in z.namelist():
+                      if not re.fullmatch(r"classes[0-9]*\\.dex",os.path.basename(dex)): continue
+                      data=z.read(dex)
+                      emitted=0
+                      for needle in dex_needles:
+                          start=0
+                          while True:
+                              pos=data.find(needle,start)
+                              if pos<0: break
+                              lo=max(0,pos-100); hi=min(len(data),pos+180)
+                              print(f"DEX {os.path.basename(apk)}!{dex} +0x{pos:x} {data[lo:hi].decode('utf-8','replace')!r}")
+                              emitted+=1; start=pos+len(needle)
+                              if emitted>=80: break
+                          if emitted>=80: break
+                      if emitted==0: print(f"DEX {os.path.basename(apk)}!{dex}: no target strings")
           PY
           {
             echo "## Cross-module composer host-state scan"
@@ -426,7 +448,9 @@ jobs:
               "src/api/ConversationContent.js"
             ],
             "oai_attachments":["src/AttachmentDraftController.js"],
-            "oai_file_picker":["src/FilePickerPolicy.js"]
+            "oai_file_picker":["src/FilePickerPolicy.js"],
+            "chatgpt_services":["src/files/ChatGPTFileUploadService.js"],
+            "chatgpt_subscription_pricing":[]
           }
           os.makedirs("work/qjs-in",exist_ok=True)
           out=[]
@@ -444,7 +468,8 @@ jobs:
               dr=struct.unpack_from("<I",raw,off)[0]; off+=4
               dl=dr&0x7fffffff; payload=raw[off:off+dl]; off+=dl
               if dr&0x80000000: off+=(4-dl%4)%4
-              if name in targets:
+              rate_target=(mod=="chatgpt_subscription_pricing" and "first_rate_limit" in name and name.endswith(".js"))
+              if name in targets or rate_target:
                 if payload[:4]!=bytes.fromhex("34c60001"):
                   out.append(f"SKIP {mod}/{name}: unexpected bytecode marker {payload[:8].hex()}"); continue
                 dest=f"work/qjs-in/{mod}__{name.replace('/','__')}.qbc"
@@ -462,7 +487,7 @@ jobs:
             echo
             echo "Disassembled only composer, attachment and file-picker bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
             echo '~~~text'
-            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600 || true
+            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|FirstRateLimit|ChatGPTFileUploadService|reset_rate_limits|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600 || true
             echo
             echo '===== RAW DISASSEMBLY DIAGNOSTICS (first 240 lines) ====='
             head -n 240 reports/quickjs-disassembly.txt

@@ -56,6 +56,7 @@ jobs:
               "FileUploadRateLimitException", "PendingAttachmentPreparationHandler",
               "FileServiceException", "UsageLimitsScreen", "UsageLimitsContent",
               "ConversationView", "MessageComposer", "Composer", "Lyhu", "g9e0", "w8e0", "mwf1", "h2v",
+              "Lhki0", "Liki0", "Lvux", "Lh351", "prf1", "NativeHandleWrapper", "ValdiMarshallable", "ValdiGeneratedRootView",
           )
           METHOD_TERMS = (
               "setViewModel", "setViewModelNoUpdate", "setViewModelUntyped",
@@ -293,7 +294,14 @@ jobs:
               ("Lcom/snap/valdi/context/ContextManager;", "createContext", "(JILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Lcom/snap/valdi/context/ValdiContext;)Lcom/snap/valdi/context/ValdiContext;"),
               ("Lyhu;", "<init>", "(JLbj31;)V"),
               ("Lg9e0;", "setViewModel", "(Ljava/lang/Object;)V"),
+              ("Lcom/snapchat/client/valdi/utils/NativeHandleWrapper;", "getNativeHandle", "()J"),
+              ("Lprf1;", "a", "(Ljava/lang/Object;)Lcom/snap/valdi/utils/ValdiMarshallable;"),
+              ("Lcom/snap/valdi/views/ValdiGeneratedRootView;", "setViewModel", "(Ljava/lang/Object;)V"),
           }
+          # Include every declared method of the business-to-Valdi bridge callbacks so
+          # reverse callsites can reveal who creates/invokes the callback objects.
+          EXPAND_OWNERS = {"Lhki0;", "Liki0;", "Lvux;", "Lh351;", "Lprf1;"}
+
 
           W = [1] * 256
           for op in [0x02,0x05,0x08,0x13,0x15,0x16,0x19,0x1a,0x1c,0x1f,0x20,0x22,0x23,
@@ -383,6 +391,7 @@ jobs:
               by_sig={}
               for idx,sig in enumerate(methods):
                   by_sig.setdefault(sig,[]).append(idx)
+              TARGETS.update(sig for sig in methods if sig[0] in EXPAND_OWNERS)
               target_idxs={idx for idx,sig in enumerate(methods) if sig in TARGETS}
 
               print(f"\n===== DEX {origin} =====")
@@ -417,7 +426,7 @@ jobs:
               print("\n--- TARGET METHOD INVOKES ---")
               total=0
               for caller_owner,(call_owner,name,proto),acc,code_off,kind in defined:
-                  if (call_owner,name,proto) in TARGETS or caller_owner in ("Lcom/snap/valdi/context/ValdiContext;","Lcom/snap/valdi/views/ValdiRootView;","Lcom/snap/valdi/context/ContextManager;","Lyhu;","Lg9e0;"):
+                  if (call_owner,name,proto) in TARGETS or caller_owner in ("Lcom/snap/valdi/context/ValdiContext;","Lcom/snap/valdi/views/ValdiRootView;","Lcom/snap/valdi/context/ContextManager;","Lyhu;","Lg9e0;","Lhki0;","Liki0;","Lvux;","Lh351;","Lprf1;"):
                       inv=code_instructions(code_off)
                       if (call_owner,name,proto) in TARGETS or caller_owner in ("Lcom/snap/valdi/context/ValdiContext;","Lcom/snap/valdi/views/ValdiRootView;","Lcom/snap/valdi/context/ContextManager;","Lyhu;","Lg9e0;"):
                           print(f"\nMETHOD {caller_owner}->{name}{proto} access=0x{acc:x} code_off=0x{code_off:x}")

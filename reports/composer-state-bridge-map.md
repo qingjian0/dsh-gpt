@@ -298,3 +298,46 @@ public static native Object createContext(
 公开 JNI 源码：[NativeBridge.java](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snapchat/client/valdi/NativeBridge.java)。
 
 APK 本体是否保留这一生成类/方法，继续由 #41/#42 的 DEX 类上下文和原始字符串报告确认。
+
+
+## QuickJS 字节码更细化：disabled 的具体生成点
+
+逐段复核 #38 原始反汇编后，确定 `disabled` 是在 `MessageComposerView:387` 的主操作解析函数中生成：
+
+```javascript
+if (primaryAction &&
+    (primaryAction.visibility === Expanded || expanded) &&
+    primaryAction.kind === Submit) {
+    return {
+      ...primaryAction,
+      kind: Command,
+      id: "submit",
+      disabled: !viewModel.submitEnabled,
+      onPress: submitAction,
+      symbol: primaryAction.symbol ?? "↑",
+      systemImageName: primaryAction.systemImageName ?? "arrow.up"
+    };
+}
+```
+
+之后 `MessageComposerView:413` 的动作渲染/点击路径还会检查：
+- `acceptsInput(generation)`；
+- 当前动作的 `id`、`menu`、`onPress` 是否仍与当前解析结果一致；
+- `disabled` 是否仍为 false；
+- 当前 `viewModel.value` 是否与闭包捕获值一致；
+- 条件满足才调用 `onPress()`。
+
+因此更准确的按钮链是：
+
+```text
+viewModel.submitEnabled
+   └─ resolvePrimaryAction() [MessageComposerView:387]
+        └─ disabled = !submitEnabled
+             └─ renderAction(...) [MessageComposerView:413]
+                  └─ 输入有效性 + 动作身份 + disabled + value 一致性
+                       └─ submit(generation) [MessageComposerView:453]
+                            └─ acceptsInput && submitEnabled
+                                 └─ viewModel.onSubmit(value)
+```
+
+这进一步排除了“只改按钮视觉状态就能保证提交成功”的判断；界面状态、动作闭包一致性、输入会话有效性、父级 composer 状态都各有独立检查。真正的状态更新仍需从根 ViewModel 的 Native/Valdi 桥接点向上追踪。

@@ -57,6 +57,7 @@ jobs:
               "FileServiceException", "UsageLimitsScreen", "UsageLimitsContent",
               "ConversationView", "MessageComposer", "Composer", "Lyhu", "g9e0", "w8e0", "mwf1", "h2v",
               "Lhki0", "Liki0", "Lvux", "Lh351", "prf1", "NativeHandleWrapper", "ValdiMarshallable", "ValdiGeneratedRootView",
+              "Lley", "Lmvf1", "Lyvf1", "Lvsf1", "Laja1", "Lhpk1", "Llun1", "Lmsi1", "Lr6b1", "Lt8n1",
           )
           METHOD_TERMS = (
               "setViewModel", "setViewModelNoUpdate", "setViewModelUntyped",
@@ -300,7 +301,7 @@ jobs:
           }
           # Include every declared method of the business-to-Valdi bridge callbacks so
           # reverse callsites can reveal who creates/invokes the callback objects.
-          EXPAND_OWNERS = {"Lhki0;", "Liki0;", "Lvux;", "Lh351;", "Lprf1;"}
+          EXPAND_OWNERS = {"Lhki0;", "Liki0;", "Lvux;", "Lh351;", "Lprf1;", "Lley;", "Lmvf1;", "Lyvf1;", "Lvsf1;", "Laja1;", "Lhpk1;", "Llun1;", "Lmsi1;", "Lr6b1;", "Lt8n1;"}
 
 
           W = [1] * 256

@@ -262,7 +262,7 @@ jobs:
           p=sys.argv[1]
           s=open(p).read()
           import re
-          matches=list(re.finditer(r"static\\s+JSValue\\s+JS_ReadFunctionTag\\s*\\([^;]*?\\)\\s*\\{",s,re.S))
+          matches=list(re.finditer(r"static\s+JSValue\s+JS_ReadFunctionTag\s*\([^;]*?\)\s*\{",s,re.S))
           assert matches, "QuickJS JS_ReadFunctionTag definition not found"
           m=matches[-1]
           depth=0
@@ -276,8 +276,8 @@ jobs:
                       break
           assert close is not None, "QuickJS JS_ReadFunctionTag closing brace not found"
           body=s[m.end():close]
-          assert re.search(r"\\bJSFunctionBytecode\\s*\\*\\s*b\\b",body), "JS_ReadFunctionTag bytecode variable b not found"
-          insert="\\n#ifdef DUMP_BYTECODE\\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\\n#endif\\n"
+          assert re.search(r"\bJSFunctionBytecode\s*\*\s*b\b",body), "JS_ReadFunctionTag bytecode variable b not found"
+          insert="\n#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n"
           s=s[:close]+insert+s[close:]
 
           open(p,"w").write(s)

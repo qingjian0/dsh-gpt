@@ -476,7 +476,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else
@@ -495,4 +495,5 @@ jobs:
             reports/valdi-targeted-analysis.txt
             reports/valdi-archive-index.txt
             reports/quickjs-disassembly.txt
+            reports/valdi-composer-host-scan.txt
           retention-days: 14

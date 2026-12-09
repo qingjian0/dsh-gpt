@@ -584,3 +584,26 @@ DEX 逆向调用索引发现以下方法调用 `ValdiContext.setViewModel(Object
 4. `Lvux.invoke(Object)`、`Liki0.setViewModel(Object)`、`Lhki0.invoke(Object,Object)`：上游不同调用路径。
 
 用于确认 ChatGPT 文本 Composer 的判据仍是：传入根 ViewModel 或组件 ViewModel 中的 `composer.submitEnabled` 新旧值是否对应改变。当前已证明通用根 ViewModel 的更新机制，尚未把具体 ChatGPT composer 字段的更新者归到某一个业务调用者。
+
+
+## #7：Composer 字段命中去重与业务归属核对
+
+#7 将三个容易误判为主聊天 Composer 的 DEX 结果拆开确认：
+
+| 混淆类 | 字段 | 构造器/调用方 | 实际归属 |
+|---|---|---|---|
+| `Lcmm0` | `_composerSidePadding`、`_isComposerFocused` | 构造器参数含 `MalteseState`；由 `Lb6w0.a(...)` 创建；被 `MaltesePlayer.create(...)` 接收 | Maltese 播放器组件 |
+| `Lidd0` | `_composerBottomInset` | 构造器含 HealthAppearance、HealthTab、HealthLaunchRequest；由 `HealthHybridRoot.create(...)` 接收 | Health 混合根组件 |
+| `Lkhd0` | `_composerInset` | 构造器含字符串、Boolean、Double；由 `HealthShellPreviewApp.create(...)` 接收 | Health 预览壳 |
+| `Lsu90` | `_onPrimaryAction`、`_onPrimaryActionVisibilityChanged`、`_onPrimaryActionWithVariant` | 构造器含 `OAIPlatformServices`；`FinanceBlankSlateComponent.create(...)` 参数含 `Lsu90` | Finance Blank Slate 的主操作回调模型 |
+
+这些类属于专用业务组件的 Valdi ViewModel 字段，不是 `oai_conversation.MessageComposerView` 的 `composer.submitEnabled`。因此不再把这些字段作为主聊天发送按钮的直接 Hook 目标。
+
+### #7 当前结论
+
+- Valdi 根 ViewModel → JNI：已由真实 APK DEX invoke 闭环。
+- 主聊天 JS 子组件 `MessageComposerView` 的消费状态：已通过 QuickJS 确认。
+- Java 侧相似命名字段：已经筛出并剔除 Maltese / Health / Finance 等误命中。
+- 主聊天 `composer.submitEnabled` 的实际业务提供者：仍未在 Java DEX 中找到直接定义。更可能经过根屏幕 ViewModel/Valdi Native marshalling 后，由 JS 组件树内部进一步计算/传播；此推断尚需运行时探针或更深的 JS renderer 证据确认。
+
+下一轮优先追踪 `ConversationView` 所在的 Valdi JS module component 入口和主屏幕根 ViewModel，而不是继续扩大搜索所有名为 composer 的业务字段。

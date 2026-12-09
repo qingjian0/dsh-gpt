@@ -393,7 +393,10 @@ jobs:
             echo
             echo "Disassembled only composer, attachment and file-picker bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
             echo '~~~text'
-            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600
+            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600 || true
+            echo
+            echo '===== RAW DISASSEMBLY DIAGNOSTICS (first 240 lines) ====='
+            head -n 240 reports/quickjs-disassembly.txt
             echo
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"

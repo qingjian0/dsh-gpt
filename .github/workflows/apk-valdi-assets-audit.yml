@@ -342,7 +342,13 @@ jobs:
           mkdir -p work/jadx work/jadx-out
           unzip -q /tmp/jadx.zip -d work/jadx
           chmod +x work/jadx/bin/jadx
-          work/jadx/bin/jadx --no-res --no-imports -j 2 -d work/jadx-out work/apks/*.apk
+          set +e
+          work/jadx/bin/jadx --no-res --no-imports -j 2 -d work/jadx-out work/apks/*.apk >/tmp/jadx.log 2>&1
+          jadx_status=$?
+          set -e
+          echo "JADX_EXIT=$jadx_status (partial sources are retained when JADX reports individual decode errors)"
+          tail -n 25 /tmp/jadx.log || true
+          test -d work/jadx-out
           {
             echo "## Android DEX quota/composer source map"
             echo

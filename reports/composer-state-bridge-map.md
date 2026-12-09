@@ -269,3 +269,32 @@ fun setViewModel(viewModel: Any?) {
    - #39 仍没有找到 Java/Kotlin 的 `submitEnabled` 赋值源或具体 Valdi Context 更新方法。
 
 下一步继续利用 #40/#41 定向扫描 `ValdiRootView`、`ValdiContext`、`ContextNative` 与 `NativeBridge.setViewModel`，并扩大对 `FileUploadRateLimitException` 和 `PendingAttachmentPreparationHandler` 的方法上下文导出。
+
+
+## JNI 声明级确认（公开 Valdi 生成代码）
+
+新增核对到公开仓库的生成 Java 声明 `valdi/src/java/com/snapchat/client/valdi/NativeBridge.java:84)：
+
+```java
+public static native void setViewModel(long contextHandle, Object viewModel);
+```
+
+相邻根上下文创建声明：
+
+```java
+public static native Object createContext(
+    long runtimeHandle,
+    String componentPath,
+    Object viewModel,
+    Object componentContext,
+    boolean useSnapDrawing
+);
+```
+
+因此两条 JNI 路径参数含义不同：
+- `createContext(J, String, Object, Object, Z) -> Object)：首参为 Runtime handle。
+- `setViewModel(J, Object) -> void)：首参为 Context handle。
+
+公开 JNI 源码：[NativeBridge.java](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snapchat/client/valdi/NativeBridge.java)。
+
+APK 本体是否保留这一生成类/方法，继续由 #41/#42 的 DEX 类上下文和原始字符串报告确认。

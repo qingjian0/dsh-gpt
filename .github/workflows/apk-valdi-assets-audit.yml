@@ -322,6 +322,7 @@ jobs:
             "oai_conversation":[
               "src/composer/MessageComposerView.js","src/composer/ComposerInputView.js",
               "src/composer/ComposerTextArea.js","src/composer/attachment/ComposerAttachmentPlugin.js",
+              "src/composer/menu/ComposerMenuView.js","src/composer/menu/ComposerMenuContentView.js",
               "src/composer/attachment/ComposerAttachmentAcquisitionView.js",
               "src/composer/attachment/ComposerAttachmentTrayView.js",
               "src/composer/attachment/ComposerAttachmentMenuView.js",

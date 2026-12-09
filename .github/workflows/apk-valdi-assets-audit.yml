@@ -136,7 +136,7 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           : > reports/valdi-targeted-analysis.txt
-          for module in oai_conversation oai_attachments oai_file_picker valdi_ui oai_core chatgpt_application valdi_navigation valdi_platform_alert source_map; do
+          for module in valdi_core oai_conversation oai_attachments oai_file_picker valdi_ui oai_core chatgpt_application valdi_navigation valdi_platform_alert source_map; do
             f="$(find work/assets -type f -name "assets__${module}.valdimodule" -print -quit)"
             [ -n "$f" ] || continue
             scan="$(mktemp)"
@@ -186,7 +186,7 @@ jobs:
           python3 - <<'PY' > reports/valdi-archive-index.txt
           import glob,struct,subprocess,re,json,hashlib
           root="work/assets"
-          wanted=["oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","chatgpt_services","chatgpt_subscription_pricing","valdi_navigation","valdi_platform_alert","source_map"]
+          wanted=["valdi_core","oai_conversation","oai_attachments","oai_file_picker","valdi_ui","oai_core","chatgpt_application","chatgpt_services","chatgpt_subscription_pricing","valdi_navigation","valdi_platform_alert","source_map"]
           terms=re.compile(rb'composer|sendbutton|senddisabled|sendenabled|attach|filepicker|quota|usage|rate.?limit|bottom.?sheet|banner|modal|disabled|enabled|visibility|visible|submit|canSend|canSubmit|RateLimit',re.I)
           for module in wanted:
               matches=glob.glob(f"{root}/**/assets__{module}.valdimodule",recursive=True)
@@ -568,7 +568,8 @@ jobs:
             "oai_attachments":["src/AttachmentDraftController.js"],
             "oai_file_picker":["src/FilePickerPolicy.js"],
             "chatgpt_services":["src/files/ChatGPTFileUploadService.js"],
-            "chatgpt_subscription_pricing":[]
+            "chatgpt_subscription_pricing":[],
+            "valdi_core":[]
           }
           os.makedirs("work/qjs-in",exist_ok=True)
           out=[]
@@ -587,7 +588,8 @@ jobs:
               dl=dr&0x7fffffff; payload=raw[off:off+dl]; off+=dl
               if dr&0x80000000: off+=(4-dl%4)%4
               rate_target=(mod=="chatgpt_subscription_pricing" and "first_rate_limit" in name and name.endswith(".js"))
-              if name in targets or rate_target:
+              core_target=(mod=="valdi_core" and name.endswith(".js"))
+              if name in targets or rate_target or core_target:
                 if payload[:4]!=bytes.fromhex("34c60001"):
                   out.append(f"SKIP {mod}/{name}: unexpected bytecode marker {payload[:8].hex()}"); continue
                 dest=f"work/qjs-in/{mod}__{name.replace('/','__')}.qbc"
@@ -603,7 +605,7 @@ jobs:
           {
             echo "## Target QuickJS bytecode disassembly"
             echo
-            echo "Disassembled only composer, attachment and file-picker bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
+            echo "Disassembled composer, attachment, file-picker and Valdi core renderer bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
             echo '~~~text'
             rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|FirstRateLimit|ChatGPTFileUploadService|reset_rate_limits|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600 || true
             echo

@@ -412,6 +412,45 @@ jobs:
             echo
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY' > reports/dex-targeted-class-context.txt
+          from pathlib import Path
+          root=Path("work/jadx-out/sources")
+          targets=[
+            "com/openai/feature/conversations/upload/FileUploadRateLimitException.java",
+            "com/openai/feature/conversations/impl/coordinator/PendingAttachmentPreparationHandler.java",
+            "com/openai/feature/conversations/impl/coordinator/PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException.java",
+            "com/openai/files/api/FileServiceException.java",
+            "defpackage/pj90.java",
+            "defpackage/wpj0.java",
+            "defpackage/pt3.java",
+            "defpackage/os3.java",
+            "defpackage/pk51.java",
+            "com/snap/valdi/views/ValdiRootView.java",
+            "com/snap/valdi/context/ValdiContext.java",
+            "com/snap/valdi/nativebridge/ContextNative.java",
+            "com/snap/valdi/ValdiRuntime.java",
+            "com/snap/valdi/nativebridge/RuntimeNative.java",
+          ]
+          budget=140000
+          for rel in targets:
+              p=root/rel
+              print(f"\n===== TARGET {rel} =====")
+              if not p.exists():
+                  print("NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED")
+                  continue
+              data=p.read_text(errors="replace")
+              allowance=min(18000,budget)
+              print(f"PATH={p} BYTES={len(data)}")
+              if len(data)>allowance:
+                  print(data[:allowance])
+                  print(f"TRUNCATED={len(data)-allowance} bytes")
+              else:
+                  print(data)
+              budget-=min(len(data),allowance)
+              if budget<=0:
+                  print("GLOBAL_OUTPUT_BUDGET_REACHED")
+                  break
+          PY
       - name: Disassemble target Valdi QuickJS bytecode with matching engine
         shell: bash
         run: |
@@ -583,6 +622,7 @@ jobs:
             reports/valdi-composer-host-scan.txt
             reports/dex-composer-quota-map.txt
             reports/dex-detailed-owner-map.txt
+            reports/dex-targeted-class-context.txt
           retention-days: 14
 
       - name: Publish text report
@@ -593,7 +633,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git reset --mixed origin/main
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt reports/dex-targeted-class-context.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else

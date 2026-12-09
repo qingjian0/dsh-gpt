@@ -116,14 +116,6 @@ work/jadx-out/sources/defpackage/su90.java:23:        this._onPrimaryActionWithV
 work/jadx-out/sources/defpackage/su90.java-24-    }
 work/jadx-out/sources/defpackage/su90.java-25-}
 --
-work/jadx-out/sources/defpackage/os3.java-8-
-work/jadx-out/sources/defpackage/os3.java-9-    static {
-work/jadx-out/sources/defpackage/os3.java-10-        defpackage.os3 os3Var = new defpackage.os3();
-work/jadx-out/sources/defpackage/os3.java-11-        f = os3Var;
-work/jadx-out/sources/defpackage/os3.java:12:        g = os3Var.h("no_auth_rate_limit_count", 10, defpackage.k9i0.A1);
-work/jadx-out/sources/defpackage/os3.java-13-    }
-work/jadx-out/sources/defpackage/os3.java-14-}
---
 work/jadx-out/sources/defpackage/b8k1.java-11-        a = b8k1Var;
 work/jadx-out/sources/defpackage/b8k1.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("OHRIKrwHUgePBaxUfmnWBNE98DvY03vYpmBYroZFwvw=", b8k1Var, 5);
 work/jadx-out/sources/defpackage/b8k1.java-13-        pluginGeneratedSerialDescriptor.l("header", false);
@@ -133,6 +125,14 @@ work/jadx-out/sources/defpackage/b8k1.java-16-        pluginGeneratedSerialDescr
 work/jadx-out/sources/defpackage/b8k1.java-17-        pluginGeneratedSerialDescriptor.l("footer", true);
 work/jadx-out/sources/defpackage/b8k1.java-18-        descriptor = pluginGeneratedSerialDescriptor;
 work/jadx-out/sources/defpackage/b8k1.java-19-    }
+--
+work/jadx-out/sources/defpackage/os3.java-8-
+work/jadx-out/sources/defpackage/os3.java-9-    static {
+work/jadx-out/sources/defpackage/os3.java-10-        defpackage.os3 os3Var = new defpackage.os3();
+work/jadx-out/sources/defpackage/os3.java-11-        f = os3Var;
+work/jadx-out/sources/defpackage/os3.java:12:        g = os3Var.h("no_auth_rate_limit_count", 10, defpackage.k9i0.A1);
+work/jadx-out/sources/defpackage/os3.java-13-    }
+work/jadx-out/sources/defpackage/os3.java-14-}
 --
 work/jadx-out/sources/defpackage/pt3.java-11-        a = pt3Var;
 work/jadx-out/sources/defpackage/pt3.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("QY9IXVtgIcTRgGAnKIWKCB5A19X31NTHmYglmJ7aPGk=", pt3Var, 8);

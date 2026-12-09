@@ -485,3 +485,22 @@ public static native void setViewModel(long contextHandle, Object viewModel);
 **关键边界：**这些签名确认的是 Valdi 根 ViewModel 更新机制，尚未单凭签名证明每一次传入的对象都含有 `composer.submitEnabled`。下一步应反汇编 `ValdiContext.setViewModel`（code offset `0x69b714`）和 `ValdiRootView.setViewModelUntyped`（`0x6a8254`）的 DEX 指令，验证 `setViewModel` 是否调用 `NativeBridge.setViewModel`，再追溯哪个 ChatGPT 业务类构造/更新根 ViewModel。
 
 解析报告 artifact：`chatgpt-1.2026.335-dex-valdi-method-index`，Actions run #1；后续 #2 已将 `Lyhu` 和相关混淆包装类加入类定义索引，专门解决 `ValdiContext.native` 的实际包装类型。
+
+
+## 混淆 Native 包装层的第二轮 DEX 发现
+
+扩展 DEX 索引后，已确认：
+
+- `ValdiContext.native` 字段类型为 `Lyhu`；
+- `Lyhu` 是 APK 中真实类定义，构造器为 `Lyhu.<init>(J,Lbj31;)V)；
+- `ValdiContext.getNative()Lyhu;` 返回这一包装对象；
+- APK 另有抽象接口 `Lg9e0`，其中包含 `getViewModel()Object`、`setViewModel(Object)V)、`setRootView(ValdiRootView)V)、`getRootView()ValdiRootView`、`destroy()V) 等根上下文行为；
+- `ValdiContext` 的真实字段 `rootViewHandler:Lw8e0`，而 `Lw8e0) 接口声明 `d(Lyhu;)Lw8e0;`，说明 RootView 管理器显式接收该 native 包装对象。
+
+这组结构表明 APK 内的 Valdi 分层至少包括：
+1. 公开的 `ValdiContext` Java 层 ViewModel；
+2. `Lyhu` native handle 包装层；
+3. `Lg9e0` 根上下文/RootView 接口；
+4. `NativeBridge.setViewModel(long,Object)` JNI 终点。
+
+目前没有把 `Lyhu` 误记为公开版本中的 `ContextNative`；它是目标 APK 的具体混淆包装类。#3 直接 DEX 指令解析正在进一步还原 `ValdiContext.setViewModel`、`ValdiRootView.setViewModelUntyped)、`ContextManager.createContext) 的 invoke 目标和调用者。

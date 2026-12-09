@@ -55,7 +55,7 @@ jobs:
               "RuntimeNative", "NativeBridge", "ComposeValdiRootView",
               "FileUploadRateLimitException", "PendingAttachmentPreparationHandler",
               "FileServiceException", "UsageLimitsScreen", "UsageLimitsContent",
-              "ConversationView", "MessageComposer", "Composer",
+              "ConversationView", "MessageComposer", "Composer", "Lyhu", "g9e0", "w8e0", "mwf1", "h2v",
           )
           METHOD_TERMS = (
               "setViewModel", "setViewModelNoUpdate", "setViewModelUntyped",

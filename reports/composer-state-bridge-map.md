@@ -177,3 +177,12 @@ ConversationView 输入对象
 `ValdiRootView`、`setViewModelUntyped`、`ValdiContext`、`setViewModel`、`loadUntypedView`、`inflateViewAsync`、`doCreateValdiContext`、`RuntimeNative`、`createContext`、`NativeBridge`、`ValdiMarshallable`。
 
 **版本边界：**以上是 Valdi 公开源码中可逐行确认的 Android API 与签名。APK 使用的 Valdi 版本/混淆映射尚未与该公开提交完成比对，因此这组签名是高价值定向核对目标，不记为 APK 中已验证的 Hook 签名。#39 的 DEX 定向报告需确认 APK 是否含有同名类/方法，以及是否存在 R8 混淆。
+
+
+## DEX 验证状态
+
+- #38：JADX 在约 45% 保存阶段因 `OutOfMemoryError: Java heap space` 退出，原生映射不完整。
+- #39：已将 JADX 调为单线程、显式 `-Xmx4g`，并加入 Java 源码上下文扫描；当前 DEX 步骤仍在执行。
+- #40：已排队，额外加入 `ValdiRootView`、`ValdiContext`、`setViewModelUntyped`、`loadUntypedView`、`inflateViewAsync`、`RuntimeNative`、`NativeBridge` 等符号，定向核对 APK 自身是否保留公开 Valdi API 或 R8 混淆后的等价实现。
+
+在 #39/#40 的 APK 源码命中结果出来前，上表公开 API 仅作为可核验的追踪目标，未升级为 APK 内已验证方法。

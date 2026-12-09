@@ -277,7 +277,7 @@ jobs:
           else_pos=s.index("else", if_close)
           else_open=s.index("{", else_pos)
           else_close=matching_brace(s, else_open)
-          s=s[:else_open+1]+"\\n#ifdef CONFIG_BIGNUM\\n"+s[else_open+1:else_close]+"\\n#endif\\n"+s[else_close:]
+          s=s[:else_open+1]+"\n#ifdef CONFIG_BIGNUM\n"+s[else_open+1:else_close]+"\n#endif\n"+s[else_close:]
           import re
           matches=list(re.finditer(r"static\s+JSValue\s+JS_ReadFunctionTag\s*\([^;]*?\)\s*\{",s,re.S))
           assert matches, "QuickJS JS_ReadFunctionTag definition not found"

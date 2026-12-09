@@ -264,10 +264,10 @@ jobs:
           # Preserve the optional decimal branch's braces; only guard its body.
           big=s.index("static JSValue JS_ReadBigNum")
           dec=s.index("        } else {", big)
-          s=s[:dec]+s[dec:].replace("        } else {", "        } else {\\n#ifdef CONFIG_BIGNUM", 1)
-          endmark="                a->tab[i] = v;\\n            }\\n        }\\n    }\\n    bc_read_trace"
+          s=s[:dec]+s[dec:].replace("        } else {", "        } else {\n#ifdef CONFIG_BIGNUM", 1)
+          endmark="                a->tab[i] = v;\n            }\n        }\n    }\n    bc_read_trace"
           end=s.index(endmark, dec)
-          s=s[:end]+s[end:].replace(endmark, "                a->tab[i] = v;\\n            }\\n#endif\\n        }\\n    }\\n    bc_read_trace", 1)
+          s=s[:end]+s[end:].replace(endmark, "                a->tab[i] = v;\n            }\n#endif\n        }\n    }\n    bc_read_trace", 1)
           import re
           matches=list(re.finditer(r"static\s+JSValue\s+JS_ReadFunctionTag\s*\([^;]*?\)\s*\{",s,re.S))
           assert matches, "QuickJS JS_ReadFunctionTag definition not found"

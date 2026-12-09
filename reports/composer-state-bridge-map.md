@@ -341,3 +341,25 @@ viewModel.submitEnabled
 ```
 
 这进一步排除了“只改按钮视觉状态就能保证提交成功”的判断；界面状态、动作闭包一致性、输入会话有效性、父级 composer 状态都各有独立检查。真正的状态更新仍需从根 ViewModel 的 Native/Valdi 桥接点向上追踪。
+
+
+## #41 原始 DEX 字符串池：目标 APK 已确认包含 Valdi 根 ViewModel API
+
+#41 的 DEX 原始字符串扫描（不是 JADX 源码匹配）命中以下内容：
+
+| DEX | 偏移 | 命中内容 | 证据等级 |
+|---|---:|---|---|
+| `classes2.dex` | `0x845b15` / `0x845b39` | `setViewModel`、`setViewModelNoUpdate`、`setViewModelUntyped` | DEX 字符串池直接命中 |
+| `classes2.dex` | `0x739863` / `0x781f9b` | `com/snap/valdi/views/ValdiRootView` | DEX 类型/描述符字符串命中 |
+| `classes2.dex` | `0x739775` / `0x7811eb` | `com/snap/valdi/context/ValdiContext` | DEX 类型/描述符字符串命中 |
+| `classes2.dex` | `0x73ab65` / `0x73eb31` | 包含 `ValdiContext` 的方法描述符 | DEX 原始描述符命中 |
+| `classes5.dex` | `0x7f29ad` / `0x7f29d8` | `com/snapchat/client/valdi/NativeBridge` | DEX 类型引用命中 |
+| `classes8.dex` | `0x6e04c9` / `0x6e04d7` | `setViewModel`、`setViewModelUntyped` | DEX 字符串池直接命中 |
+| `classes7.dex` | `0x958e82` | `UsageLimitsContent`、`UsageLimitsScreen` | DEX 字符串命中 |
+| `classes4.dex` | `0xcc616a` | `UsageLimitsContent` | DEX 字符串命中 |
+
+另有 `classes2.dex` 的类型表包含 `com/snapchat/client/valdi/NativeBridge`（与 Orbit 自己的 `com/openai/orbit/characters/NativeBridge` 是两个不同类，不能混淆）。
+
+**重要修正：**#41 没有命中 `ContextNative` 这个确切类名；这说明目标 APK 与目前用来对照的公开 Valdi 源码在 Android bridge 的包装类布局上存在差异，或者该类未进入当前 JADX 导出。不得把公开源码里的 `ContextNative` 直接当成目标 APK 已存在类。
+
+**当前目标 APK 侧已证实：**Valdi `ValdiRootView` / `ValdiContext` 类型、`setViewModelUntyped` / `setViewModel` 方法名及 `com.snapchat.client.valdi.NativeBridge` 类型引用均存在于 DEX 字符串/类型索引。尚未证实：这些符号所属的具体定义类、方法访问标志、精确参数 descriptor 与调用路径。#42 的定向类源码导出继续确认。

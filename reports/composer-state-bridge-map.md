@@ -186,3 +186,44 @@ ConversationView 输入对象
 - #40：已排队，额外加入 `ValdiRootView`、`ValdiContext`、`setViewModelUntyped`、`loadUntypedView`、`inflateViewAsync`、`RuntimeNative`、`NativeBridge` 等符号，定向核对 APK 自身是否保留公开 Valdi API 或 R8 混淆后的等价实现。
 
 在 #39/#40 的 APK 源码命中结果出来前，上表公开 API 仅作为可核验的追踪目标，未升级为 APK 内已验证方法。
+
+
+### 根 ViewModel 更新的 NativeBridge 终点（进一步确认）
+
+公开源码进一步明确了 Kotlin wrapper 到 JNI 的直连：
+
+```text
+ValdiRootView.setViewModelUntyped(viewModel)
+  └─ ValdiContext.viewModel = viewModel
+       └─ ContextNative.setViewModel(ValdiMarshallable.from(viewModel))
+            └─ NativeBridge.setViewModel(contextHandle, viewModel)
+```
+
+`ContextNative.kt` 中的方法为：
+
+```kotlin
+fun setViewModel(viewModel: Any?) {
+    withHandle { NativeBridge.setViewModel(it, viewModel) }
+}
+```
+
+这将根模型更新链进一步收窄到：
+- Kotlin 包装方法：`com.snap.valdi.nativebridge.ContextNative.setViewModel(Object)`
+- JNI 入口：`com.snapchat.client.valdi.NativeBridge.setViewModel(long, Object)`
+
+按 JVM 描述符推导的候选形式分别为：
+- `(Ljava/lang/Object;)V`
+- `(JLjava/lang/Object;)V`
+
+该 JNI 调用的第一个参数是 Context native handle，而不是 Runtime native handle。这个区别用于筛选 DEX 方法调用与动态 Hook 参数。
+
+公开源码：[ContextNative.kt](https://github.com/Snapchat/Valdi/blob/d40f94849d35afdbc15aa07b65423fba8b29ab16/valdi/src/java/com/snap/valdi/nativebridge/ContextNative.kt)。
+
+**Hook 观察优先级：**
+1. `ContextNative.setViewModel(Object)`：根模型更新的 Java/Kotlin 包装层；
+2. `ValdiContext.setViewModel(Object)`：根模型 setter；
+3. `ValdiRootView.setViewModelUntyped(Object)`：上层 View API；
+4. `NativeBridge.setViewModel(long,Object)`：JNI 边界。
+5. 在 Valdi JS 生命周期层对照 `ConversationView.onViewModelUpdate(previous)` 与 `MessageComposerView.onViewModelUpdate(previous)` 的前后值。
+
+命中这些方法仍只证明根 ViewModel 更新路径；需要在运行时确认对象中包含 `composer.submitEnabled`，才能将它认定为目标状态的直接更新源。

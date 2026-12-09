@@ -315,7 +315,7 @@ jobs:
               return 0;
           }
           C
-          cc -O0 -g -DDUMP_BYTECODE=1 -DCONFIG_VERSION='"2021-03-27"' \
+          cc -O0 -g -DDUMP_BYTECODE=1 -DCONFIG_BIGNUM -DCONFIG_VERSION='"2021-03-27"' \
             -I"$Q/include/quickjs" -I"$Q/src/quickjs" \
             "$Q"/src/quickjs/*.c work/qjsdump.c -lm -ldl -pthread -o work/qjsdump
           python3 - <<'PY'

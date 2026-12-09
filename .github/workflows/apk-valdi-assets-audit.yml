@@ -339,14 +339,29 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o /tmp/jadx.zip
-          mkdir -p work/jadx
+          mkdir -p work/jadx work/jadx-out
           unzip -q /tmp/jadx.zip -d work/jadx
           chmod +x work/jadx/bin/jadx
-          mkdir -p work/jadx-out
-          for apk in work/apks/*.apk; do
-            [ -f "$apk" ] || continue
-            base=$(basename "$apk" .apk)
-            if unzip -Z1 "$apk" | grep -qE '^classes[0-9]*\.dex        shell: bash
+          work/jadx/bin/jadx --no-res --no-imports -j 2 -d work/jadx-out work/apks/*.apk
+          {
+            echo "## Android DEX quota/composer source map"
+            echo
+            echo "JADX source matches for native usage-limit and composer state indicators."
+            echo '~~~text'
+            rg -n -i -C 4 'android_attachments_limit|file_upload_rate_limit_banner|file_rate_limit_enabled|rateLimitType|rate_limit_exceeded|over_user_quota|expired file upload quota|UsageLimitsScreen|UsageLimitsContent|hasSeenSoftLimitModal|no_auth_rate_limit_count|submitEnabled|canSubmit|sendEnabled|primaryAction' work/jadx-out || true
+            echo
+            echo '~~~'
+          } > reports/dex-composer-quota-map.txt
+          {
+            echo "## Android DEX quota/composer source map"
+            echo
+            echo '~~~text'
+            head -c 50000 reports/dex-composer-quota-map.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Disassemble target Valdi QuickJS bytecode with matching engine
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p work/qjs-in reports
@@ -526,218 +541,6 @@ jobs:
           git fetch origin main
           git reset --mixed origin/main
           git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt
-          if git diff --cached --quiet; then
-            echo "No report changes."
-          else
-            git commit -m "docs: publish ChatGPT Valdi asset audit"
-            git push origin HEAD:main
-          fi
-
-; then
-              work/jadx/bin/jadx --no-res --no-imports -j 2 -d "work/jadx-out/$base" "$apk" >/tmp/jadx-"$base".log 2>&1 || {
-                tail -n 80 /tmp/jadx-"$base".log
-                exit 1
-              }
-            fi
-          done
-          {
-            echo "## Android DEX quota/composer source map"
-            echo
-            echo "JADX source matches for native usage-limit and composer state indicators."
-            echo '~~~text'
-            rg -n -i -C 4 'android_attachments_limit|file_upload_rate_limit_banner|file_rate_limit_enabled|rateLimitType|rate_limit_exceeded|over_user_quota|expired file upload quota|UsageLimitsScreen|UsageLimitsContent|hasSeenSoftLimitModal|no_auth_rate_limit_count|submitEnabled|canSubmit|sendEnabled|primaryAction' work/jadx-out || true
-            echo
-            echo '~~~'
-          } > reports/dex-composer-quota-map.txt
-          {
-            echo "## Android DEX quota/composer source map"
-            echo
-            echo '~~~text'
-            head -c 50000 reports/dex-composer-quota-map.txt
-            echo
-            echo '~~~'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Disassemble target Valdi QuickJS bytecode with matching engine
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p work/qjs-in reports
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/Snapchat/Valdi.git work/valdi
-          git -C work/valdi sparse-checkout set third-party/quickjs
-          Q=work/valdi/third-party/quickjs
-          python3 - "$Q/src/quickjs/quickjs.c" <<'PY'
-          import sys
-          p=sys.argv[1]
-          s=open(p).read()
-          # Guard only the decimal decoder body using its unique bpos marker.
-          big=s.index("static JSValue JS_ReadBigNum")
-          dec=s.index("        } else {\n            bpos = 0;", big)
-          s=s[:dec]+s[dec:].replace("        } else {\n            bpos = 0;", "        } else {\n#ifdef CONFIG_BIGNUM\n            bpos = 0;", 1)
-          endmark="                a->tab[i] = v;\n            }\n        }\n    }\n    bc_read_trace"
-          end=s.index(endmark, dec)
-          s=s[:end]+s[end:].replace(endmark, "                a->tab[i] = v;\n            }\n#endif\n        }\n    }\n    bc_read_trace", 1)
-          import re
-          matches=list(re.finditer(r"static\s+JSValue\s+JS_ReadFunctionTag\s*\([^;]*?\)\s*\{",s,re.S))
-          assert matches, "QuickJS JS_ReadFunctionTag definition not found"
-          m=matches[-1]
-          depth=0
-          close=None
-          for i in range(m.end()-1,len(s)):
-              if s[i]=="{": depth+=1
-              elif s[i]=="}":
-                  depth-=1
-                  if depth==0:
-                      close=i
-                      break
-          assert close is not None, "JS_ReadFunctionTag closing brace not found"
-          body=s[m.end():close]
-          assert re.search(r"\bJSFunctionBytecode\b[^;{}]*\*\s*b\b",body), "bytecode variable b not found (accept combined declaration such as JSFunctionBytecode bc, *b)"
-          returns=list(re.finditer(r"\breturn\s+obj\s*;",body))
-          assert returns, "JS_ReadFunctionTag return obj not found"
-          pos=m.end()+returns[-1].start()
-          insert="#ifdef DUMP_BYTECODE\n    if (!(b->js_mode & JS_MODE_STRIP)) js_dump_function_bytecode(ctx, b);\n#endif\n    "
-          s=s[:pos]+insert+s[pos:]
-          open(p,"w").write(s)
-          PY
-          cat > work/qjsdump.c <<'C'
-          #include "quickjs.h"
-          #include <stdio.h>
-          #include <stdlib.h>
-          int main(int argc, char **argv) {
-              for (int i=1;i<argc;i++) {
-                  FILE *f=fopen(argv[i],"rb");
-                  if(!f){perror(argv[i]);continue;}
-                  fseek(f,0,SEEK_END); long n=ftell(f); rewind(f);
-                  if(n<=0){fclose(f);continue;}
-                  uint8_t *buf=malloc((size_t)n);
-                  if(!buf || fread(buf,1,(size_t)n,f)!=(size_t)n){fprintf(stderr,"read failed: %s\n",argv[i]);fclose(f);free(buf);continue;}
-                  fclose(f);
-                  printf("\n===== BYTECODE FILE: %s =====\n",argv[i]);
-                  JSRuntime *rt=JS_NewRuntime();
-                  JSContext *ctx=JS_NewContext(rt);
-                  JSValue obj=JS_ReadObject(ctx,buf,(size_t)n,JS_READ_OBJ_BYTECODE);
-                  if(JS_IsException(obj)){
-                      JSValue ex=JS_GetException(ctx);
-                      const char *msg=JS_ToCString(ctx,ex);
-                      fprintf(stderr,"READ ERROR %s: %s\n",argv[i],msg?msg:"unknown");
-                      if(msg) JS_FreeCString(ctx,msg);
-                      JS_FreeValue(ctx,ex);
-                  } else {
-                      JS_FreeValue(ctx,obj);
-                  }
-                  JS_FreeContext(ctx); JS_FreeRuntime(rt); free(buf);
-              }
-              return 0;
-          }
-          /* Link-only stubs for Valdi's no-CONFIG_BIGNUM build: the vendored
-             reader references BigInt/decimal helpers outside #ifdef CONFIG_BIGNUM.
-             Ordinary bytecode never invokes these bignum-only paths. */
-          const unsigned long long mp_pow_dec[256] = {0};
-          int bfdec_normalize_and_round(void *r, unsigned long long prec, unsigned int flags) {
-              (void)r; (void)prec; (void)flags; return 0;
-          }
-          C
-          cc -O0 -g -DDUMP_BYTECODE=1 -DCONFIG_VERSION='"2021-03-27"' \
-            -I"$Q/include/quickjs" -I"$Q/src/quickjs" \
-            "$Q"/src/quickjs/*.c work/qjsdump.c -lm -ldl -pthread -o work/qjsdump
-          python3 - <<'PY'
-          import glob,subprocess,struct,os,re
-          wanted={
-            "oai_conversation":[
-              "src/composer/MessageComposerView.js","src/composer/ComposerInputView.js",
-              "src/composer/ComposerTextArea.js","src/composer/ComposerPlugins.js",
-              "src/composer/presentation/ComposerPresentation.js",
-              "src/composer/presentation/ComposerPresentationHostView.js",
-              "src/composer/attachment/ComposerAttachmentPlugin.js",
-              "src/composer/menu/ComposerMenuView.js","src/composer/menu/ComposerMenuContentView.js",
-              "src/composer/attachment/ComposerAttachmentAcquisitionView.js",
-              "src/composer/attachment/ComposerAttachmentTrayView.js",
-              "src/composer/attachment/ComposerAttachmentMenuView.js",
-              "src/composer/attachment/ComposerPhotoShelfView.js",
-              "src/composer/model/ComposerModelPlugin.js",
-              "src/composer/model/ComposerModelPresenter.js",
-              "src/composer/permission/ComposerPermissionView.js",
-              "src/composer/permission/ComposerPermissionConfigurationView.js",
-              "src/api/composer/MessageComposer.js",
-              "src/api/composer/ComposerPlugin.js",
-              "src/api/composer/ComposerAttachmentPlugin.js",
-              "src/api/composer/ComposerPermissionPlugin.js",
-              "src/api/composer/ComposerModelPlugin.js",
-              "src/components/ConversationView.js",
-              "src/internal/conversation/ConversationPresenter.js",
-              "src/internal/conversation/ConversationRenderModel.js",
-              "src/api/ConversationContent.js"
-            ],
-            "oai_attachments":["src/AttachmentDraftController.js"],
-            "oai_file_picker":["src/FilePickerPolicy.js"],
-            "chatgpt_services":["src/files/ChatGPTFileUploadService.js"],
-            "chatgpt_subscription_pricing":[]
-          }
-          os.makedirs("work/qjs-in",exist_ok=True)
-          out=[]
-          for mod,targets in wanted.items():
-            files=glob.glob(f"work/assets/**/assets__{mod}.valdimodule",recursive=True)
-            if not files: continue
-            raw=subprocess.check_output(["zstd","-qdc",files[0]])
-            magic,total=struct.unpack_from("<II",raw,0)
-            if magic!=0x0100C633: raise SystemExit(f"bad Valdi archive: {mod} magic={magic:x}")
-            off=8; end=8+total
-            while off<end:
-              nr=struct.unpack_from("<I",raw,off)[0]; off+=4
-              nl=nr&0x7fffffff; name=raw[off:off+nl].decode("utf-8","replace"); off+=nl
-              if nr&0x80000000: off+=(4-nl%4)%4
-              dr=struct.unpack_from("<I",raw,off)[0]; off+=4
-              dl=dr&0x7fffffff; payload=raw[off:off+dl]; off+=dl
-              if dr&0x80000000: off+=(4-dl%4)%4
-              rate_target=(mod=="chatgpt_subscription_pricing" and "first_rate_limit" in name and name.endswith(".js"))
-              if name in targets or rate_target:
-                if payload[:4]!=bytes.fromhex("34c60001"):
-                  out.append(f"SKIP {mod}/{name}: unexpected bytecode marker {payload[:8].hex()}"); continue
-                dest=f"work/qjs-in/{mod}__{name.replace('/','__')}.qbc"
-                open(dest,"wb").write(payload[4:])
-                out.append(dest)
-          open("work/qjs-inputs.txt","w").write("\n".join(out)+"\n")
-          print("\n".join(out))
-          PY
-          : > reports/quickjs-disassembly.txt
-          while IFS= read -r f; do
-            case "$f" in SKIP*) echo "$f" >> reports/quickjs-disassembly.txt ;; *) work/qjsdump "$f" >> reports/quickjs-disassembly.txt 2>&1 || true ;; esac
-          done < work/qjs-inputs.txt
-          {
-            echo "## Target QuickJS bytecode disassembly"
-            echo
-            echo "Disassembled only composer, attachment and file-picker bytecode using the matching Valdi QuickJS 2021-03-27 engine on the GitHub runner."
-            echo '~~~text'
-            rg -n -i -C 3 'MessageComposerView|ComposerInputView|ComposerTextArea|ComposerAttachment|AttachmentDraftController|FilePickerPolicy|FirstRateLimit|ChatGPTFileUploadService|reset_rate_limits|send|submit|disabled|enabled|visible|quota|limit|usage|rate' reports/quickjs-disassembly.txt | head -n 1600 || true
-            echo
-            echo '===== RAW DISASSEMBLY DIAGNOSTICS (first 240 lines) ====='
-            head -n 240 reports/quickjs-disassembly.txt
-            echo
-            echo '~~~'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload text-only report
-        uses: actions/upload-artifact@v4
-        with:
-          name: chatgpt-1.2026.335-valdi-asset-audit
-          path: |
-            reports/valdi-assets-audit.txt
-            reports/valdi-targeted-analysis.txt
-            reports/valdi-archive-index.txt
-            reports/quickjs-disassembly.txt
-            reports/valdi-composer-host-scan.txt
-          retention-days: 14
-
-      - name: Publish text report
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git reset --mixed origin/main
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else

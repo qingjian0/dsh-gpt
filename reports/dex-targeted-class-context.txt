@@ -516,3 +516,328 @@ NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED
 
 ===== TARGET com/snap/valdi/nativebridge/RuntimeNative.java =====
 NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED
+
+===== TARGET com/snap/valdi/context/ContextManager.java =====
+NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED
+
+===== TARGET com/snapchat/client/valdi/NativeBridge.java =====
+PATH=work/jadx-out/sources/com/snapchat/client/valdi/NativeBridge.java BYTES=14344
+package com.snapchat.client.valdi;
+
+/* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+/* JADX INFO: loaded from: classes2.dex */
+public class NativeBridge {
+    public static native void activateResourceEnvironment(long j, java.lang.Object obj, com.snap.valdi.callable.ValdiFunction valdiFunction);
+
+    public static native void applicationDidResume(long j);
+
+    public static native void applicationIsInLowMemory(long j);
+
+    public static native void applicationSetConfiguration(long j, float f);
+
+    public static native void applicationSetState(long j, int i);
+
+    public static native void applicationWillPause(long j);
+
+    public static native void bindAssetAttributes(long j, int i);
+
+    public static native int bindAttribute(long j, int i, java.lang.String str, boolean z, java.lang.Object obj, java.lang.Object obj2);
+
+    public static native int bindMarshallableAttribute(long j, java.lang.String str, boolean z, java.lang.Object obj, java.lang.String str2, long j2);
+
+    public static native void bindScrollAttributes(long j);
+
+    public static native void bindTextAnimationGroupAttributes(long j);
+
+    public static native void bindTransformAttributes(long j, java.lang.Object obj);
+
+    public static native void callJSFunction(long j, long j2, java.lang.String str, java.lang.Object[] objArr);
+
+    public static native void callOnJsThread(long j, boolean z, java.lang.Object obj);
+
+    public static native void callSyncWithJsThread(long j, java.lang.Object obj);
+
+    public static native boolean canViewNodeScroll(long j, long j2, int i, int i2, int i3);
+
+    public static native java.lang.Object captureJavaScriptStackTraces(long j, long j2);
+
+    public static native void clearPendingResourceEnvironmentActivation(long j);
+
+    public static native void clearViewPools(long j);
+
+    public static native void contextOnCreate(long j);
+
+    public static native long copyTextAnimatorRanges(long j, int[] iArr);
+
+    public static native java.lang.Object createContext(long j, java.lang.String str, java.lang.Object obj, java.lang.Object obj2, long j2, boolean z);
+
+    public static native long createRuntime(long j, java.lang.Object obj);
+
+    public static native long createRuntimeManager(java.lang.Object obj, java.lang.Object obj2, java.lang.Object obj3, java.lang.Object obj4, java.lang.Object obj5, java.lang.Object obj6, java.lang.Object obj7, java.lang.Object obj8, java.lang.String str, java.lang.String str2, float f, int i, int i2, int i3, int i4, float f2, boolean z, boolean z2, long j, java.lang.Object obj9, int i5, int i6, boolean z3, java.lang.String str3, int i7, boolean z4, boolean z5, java.lang.Object obj10, java.lang.Object obj11, java.lang.Object obj12, java.lang.Object obj13);
+
+    public static native long createSnapDrawingRoot(long j, boolean z);
+
+    public static native long createViewFactory(long j, java.lang.String str, java.lang.Object obj, boolean z);
+
+    public static native void deleteNativeHandle(long j);
+
+    public static native void deleteRuntime(long j);
+
+    public static native void deleteRuntimeManager(long j);
+
+    public static native void destroyContext(long j, long j2);
+
+    public static native void discardCallback(long j);
+
+    public static native boolean dispatchSnapDrawingElementPointer(long j, long j2, int i);
+
+    public static native boolean dispatchSnapDrawingTouchEvent(long j, int i, long j2, int i2, int i3, int i4, int i5, int i6, int i7, int[] iArr, java.lang.Object obj);
+
+    public static native java.lang.String dumpLogMetadata(long j, boolean z);
+
+    public static native java.lang.String dumpLogs(long j);
+
+    public static native java.lang.Object dumpMemoryStatistics(long j);
+
+    public static native void emitRuntimeManagerInitMetrics(long j);
+
+    public static native void emitUserSessionReadyMetrics(long j);
+
+    public static native void enqueueLoadOperation(long j, java.lang.Object obj);
+
+    public static native void enqueueWorkerTask(long j, java.lang.Object obj);
+
+    public static native void flushLoadOperations(long j);
+
+    public static native boolean flushPendingRenderRequests(long j);
+
+    public static native void forceBindAttributes(long j, java.lang.String str);
+
+    public static native java.lang.Object getAllContexts(long j);
+
+    public static native java.lang.Object getAllModuleHashes(long j);
+
+    public static native java.lang.Object getAllRuntimeAttachedObjects(long j);
+
+    public static native java.lang.Object getAsset(long j, java.lang.String str, java.lang.String str2);
+
+    public static native int getBuildOptions();
+
+    public static native java.lang.Object getCurrentContext();
+
+    public static native double getCurrentEventTime();
+
+    public static native java.lang.Object getJSRuntime(long j);
+
+    public static native java.lang.String[] getLocalizableStrings(long j, java.lang.String str, java.lang.String[] strArr);
+
+    public static native java.lang.Object getModuleEntry(long j, java.lang.String str, java.lang.String str2, boolean z);
+
+    public static native int getNodeId(long j);
+
+    public static native byte[] getResourceData(long j, java.lang.String str, java.lang.String str2);
+
+    public static native java.lang.Object getRetainedViewNodeChildren(long j, int i);
+
+    public static native long getRetainedViewNodeHitTestAccessibility(long j, long j2, int i, int i2);
+
+    public static native long getRetainedViewNodeInContext(long j, java.lang.String str, int i);
+
+    public static native java.lang.Object getRuntimeAttachedObject(long j);
+
+    public static native java.lang.Object getRuntimeAttachedObjectFromContext(long j);
+
+    public static native long getSnapDrawingRuntimeHandle(long j);
+
+    public static native int getTextAnimatorRangeCount(long j);
+
+    public static native java.lang.Object getValueForAttribute(long j, java.lang.String str);
+
+    public static native java.lang.String getViewClassName(long j);
+
+    public static native java.lang.Object getViewInContextForId(long j, java.lang.String str);
+
+    public static native java.lang.Object getViewNodeAccessibilityHierarchyRepresentation(long j, long j2);
+
+    public static native java.lang.Object getViewNodeBackingView(long j);
+
+    public static native java.lang.String getViewNodeDebugDescription(long j);
+
+    public static native void getViewNodeFocusFrame(long j, boolean z, android.graphics.RectF rectF);
+
+    public static native long getViewNodePoint(long j, long j2, int i, int i2, int i3, boolean z);
+
+    public static native long getViewNodeSize(long j, long j2, int i);
+
+    public static native boolean hasElementServices(long j);
+
+    public static native boolean invalidateLayout(long j);
+
+    public static native boolean isElementAPIEnabled(long j);
+
+    public static native boolean isElementViewNode(long j);
+
+    public static native boolean isViewNodeAssetUrlAllowed(long j, java.lang.String str);
+
+    public static native boolean isViewNodeLayoutDirectionHorizontal(long j);
+
+    public static native boolean isViewNodeScrollingOrAnimating(long j);
+
+    public static native void loadModule(long j, java.lang.String str, com.snap.valdi.callable.ValdiFunction valdiFunction);
+
+    public static native long measureLayout(long j, long j2, int i, int i2, int i3, int i4, boolean z);
+
+    public static native void notifyApplyAttributeFailed(long j, int i, java.lang.String str);
+
+    public static native boolean notifyAssetLoaderCompleted(long j, java.lang.Object obj, java.lang.String str, boolean z);
+
+    public static native long notifyScroll(long j, long j2, int i, int i2, int i3, int i4, int i5, float f, float f2);
+
+    public static native long notifyZoom(long j, long j2, float f, float f2, float f3, boolean z);
+
+    public static native void onNextLayout(long j, java.lang.Object obj);
+
+    public static native void onRuntimeReady(long j, long j2);
+
+    public static native void onTypefacesChanged(long j, java.lang.String[] strArr);
+
+    public static native void performCallback(long j);
+
+    public static native void performGcNow(long j);
+
+    public static native int performViewNodeAction(long j, int i, int i2, int i3);
+
+    public static native void preloadViews(long j, java.lang.String str, int i);
+
+    public static native void prepareRenderBackend(long j, boolean z);
+
+    public static native java.lang.Object rasterizeSVG(byte[] bArr, int i, int i2, float f);
+
+    public static native java.lang.Object rasterizeSVGFromFilePath(java.lang.String str, float f);
+
+    public static native void reapplyAttribute(long j, java.lang.String str);
+
+    public static native void registerAssetLoader(long j, java.lang.Object obj, java.lang.Object obj2, int i);
+
+    public static native void registerAttributePreprocessor(long j, java.lang.String str, boolean z, java.lang.Object obj);
+
+    public static native void registerLocalViewFactory(long j, long j2);
+
+    public static native void registerModuleFactoriesProvider(long j, java.lang.Object obj);
+
+    public static native void registerNativeModuleFactory(long j, java.lang.Object obj);
+
+    public static native void registerTypeConverter(long j, java.lang.String str, java.lang.String str2);
+
+    public static native void registerViewClassReplacement(long j, java.lang.String str, java.lang.String str2);
+
+    public static native void releaseNativeRef(long j);
+
+    public static native void retireResourceEnvironment(long j);
+
+    public static native void scheduleExclusiveUpdate(long j, java.lang.Object obj);
+
+    public static native void setAccessibilityAnnouncementsEnabled(long j, boolean z);
+
+    public static native void setAttributeRequiresViewAllocation(long j, java.lang.String str, boolean z);
+
+    public static native void setDisableViewReuse(long j, boolean z);
+
+    public static native void setElementViewportMetrics(long j, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, boolean z, boolean z2);
+
+    public static native void setElementWindowAttached(long j, boolean z);
+
+    public static native void setElementWindowEnvironment(long j, float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, boolean z, boolean z2, float f9, int i, int i2, int i3, boolean z3, boolean z4, boolean z5, boolean z6);
+
+    public static native void setInlineTextAnimationAttributesForViewNode(long j, boolean z, double d, boolean z2, double d2, double d3, double d4);
+
+    public static native void setKeepViewAliveOnDestroy(long j, boolean z);
+
+    public static native void setLayoutSpecs(long j, long j2, int i, int i2, boolean z);
+
+    public static native void setMeasureDelegate(long j, java.lang.Object obj);
+
+    public static native void setParentContext(long j, long j2);
+
+    public static native void setPlaceholderViewMeasureDelegate(long j, java.lang.Object obj);
+
+    public static native void setPointScale(long j, float f);
+
+    public static native void setRetainsLayoutSpecsOnInvalidateLayout(long j, boolean z);
+
+    public static native void setRootView(long j, long j2, java.lang.Object obj);
+
+    public static native void setRuntimeAttachedObject(long j, java.lang.Object obj);
+
+    public static native void setRuntimeManagerJsThreadQoS(long j, int i);
+
+    public static native void setRuntimeManagerRequestManager(long j, java.lang.Object obj);
+
+    public static native void setSnapDrawingRootView(long j, long j2, long j3, java.lang.Object obj);
+
+    public static native void setSystemRootFontSize(long j, float f);
+
+    public static native void setTextAnimatorCoordinatorFrameCallback(long j, java.lang.Object obj);
+
+    public static native void setTextAnimatorInvalidationCallback(long j, java.lang.Object obj);
+
+    public static native void setUserSession(long j, java.lang.String str);
+
+    public static native void setValueForAttribute(long j, java.lang.String str, java.lang.Object obj, boolean z);
+
+    public static native void setViewInflationEnabled(long j, boolean z);
+
+    public static native void setViewModel(long j, java.lang.Object obj);
+
+    public static native void setVisibleViewport(long j, long j2, int i, int i2, int i3, int i4, boolean z);
+
+    public static native void setWaitForLayoutBeforeCommittingAnimations(long j, boolean z);
+
+    public static native void snapDrawingCallFrameCallback(long j, long j2);
+
+    public static native void snapDrawingDrawInBitmap(long j, int i, java.lang.Object obj, boolean z);
+
+    public static native void snapDrawingDrawLayerInBitmap(long j, java.lang.Object obj);
+
+    public static native long snapDrawingGetMaxRenderTargetSize(long j);
+
+    public static native boolean snapDrawingHandleCloseRequest(long j, boolean z);
+
+    public static native void snapDrawingLayout(long j, int i, int i2);
+
+    public static native void snapDrawingOnSurfaceSizeChanged(long j, int i);
+
+    public static native void snapDrawingRegisterTypeface(long j, java.lang.String str, java.lang.String str2, java.lang.String str3, boolean z, byte[] bArr, int i);
+
+    public static native void snapDrawingSetSurface(long j, int i, java.lang.Object obj);
+
+    public static native void snapDrawingSetSurfaceNeedsRedraw(long j, int i);
+
+    public static native void snapDrawingSetSurfacePresenterManager(long j, java.lang.Object obj);
+
+    public static native void startProfiling(long j);
+
+    public static native void stopProfiling(long j, com.snap.valdi.callable.ValdiFunction valdiFunction);
+
+    public static native void unloadAllJsModules(long j);
+
+    public static native void unregisterAssetLoader(long j, java.lang.Object obj);
+
+    public static native void updateElementEnvironmentValues(long j, java.lang.String[] strArr, java.lang.String[] strArr2);
+
+    public static native void updateResource(long j, byte[] bArr, java.lang.String str, java.lang.String str2);
+
+    public static native int updateTextAnimator(long j, double d, boolean z, long j2, int[] iArr, float[] fArr, int[] iArr2);
+
+    public static native boolean updateTextAnimatorCoordinator(long j, double d);
+
+    public static native void valueChangedForAttribute(long j, long j2, long j3, java.lang.Object obj);
+
+    public static native void waitUntilAllUpdatesCompleted(long j, java.lang.Object obj, boolean z);
+
+    public static native java.lang.Object wrapAndroidBitmap(java.lang.Object obj);
+}
+
+
+===== TARGET com/openai/valdi/compose/ComposeValdiRootView.java =====
+NOT_DECOMPILED_OR_CLASS_NAME_OBFUSCATED

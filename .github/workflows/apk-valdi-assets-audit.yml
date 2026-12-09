@@ -302,7 +302,7 @@ jobs:
                           if emitted>=16: break
                       if emitted>=16: break
           print("\\n===== DEX STRING SCAN =====")
-          dex_needles=[b"submitEnabled",b"onSubmit",b"first_rate_limit_nux",b"rate_limit",b"GlobalLimitsExceeded",b"UsageLimit",b"canSubmit",b"quota"]
+          dex_needles=[b"submitEnabled",b"onSubmit",b"first_rate_limit_nux",b"rate_limit",b"GlobalLimitsExceeded",b"UsageLimit",b"canSubmit",b"quota",b"ValdiRootView",b"setViewModelUntyped",b"ValdiContext",b"setViewModel",b"loadUntypedView",b"inflateViewAsync",b"doCreateValdiContext",b"RuntimeNative",b"createContext",b"NativeBridge",b"ValdiMarshallable"]
           for apk in sorted(glob.glob("work/apks/*.apk")):
               try: z=zipfile.ZipFile(apk)
               except Exception as e:
@@ -369,6 +369,7 @@ jobs:
             ("file quota",re.compile(r"over_user_quota|expired file upload quota|GlobalLimitsExceeded|FileServiceException|library_storage_limit_exceeded",re.I)),
             ("conversation usage",re.compile(r"UsageLimitsScreen|UsageLimitsContent|hasSeenSoftLimitModal|no_auth_rate_limit_count|first_rate_limit_nux",re.I)),
             ("composer bridge",re.compile(r"submitEnabled|setViewModelProperty|setViewModelProperties|MessageComposerView|ComposerViewModel|composerViewModel",re.I)),
+            ("Valdi native bridge",re.compile(r"ValdiRootView|setViewModelUntyped|ValdiContext|RuntimeNative|NativeBridge|ValdiMarshallable|loadUntypedView|inflateViewAsync|doCreateValdiContext|createContext",re.I)),
             ("send candidates",re.compile(r"canSubmit|isSendEnabled|sendEnabled|primaryAction|onSubmit",re.I)),
           ]
           files=sorted(root.rglob("*.java"))
@@ -398,7 +399,7 @@ jobs:
                       raise SystemExit
           print(f"TOTAL_HITS={emitted}")
           print("\n===== CLASS FILE CANDIDATES =====")
-          rx=re.compile(r"composer|conversation|usage.?limit|file.?service|rate.?limit|valdi.*view.?model|view.?model.*valdi",re.I)
+          rx=re.compile(r"composer|conversation|usage.?limit|file.?service|rate.?limit|valdi.*view.?model|view.?model.*valdi|ValdiRootView|ValdiContext|RuntimeNative|NativeBridge|ValdiMarshallable",re.I)
           candidates=[str(p) for p in files if rx.search(p.name)]
           for p in candidates[:500]: print(p)
           print(f"CANDIDATE_COUNT={len(candidates)}")

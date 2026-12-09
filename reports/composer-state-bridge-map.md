@@ -227,3 +227,45 @@ fun setViewModel(viewModel: Any?) {
 5. 在 Valdi JS 生命周期层对照 `ConversationView.onViewModelUpdate(previous)` 与 `MessageComposerView.onViewModelUpdate(previous)` 的前后值。
 
 命中这些方法仍只证明根 ViewModel 更新路径；需要在运行时确认对象中包含 `composer.submitEnabled`，才能将它认定为目标状态的直接更新源。
+
+
+## APK DEX #39：已确认的上传额度异常路径
+
+#39 JADX 实际状态：
+- `JADX_EXIT=3`，`ERROR - finished with errors, count: 322`；
+- 处理进度到 `28118 / 61273`（约 45%），没有再出现 #38 的 `OutOfMemoryError`；
+- 已导出约 44,954 个 Java 源文件供定向扫描；因此是部分反编译，不是全量完整成功。
+
+报告中的确定命中：
+
+1. **`com.openai.files.api.FileServiceException`**（`classes2.dex`）
+   - 已恢复类定义；
+   - 字段：`String a`、`defpackage.yh90 b`；
+   - 构造器片段：`FileServiceException(String, String, Throwable, yh90, int)`。
+   - DEX 中 `over_user_quota` / `library_storage_limit_exceeded` 等错误枚举与文件服务相关。
+
+2. **`defpackage.pj90`**
+   - 显式对 `FileServiceException` 作类型分支；
+   - 读取异常字段 `a`，调用 `f(context, str)` 取得展示文本，再构造 `defpackage.t2e1`；
+   - 这是文件服务异常到本地错误呈现模型的路径，不是已证明的消息发送按钮状态源。
+
+3. **`defpackage.on90`**
+   - 实现 `pn90`；
+   - 保存 `FileServiceException` 与附加字符串。
+   - 归入文件上传/异常处理候选链。
+
+4. **`defpackage.wpj0`**
+   - 错误枚举包含 `LibraryStorageLimitExceeded("library_storage_limit_exceeded")`；
+   - 这是文件库存储额度项，不等同于消息发送额度。
+
+5. **对话/限额相关配置**
+   - `defpackage.os3`：注册 `no_auth_rate_limit_count`，默认值 10；
+   - `defpackage.pt3`：序列化 `hasSeenSoftLimitModal`、`userMessageCount`、`hasUserLoggedInBefore` 等用户状态；
+   - DEX 字符串包含 `UsageLimitsScreen`、`UsageLimitsContent`，但 #39 的已反编译 Java 命中报告尚未找到其归属源文件。
+
+6. **发送状态误判排除**
+   - `defpackage.pk51` 枚举包括 `VoiceIntegratedUxOff`、`VoiceIntegratedUxLoading`、`SendEnabled`、`SendDisabled`、`Stop`；
+   - 该枚举与语音集成 UX 项目绑定，不能直接当作 Valdi 文本 Composer 的 `submitEnabled`。
+   - #39 仍没有找到 Java/Kotlin 的 `submitEnabled` 赋值源或具体 Valdi Context 更新方法。
+
+下一步继续利用 #40/#41 定向扫描 `ValdiRootView`、`ValdiContext`、`ContextNative` 与 `NativeBridge.setViewModel`，并扩大对 `FileUploadRateLimitException` 和 `PendingAttachmentPreparationHandler` 的方法上下文导出。

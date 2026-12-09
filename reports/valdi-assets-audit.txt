@@ -2529,7 +2529,7 @@ AndroidManifest.xml
 
 --- FILE: work/assets/base/assets__chatgpt_wallet.valdimodule ---
 work/assets/base/assets__chatgpt_wallet.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.IwvvvFRoxf: data
+/tmp/tmp.zC9pNsduwl: data
 isEnabled
 errorMessage
 pipe(distinctUntilChanged isLoggingEnabled
@@ -2653,7 +2653,7 @@ walletService isLoggingEnabled
 
 --- FILE: work/assets/base/assets__valdi_navigation.valdimodule ---
 work/assets/base/assets__valdi_navigation.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.LvOeZjFDz9: data
+/tmp/tmp.tiz0NBvXTI: data
 title titleDisplayMode(backgroundVisibility
 disabledPInitial toolbar actions must be disabled
 __esModule>supportsNavigationBarVisibility0supportsNavigationSearchHsupportsNavigationConfirmationDialogHnavigationMenuActionWithConfirmation8navigationActionStateForHost:validatePlatformNavigationBar*valdi_core/src/Device@valdi_tsx/src/CompilerIntrinsics isVersionAtLeast
@@ -2679,7 +2679,7 @@ splice2setPageVisibilityObserver
 
 --- FILE: work/assets/base/assets__chatgpt_subscription_pricing_artwork.valdimodule ---
 work/assets/base/assets__chatgpt_subscription_pricing_artwork.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.q5GON4ghI1: data
+/tmp/tmp.oHXPaDrzj1: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_subscription_pricing_artwork", "res/raw/trial_intro.jpg");
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_subscription_pricing_artwork", "res/raw/retention_hero_background.webp");
 res/raw/cancellation_usage_portrait.webp.valdi-bytes.js
@@ -2692,7 +2692,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__dil_text.valdimodule ---
 work/assets/base/assets__dil_text.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.WL0eHzHxCt: data
+/tmp/tmp.uVnY3XbxB5: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_text", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_text", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("dil_text", "strings/strings-zh-Hant.json");
@@ -2816,12 +2816,12 @@ exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryA
 
 --- FILE: work/assets/base/assets__foundation.valdimodule ---
 work/assets/base/assets__foundation.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.m6vXnWLvAn: data
+/tmp/tmp.mtqlOYaphN: data
 arrayGenerate
 
 --- FILE: work/assets/base/assets__chatgpt_learning.valdimodule ---
 work/assets/base/assets__chatgpt_learning.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.H1umGrKKtz: data
+/tmp/tmp.qCk9K1mGZO: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_learning", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_learning", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_learning", "strings/strings-zh-Hant.json");
@@ -2945,12 +2945,12 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__math_renderer.valdimodule ---
 work/assets/base/assets__math_renderer.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.qEXt58dlqN: data
+/tmp/tmp.bCGqYir9lV: data
 map"defaultDelimiters
 
 --- FILE: work/assets/base/assets__oai_web_launcher.valdimodule ---
 work/assets/base/assets__oai_web_launcher.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.ch5gGiy1A2: data
+/tmp/tmp.m1jUEvZSkU: data
 onMessage
 Retry I-um2_nbKM8maUto*oai_core/src/OAITheme,oai_core/src/OAITokensNoai_ui/src/components/ActivityIndicator8oai_ui/src/components/Button4oai_ui/src/components/Text*valdi_core/src/Device(valdi_core/src/StyleFvaldi_navigation/src/NavigationPageXvaldi_navigation/src/NavigationPageComponent2valdi_webview/src/WebView ./WebPageSession>NavigationPageStatefulComponent
 __decorate
@@ -2959,11 +2959,11 @@ ButtonVariant
 
 --- FILE: work/assets/base/assets__valdi_root_safe_area.valdimodule ---
 work/assets/base/assets__valdi_root_safe_area.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.IVMMbGGhzp: data
+/tmp/tmp.V01xldeKfd: data
 
 --- FILE: work/assets/base/assets__olympic_connections.valdimodule ---
 work/assets/base/assets__olympic_connections.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.OxcOyRI9E2: data
+/tmp/tmp.7SBJ7b3GfR: data
 button bVa5IszlyI0n7hC_ NyY1iPhhuk5S3om4 DTtzJLy1OU17Ztf9 DYttjmufoY1BnsHx awlc5keqlQo4NZHu Ku3G4okA7dJBisxR MN8tNh6192FLNC0R CHug60AM1WAP1b4u TyAJLkONGdUQDYAI giH13dRyfOW4FUX9
 contain 4oXtiN9e_QAE9Otg 7j-D_wRbn8DyNqEG zqVohgCo437bfhZP PHcPF31kGuEahdiH Rq49tk2PR9gOap6r U-2Z_fpwu1pIi4O9 s_avc2DTGuR2Vxiu wDl3xce7Hce6VjMy Ys0_cCwWCj0P1ebL@native_menu/src/NativeMenuButton*oai_core/src/OAITheme,oai_core/src/OAITokens`olympic_analytics/src/OlympicNavigationAnalytics(valdi_core/src/Asset0valdi_core/src/Component*valdi_core/src/Device(valdi_core/src/Style.olympic_connections/res0connector_openai_olympic
 renderBody"renderLoadingRows"renderSkeletonRow renderErrorState$renderErrorMessage renderLoadedRows,renderAddConnectionRow&renderConnectionRow&renderProviderBadge(renderEllipsisButton"providerLogoAsset"renderActionPanel"renderPanelAction"toggleActionPanel handleMenuAction
@@ -2976,7 +2976,7 @@ requestModal
 
 --- FILE: work/assets/base/assets__chatgpt_health_preview.valdimodule ---
 work/assets/base/assets__chatgpt_health_preview.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.9p2dyIMZao: DIY-Thermocam raw data (Lepton 2.x), scale 0-0, spot sensor temperature 0.000000, unit celsius, color scheme 0, calibration: offset 0.000000, slope 0.050684
+/tmp/tmp.v8BxhRk1hw: DIY-Thermocam raw data (Lepton 2.x), scale 0-0, spot sensor temperature 0.000000, unit celsius, color scheme 0, calibration: offset 0.000000, slope 0.050684
 Synthetic presentation states. No account data, native composer, or account verification is connected. 6GB6zS87E3KX2zsb.Light / dark appearance Hkc5IwL5tUwMAGzi.Health Connect fixtures aqSfjqkmq5DUQmQv YS_RagCSNrohyaYI8./HealthConnectDetailPreviewDchatgpt_health/src/HealthShellViewHchatgpt_health/src/HealthShellModels,oai_core/src/OAITokens8oai_ui/src/components/Button<oai_ui/src/components/SafeArea0valdi_core/src/Component(valdi_core/src/Style*./HealthShellFixtures"StatefulComponent"onViewModelUpdate
 composerInset
 Button
@@ -2990,7 +2990,7 @@ ButtonVariant
 
 --- FILE: work/assets/base/assets__settings_text_editor.valdimodule ---
 work/assets/base/assets__settings_text_editor.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Lfz55TZPk7: data
+/tmp/tmp.cTaq9Szc3l: data
 center qhqlIsre3Cna4AQ3 laxteRgn4iOJEJIP CQuicpIuGrGmrwXA nvF9BuXnDz8TBBgX hFxOVTXiskrEbHUd 8VG2Huu9tZ6NV9A8 Xrfckj_QfHlYPHwv UCXVn8idns6jpNk4Xoai_ui/src/components/settings/SettingsTheme&dil_icon_assets/res*oai_core/src/OAITheme8oai_ui/src/components/ButtonNoai_ui/src/components/ActivityIndicatorLoai_ui/src/components/CharacterCounter<oai_ui/src/components/SafeArea4oai_ui/src/components/Text<oai_ui/src/components/TextArea0valdi_core/src/Component2valdi_core/src/ElementRefDvaldi_ui/src/components/IconButton4settings-text-editor.inputBsettings-text-editor.inline-titleFsettings-text-editor.bottom-actionsJsettings-text-editor.bottom-safe-area2settings-text-editor.save@settings-text-editor.suggestion.
 disabled
 format,CharacterCounterFormat&RemainingAndMaximum&visibilityThreshold warningThreshold
@@ -3001,13 +3001,13 @@ IconButton,saveAccessibilityLabel
 
 --- FILE: work/assets/base/assets__valdi_test_utils.valdimodule ---
 work/assets/base/assets__valdi_test_utils.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.B5H8hpy80t: data
+/tmp/tmp.NcDnMGxxth: data
 onElementMoved onElementCreated,onCustomElementCreated&attachElementHandle.attachElementHandleSync$sendElementCommand$onElementDestroyed8onElementDestroyedFromParent6onElementAttributeChangeAny<onElementAttributeChangeNumber<onElementAttributeChangeString8onElementAttributeChangeTrue:onElementAttributeChangeFalseBonElementAttributeChangeUndefined:onElementAttributeChangeStyle@onElementAttributeChangeFunction0createMainThreadCallback>setMainThreadCallbackClosureArg"onRenderProcessed(onNextLayoutComplete
 onAnimationEnd"onAnimationCancel4registerVisibilityObserver
 
 --- FILE: work/assets/base/assets__dil_widgets.valdimodule ---
 work/assets/base/assets__dil_widgets.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.VmeFGeQ0P9: data
+/tmp/tmp.N7Da6jGHBd: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_widgets", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_widgets", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("dil_widgets", "strings/strings-zh-Hant.json");
@@ -3131,7 +3131,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("dil
 
 --- FILE: work/assets/base/assets__chatgpt_wallet_strings.valdimodule ---
 work/assets/base/assets__chatgpt_wallet_strings.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.g14RHIq63H: data
+/tmp/tmp.lU4q4USyQw: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_strings", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_strings", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_wallet_strings", "strings/strings-zh-Hant.json");
@@ -3255,7 +3255,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__dil_sandbox.valdimodule ---
 work/assets/base/assets__dil_sandbox.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.2UoUCJ9U3W: data
+/tmp/tmp.Qgnl73QTcL: data
 messageId
 onmessage
 postMessage
@@ -3335,7 +3335,7 @@ __esModule(getDILComponentNamespdil_generated_components/src/DILComponentNames.g
 
 --- FILE: work/assets/base/assets__valdi_octane.valdimodule ---
 work/assets/base/assets__valdi_octane.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Flvcz3HVRG: data
+/tmp/tmp.PCFp70vaQR: data
             "file_system/*": [
                 "../file_system/*"
                 "../../../../../bazel-out/darwin_arm64-fastbuild/bin/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts/valdi_test/*"
@@ -3358,7 +3358,7 @@ button
 
 --- FILE: work/assets/base/assets__dil_core.valdimodule ---
 work/assets/base/assets__dil_core.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.OTknljsELT: data
+/tmp/tmp.rEASPf9pB6: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_core", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_core", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("dil_core", "strings/strings-zh-Hant.json");
@@ -3482,11 +3482,11 @@ exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryA
 
 --- FILE: work/assets/base/assets__valdi_platform_alert.valdimodule ---
 work/assets/base/assets__valdi_platform_alert.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.OsIqUEyzeG: data
+/tmp/tmp.m7lCJuR8Ti: data
 
 --- FILE: work/assets/base/assets__source_map.valdimodule ---
 work/assets/base/assets__source_map.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.RDUn4Q9Tqj: data
+/tmp/tmp.CUVLPW53rN: data
 .tsx isLoggingEnabled
 file
 entries*generatedColumnNumber originalFileName$originalLineNumber
@@ -3494,11 +3494,11 @@ originalName2nextGeneratedColumnNumber
 
 --- FILE: work/assets/base/assets__oai_authentication.valdimodule ---
 work/assets/base/assets__oai_authentication.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.MEFrbGm3QB: data
+/tmp/tmp.BKqfO1sSp4: data
 
 --- FILE: work/assets/base/assets__dil_generated_components.valdimodule ---
 work/assets/base/assets__dil_generated_components.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.7M0yLYQ4sY: data
+/tmp/tmp.BmCwKrQQeR: data
 src/restricted/components/WordCardWidget.generated.js
 dil_generated_components/src/restricted/components/WordCardWidget.generated
 src/restricted/components/WnbaStandingsWidgetWithSource.generated.js
@@ -3672,11 +3672,11 @@ dil_generated_components/src/restricted/components/UsBalanceOfPower.generated
 
 --- FILE: work/assets/base/assets__oai_qr_scanner.valdimodule ---
 work/assets/base/assets__oai_qr_scanner.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.qPhvXeY476: data
+/tmp/tmp.HPNjN5GyYd: data
 
 --- FILE: work/assets/base/assets__mobile_file_saver.valdimodule ---
 work/assets/base/assets__mobile_file_saver.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.h76FrD6K57: data
+/tmp/tmp.6sWL5jQvvh: data
 Xmobile_file_saver/src/PhotoLibrarySaveResult
 src/MobileFileSaver.js
 %Jmobile_file_saver/src/MobileFileSaver
@@ -3687,11 +3687,11 @@ saveMobileFile&Unable to save file
 
 --- FILE: work/assets/base/assets__oai_location_service.valdimodule ---
 work/assets/base/assets__oai_location_service.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.QGUBEFK4ep: data
+/tmp/tmp.pj1k0JAgk3: data
 
 --- FILE: work/assets/base/assets__oai_file_picker.valdimodule ---
 work/assets/base/assets__oai_file_picker.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.le6gTugc30: data
+/tmp/tmp.gwFFqXHTLN: data
 $Joai_file_picker/src/RecentPhotoPicker
 `oai_file_picker/src/NativeRecentPhotoPickerTypes
 doai_file_picker/src/NativeEmbeddedMediaPickerTypes
@@ -3709,7 +3709,7 @@ bridge_observables/src/utils/convertBridgeObservableToObservable8valdi_rxjs/src/
 
 --- FILE: work/assets/base/assets__client_sql.valdimodule ---
 work/assets/base/assets__client_sql.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.fK1rprn1Uc: data
+/tmp/tmp.5dHusKfnQ4: data
 SELECT name, type, sql FROM sqlite_schema WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name = ? LIMIT 12Unknown ClientSQL table '
 limit
  LIMIT 
@@ -3718,17 +3718,17 @@ messageReceived
 
 --- FILE: work/assets/base/assets__olympic_analytics.valdimodule ---
 work/assets/base/assets__olympic_analytics.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.c4YVY1ZP2p: data
+/tmp/tmp.FjlBIt9ZEr: data
 c$sendEcosystemEvent
 
 --- FILE: work/assets/base/assets__valdi_platform_browser.valdimodule ---
 work/assets/base/assets__valdi_platform_browser.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.nPr2aVIBEu: data
+/tmp/tmp.ZwhjFbY7Dk: data
 hostnameFromUrljPlatformBrowser only supports absolute HTTP(S) URLs:  isLoggingEnabled
 
 --- FILE: work/assets/base/assets__personalization_settings_ui.valdimodule ---
 work/assets/base/assets__personalization_settings_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.LHRmNUshAI: data
+/tmp/tmp.VZn51J71FS: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("personalization_settings_ui", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("personalization_settings_ui", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("personalization_settings_ui", "strings/strings-zh-Hant.json");
@@ -3852,7 +3852,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("per
 
 --- FILE: work/assets/base/assets__oai_core.valdimodule ---
 work/assets/base/assets__oai_core.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.nUV0QHIF8A: data
+/tmp/tmp.kSOfbd4Jwh: data
 disabled BgGroupedSurface
 onDisabled
 BgLayer3&oai-bg-user-message
@@ -3865,7 +3865,7 @@ accessibilityId"accessibilityHint$accessibilityLabel.accessibilityNavigation$acc
 
 --- FILE: work/assets/base/assets__valdi_rxjs.valdimodule ---
 work/assets/base/assets__valdi_rxjs.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.ejn3tIaIEB: data
+/tmp/tmp.wpwuMvO6s7: data
 operate
 messagesNanimate() must only be used in run mode
 src/testing/TestMessage.js
@@ -3951,7 +3951,7 @@ iterate
 
 --- FILE: work/assets/base/assets__worker.valdimodule ---
 work/assets/base/assets__worker.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.BFCDKxvPHR: data
+/tmp/tmp.wSRKHqgNQ3: data
 onmessage
 postMessage
 getValdiRuntime"worker/src/Worker isLoggingEnabled
@@ -3990,15 +3990,15 @@ setOnMessage
 
 --- FILE: work/assets/base/assets__valdi_tsx.valdimodule ---
 work/assets/base/assets__valdi_tsx.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.9SnkJwp7Yy: data
+/tmp/tmp.ffrHSr0SWq: data
 
 --- FILE: work/assets/base/assets__oai_data_sources.valdimodule ---
 work/assets/base/assets__oai_data_sources.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.BjFsEw5kci: data
+/tmp/tmp.35OuGUO6Ah: data
 
 --- FILE: work/assets/base/assets__drawing.valdimodule ---
 work/assets/base/assets__drawing.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.6mKF8JUuxE: data
+/tmp/tmp.ptc0YhxPFt: data
       "file_system/*": ["../file_system/*"],
         "../../../../../bazel-out/k8-fastbuild/bin/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts/valdi_test/*"
       "FileSystem": ["../file_system/src/FileSystemNative"],
@@ -4006,15 +4006,15 @@ makeScoped(registerFontFromData0registerFontFromFilePath
 
 --- FILE: work/assets/base/assets__valdi_module_updates.valdimodule ---
 work/assets/base/assets__valdi_module_updates.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.5Tl3BIdn6P: data
+/tmp/tmp.fvbyus6MlU: data
 
 --- FILE: work/assets/base/assets__dil_math.valdimodule ---
 work/assets/base/assets__dil_math.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.mjWotnMzr1: data
+/tmp/tmp.RAspR316f2: data
 
 --- FILE: work/assets/base/assets__chatgpt_shopping.valdimodule ---
 work/assets/base/assets__chatgpt_shopping.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.K46caqw4sg: data
+/tmp/tmp.2MQaZmvb2U: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_shopping", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_shopping", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_shopping", "strings/strings-zh-Hant.json");
@@ -4138,7 +4138,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__oai_websocket.valdimodule ---
 work/assets/base/assets__oai_websocket.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.GDZECRfexW: data
+/tmp/tmp.2Bzgq5OCVz: data
 send
 isActive$requestNextMessage
 sendText
@@ -4152,7 +4152,7 @@ maxPendingSends.maxUpgradeResponseBytes
 
 --- FILE: work/assets/base/assets__oai_reasoning.valdimodule ---
 work/assets/base/assets__oai_reasoning.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.mOxLH7twxo: data
+/tmp/tmp.mC7KEKwK97: data
 edit-files
 list-files
 visibleHistory historyToolIcons
@@ -4161,17 +4161,17 @@ visibleHistory
 
 --- FILE: work/assets/base/assets__oai_logging.valdimodule ---
 work/assets/base/assets__oai_logging.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.IbsqUEu59K: data
+/tmp/tmp.vQdasTDj81: data
 enabled isLoggingEnabled
 
 --- FILE: work/assets/base/assets__oai_metrics_service.valdimodule ---
 work/assets/base/assets__oai_metrics_service.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.CJaAt4yBky: data
+/tmp/tmp.gnGyp80aKZ: data
 push isLoggingEnabled
 
 --- FILE: work/assets/base/assets__chatgpt_subscription_pricing.valdimodule ---
 work/assets/base/assets__chatgpt_subscription_pricing.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.fqPrmkZrtu: data
+/tmp/tmp.I1I7mQ4Hqx: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_subscription_pricing", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_subscription_pricing", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_subscription_pricing", "strings/strings-zh-Hant.json");
@@ -4295,7 +4295,7 @@ s existing plan."},"subscriptions_cancel_promo_terms_percentage_limited":{"defau
 
 --- FILE: work/assets/base/assets__chatgpt_finance_connections.valdimodule ---
 work/assets/base/assets__chatgpt_finance_connections.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.VRBbeoUQc9: data
+/tmp/tmp.0AwMcqNAPb: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_connections", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_connections", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_finance_connections", "strings/strings-zh-Hant.json");
@@ -4419,33 +4419,33 @@ s contact help page in the browser without starting another verification. Keep E
 
 --- FILE: work/assets/base/assets__bridge_observables.valdimodule ---
 work/assets/base/assets__bridge_observables.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.cXOlHD0Xen: data
+/tmp/tmp.8AFSFvVuh6: data
 
 --- FILE: work/assets/base/assets__chatgpt_ads.valdimodule ---
 work/assets/base/assets__chatgpt_ads.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.JvKeNXVFjO: data
+/tmp/tmp.iuL3Ic0V4h: data
 touchEnabled
 touchEnabled2androidCallToActionAnchor
 enabled onLayoutComplete
 
 --- FILE: work/assets/base/assets__oai_notifications.valdimodule ---
 work/assets/base/assets__oai_notifications.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.yP8tmQJLsE: data
+/tmp/tmp.syG0q77XXd: data
 
 --- FILE: work/assets/base/assets__audio_player.valdimodule ---
 work/assets/base/assets__audio_player.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.2ltJrR2ufy: data
+/tmp/tmp.hfsEfZKkMb: data
 setRate
 
 --- FILE: work/assets/base/assets__oai_background_execution.valdimodule ---
 work/assets/base/assets__oai_background_execution.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.tQ5E7njTNi: data
+/tmp/tmp.V3bb4N2CeZ: data
 Inactive TimeLimitReached
 Limited
 
 --- FILE: work/assets/base/assets__dil_charts.valdimodule ---
 work/assets/base/assets__dil_charts.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.lgt4iXedtt: data
+/tmp/tmp.K4RB6P6qjY: data
 tooltipOffset tooltipPlacement*tooltipValueFormatter$valueLabelInterval valueLabelOffset"visiblePointCount
 touchEnabled
 scrollEnabled
@@ -4459,7 +4459,7 @@ visible
 
 --- FILE: work/assets/base/assets__chatgpt_beacon_artwork.valdimodule ---
 work/assets/base/assets__chatgpt_beacon_artwork.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.nhz0UfwJjm: data
+/tmp/tmp.nDcCo0g0D2: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_beacon_artwork", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_beacon_artwork", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_beacon_artwork", "strings/strings-zh-Hant.json");
@@ -4583,11 +4583,11 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__address_autocomplete.valdimodule ---
 work/assets/base/assets__address_autocomplete.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.ffPbvMpeWa: data
+/tmp/tmp.E11Zf8KR83: data
 
 --- FILE: work/assets/base/assets__widgets.valdimodule ---
 work/assets/base/assets__widgets.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.ySHHxwgY5C: data
+/tmp/tmp.jiFWzZRUin: data
 Button RadioCheckToggle
 Elevation*formBackgroundFocused$BACKGROUND_FOCUSED,formBackgroundDisabled&BACKGROUND_DISABLED*formBackgroundDefault$BACKGROUND_DEFAULT
 BORDER_DEFAULT&formBackgroundError BACKGROUND_ERROR$formBorderDisabled
@@ -4711,7 +4711,7 @@ action_sheet0beginRenderWithStringKey"setAttributeStyle
 
 --- FILE: work/assets/base/assets__chatgpt_health_connect_permissions.valdimodule ---
 work/assets/base/assets__chatgpt_health_connect_permissions.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.WK7HT05Kuw: data
+/tmp/tmp.QkPTbbDOa1: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_health_connect_permissions", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_health_connect_permissions", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_health_connect_permissions", "strings/strings-zh-Hant.json");
@@ -4835,7 +4835,7 @@ s permission sheet for the displayed scopes."},"health_connect_cycling_pedaling_
 
 --- FILE: work/assets/base/assets__chatgpt_commerce_reporting.valdimodule ---
 work/assets/base/assets__chatgpt_commerce_reporting.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.0Ff7ZzIcwD: data
+/tmp/tmp.FmQelcE86C: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_commerce_reporting", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_commerce_reporting", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_commerce_reporting", "strings/strings-zh-Hant.json");
@@ -4959,36 +4959,36 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__persistence.valdimodule ---
 work/assets/base/assets__persistence.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.vvED2YaRAK: data
+/tmp/tmp.P9Z6JLQpaQ: data
       "file_system/*": ["../file_system/*"],
       "FileSystem": ["../file_system/src/FileSystemNative"],
 
 --- FILE: work/assets/base/assets__valdi_runtime_bindings.valdimodule ---
 work/assets/base/assets__valdi_runtime_bindings.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.frNfhhPCvG: data
+/tmp/tmp.uvuQpYTiMW: data
 
 --- FILE: work/assets/base/assets__markdown.valdimodule ---
 work/assets/base/assets__markdown.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.QedYg2fG81: data
+/tmp/tmp.rRyAZVZU3d: data
 InvisibleComma
 InvisibleTimes
 
 --- FILE: work/assets/base/assets__dil_cel.valdimodule ---
 work/assets/base/assets__dil_cel.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.gQgmeg3kzq: data
+/tmp/tmp.SZHA8UJzc6: data
 error_message
 error_name isLoggingEnabled
 slice() endRslice() returned original value because "$" is not sliceable`localeNumberToString() defaulted invalid value """ to empty string`localeStringToNumber() defaulted invalid value "blocaleConvertCurrency() defaulted invalid value "`localeConvertCurrency() defaulted invalid rate "`localeFormatCurrency() defaulted invalid value ",formatSigFigs() digits(Significant digits ':' must be a positive integer.
 
 --- FILE: work/assets/base/assets__chatgpt_followups.valdimodule ---
 work/assets/base/assets__chatgpt_followups.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.xwdHPThoOt: data
+/tmp/tmp.8SXyPjeTGt: data
 isEnabled
 disabled
 
 --- FILE: work/assets/base/assets__memory_settings_ui.valdimodule ---
 work/assets/base/assets__memory_settings_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.VSZbwYotrl: data
+/tmp/tmp.SqyVdzyS7m: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("memory_settings_ui", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("memory_settings_ui", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("memory_settings_ui", "strings/strings-zh-Hant.json");
@@ -5112,7 +5112,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("mem
 
 --- FILE: work/assets/base/assets__chatgpt_finance_accounts.valdimodule ---
 work/assets/base/assets__chatgpt_finance_accounts.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.BcUIIWrWt2: data
+/tmp/tmp.0PxyadRzci: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_accounts", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_accounts", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_finance_accounts", "strings/strings-zh-Hant.json");
@@ -5236,7 +5236,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__chatgpt_explore_feed.valdimodule ---
 work/assets/base/assets__chatgpt_explore_feed.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.WICs6vK4qX: data
+/tmp/tmp.Kd5jl5giFy: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_explore_feed", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_explore_feed", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_explore_feed", "strings/strings-zh-Hant.json");
@@ -5360,7 +5360,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__custom_instructions_ui.valdimodule ---
 work/assets/base/assets__custom_instructions_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.cBgIC36pLi: data
+/tmp/tmp.E7h55ZPmeu: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("custom_instructions_ui", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("custom_instructions_ui", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("custom_instructions_ui", "strings/strings-zh-Hant.json");
@@ -5484,7 +5484,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cus
 
 --- FILE: work/assets/base/assets__valdi_ui.valdimodule ---
 work/assets/base/assets__valdi_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.7l5rCJzi4o: data
+/tmp/tmp.kEEcbHVlEJ: data
 src/internal/NativeButtonSurface.js
 Rvaldi_ui/src/internal/NativeButtonSurface
 n&NativeButtonSurface
@@ -5608,7 +5608,7 @@ src/components/Button.jsW'
 
 --- FILE: work/assets/base/assets__oai_integration_fixtures.valdimodule ---
 work/assets/base/assets__oai_integration_fixtures.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.nmsxCvOlij: data
+/tmp/tmp.6reHvZ4W4L: data
 Open Memory FAQ 0V8FRvbknW8Z_rYaloai_integration_fixture.web_launcher.open_url.embedded0Open Memory FAQ Embedded ZHSTgrY8zIXSdLrW,oai_core/src/OAITokens8oai_web_launcher/src/openURL8oai_ui/src/components/Button0valdi_core/src/Component(valdi_core/src/Stylefhttps://help.openai.com/articles/8590148-memory-faq
 Button(setViewModelProperty
 scrollNoai_integration_fixture.scroll.carousel 6liWeGWyFVleDVDg 8-XxbGaMxOuqCCdwlThis horizontal scroller does not control page chrome. H3_EnS4twT-rCNRA QHbgtMEndA2TxEdZ H6qccWWOTOTKqETo,oai_core/src/OAITokens8oai_ui/src/components/Button4oai_ui/src/components/Text0valdi_core/src/Component(valdi_core/src/StyleDvaldi_ui/src/components/ScrollViewDvaldi_ui/src/HostScrollViewBinding"StatefulComponent
@@ -5662,7 +5662,7 @@ setUserLocationEnabled(showUserLocation);
 
 --- FILE: work/assets/base/assets__chatgpt_maps.valdimodule ---
 work/assets/base/assets__chatgpt_maps.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.HxNar7Eijl: data
+/tmp/tmp.lEYgmq2Wbk: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_maps", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_maps", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_maps", "strings/strings-zh-Hant.json");
@@ -5786,17 +5786,17 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__valdi_http.valdimodule ---
 work/assets/base/assets__valdi_http.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.KZtfkR6CAf: data
+/tmp/tmp.Z9zdthtR0J: data
 sendResponse
 send
 
 --- FILE: work/assets/base/assets__oai_crypto.valdimodule ---
 work/assets/base/assets__oai_crypto.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.RLOc8vl0gb: data
+/tmp/tmp.iCR2fiHhTC: data
 
 --- FILE: work/assets/base/assets__chatgpt_global_search.valdimodule ---
 work/assets/base/assets__chatgpt_global_search.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.v0Qi93UPrO: data
+/tmp/tmp.S42n588PKf: data
 Search gEbAGVYIhBpb9WULDChats, files, images, and projects 5X2XBIiVN8fKxZSU
  xckPSnfhwq9OBzYO4oai_core/src/OAIAttributes*oai_core/src/OAITheme,oai_core/src/OAITokensToai_platform_services/src/OAINetworkClient8oai_ui/src/components/Button8oai_ui/src/components/Column>oai_ui/src/components/PressableBoai_ui/src/components/SearchField4oai_ui/src/components/Text0valdi_core/src/Component*valdi_core/src/Device(valdi_core/src/Style2valdi_core/src/SystemFont"./GlobalSearchApi(./GlobalSearchModels0./GlobalSearchRepository"StatefulComponent
 openedBanner"TextStatusSuccess
@@ -5820,7 +5820,7 @@ mimeType*library_file_category&libraryFileCategory*library_artifact_type&library
 
 --- FILE: work/assets/base/assets__lottie.valdimodule ---
 work/assets/base/assets__lottie.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.hud4bfXLi8: data
+/tmp/tmp.3EQWEuuuYD: data
 frameRate
 advanceRate
 ./NativeLottie isVersionAtLeast<isLottieAnimatedImageSupported.createLottieViewFactory isLoggingEnabled
@@ -5829,7 +5829,7 @@ advanceRate0valdi-animationStartTime$animationStartTime,valdi-animationEndTime a
 
 --- FILE: work/assets/base/assets__olympic_records.valdimodule ---
 work/assets/base/assets__olympic_records.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Gmh7i4C5DQ: data
+/tmp/tmp.PeoJOgQFbZ: data
 sendInstrument
 error isLoggingEnabled
 button
@@ -5842,12 +5842,12 @@ Loading... makeAssetFromUrl isLoggingEnabled
 
 --- FILE: work/assets/base/assets__chatgpt_application.valdimodule ---
 work/assets/base/assets__chatgpt_application.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Uezfd5zBPz: data
+/tmp/tmp.wlJvh5oRuD: data
 Development$ConsumerProductionDsetRendererTracingEnabledByDefault*applicationIdentifier$com.openai.chatgpt0com.openai.chatgpt.debug8com.openai.chat.tuistpreview6com.openai.chatgpt.internal
 
 --- FILE: work/assets/base/assets__dil_plot.valdimodule ---
 work/assets/base/assets__dil_plot.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.RHU0HoYZDk: data
+/tmp/tmp.lLIpojunbr: data
 touchEnabled
 button
 buttons
@@ -5856,7 +5856,7 @@ visibility
 
 --- FILE: work/assets/base/assets__dil_renderer.valdimodule ---
 work/assets/base/assets__dil_renderer.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.aoVXS7bwfH: data
+/tmp/tmp.h0jL1MoBP8: data
 runtime$getCurrentPlatformBisContinuousTraceRecordingEnabled
 complete(originatingMessageId
 getMessageId
@@ -5888,7 +5888,7 @@ statusMessage
 
 --- FILE: work/assets/base/assets__math_jax.valdimodule ---
 work/assets/base/assets__math_jax.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.TbNZjV1bVr: data
+/tmp/tmp.gVHd8lZqYP: data
 file://
 file:///
 StyleJsonSheet
@@ -6012,7 +6012,7 @@ cssRules isLoggingEnabled
 
 --- FILE: work/assets/base/assets__oai_attachments.valdimodule ---
 work/assets/base/assets__oai_attachments.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.xBMC4MKTbv: data
+/tmp/tmp.562JTX1Xgd: data
 src/AttachmentTypes.js
 Foai_attachments/src/AttachmentTypes
 __esModule8EMPTY_ATTACHMENT_DRAFT_STATE
@@ -6040,7 +6040,7 @@ attachment-
 
 --- FILE: work/assets/base/assets__chatgpt_finance.valdimodule ---
 work/assets/base/assets__chatgpt_finance.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.sV9SWvJGnv: data
+/tmp/tmp.tFdlVYjKw8: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_finance", "strings/strings-zh-Hant.json");
@@ -6164,7 +6164,7 @@ s tax documents."},"finance_tax_documents_title":{"defaultMessage":"
 
 --- FILE: work/assets/base/assets__chatgpt_finance_transactions.valdimodule ---
 work/assets/base/assets__chatgpt_finance_transactions.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.GMtv7USKft: data
+/tmp/tmp.TyzLsT7Xmr: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_transactions", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_finance_transactions", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_finance_transactions", "strings/strings-zh-Hant.json");
@@ -6288,7 +6288,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__oai_ui.valdimodule ---
 work/assets/base/assets__oai_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.j0mWyEJ4e5: data
+/tmp/tmp.qQnDyLBZBa: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("oai_ui", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("oai_ui", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("oai_ui", "strings/strings-zh-Hant.json");
@@ -6412,7 +6412,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("oai
 
 --- FILE: work/assets/base/assets__oai_conversation.valdimodule ---
 work/assets/base/assets__oai_conversation.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.cVR08s8QeW: data
+/tmp/tmp.b3E0nJZBYb: data
 Save image$arrow.down.to.line ZNfSyhNjF3P6JPDi MPmAzrO_YzjihQkX4image-viewer.save-feedback T804-mmVkAHnrTSa T2u3tTnWNYlONhCG<dil_icon_assets/src/IconAssets*oai_core/src/OAITheme,oai_core/src/OAITokensNoai_ui/src/components/ActivityIndicator8oai_ui/src/components/Button4oai_ui/src/components/Text0valdi_core/src/Component2valdi_core/src/ElementRef(valdi_core/src/Style8valdi_ui/src/ControlMaterial*valdi_ui/src/PlatformDvaldi_ui/src/components/IconButtonBvaldi_ui/src/components/Pressable@valdi_ui/src/components/SafeAreaRvaldi_ui/src/components/ZoomableImageView"StatefulComponent"onViewModelUpdate
 feedbackMessage
 saveMessage
@@ -6537,7 +6537,7 @@ Sending
 
 --- FILE: work/assets/base/assets__collaborative_editor.valdimodule ---
 work/assets/base/assets__collaborative_editor.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.dgBLzNqAmW: data
+/tmp/tmp.vQlbECIrpr: data
 __decorate
 close isLoggingEnabled
 complete isLoggingEnabled
@@ -6662,7 +6662,7 @@ delimiterEnd
 
 --- FILE: work/assets/base/assets__valdi_core.valdimodule ---
 work/assets/base/assets__valdi_core.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.dqwGRqfLTq: data
+/tmp/tmp.e8Va1LENwt: data
 __esModuleBisRendererTracingEnabledByDefaultDsetRendererTracingEnabledByDefault&startTraceRecording$stopTraceRecording<stopTraceRecordingWithMetadata.collectContinuousTraces$isTracingSupportedBisContinuousTraceRecordingEnabledDsetContinuousTraceRecordingEnabled
 __esModule*enumeratePropertyList
 __decorate
@@ -6786,7 +6786,7 @@ onMessage
 
 --- FILE: work/assets/base/assets__oai_platform_services.valdimodule ---
 work/assets/base/assets__oai_platform_services.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.G7LPGKrEwp: data
+/tmp/tmp.0A5ye3J0cn: data
 setMuted isLoggingEnabled
 release isLoggingEnabled
 Sending
@@ -6807,13 +6807,13 @@ service"releaseNativeRefs isLoggingEnabled
 
 --- FILE: work/assets/base/assets__ecosystem_instrumentation.valdimodule ---
 work/assets/base/assets__ecosystem_instrumentation.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.gGSa2sE00e: data
+/tmp/tmp.aJHiYHdsTj: data
 __esModule$sendEcosystemEvent
 sendInstrument
 
 --- FILE: work/assets/base/assets__dil_icon_assets.valdimodule ---
 work/assets/base/assets__dil_icon_assets.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Q0zVe9xuwi: data
+/tmp/tmp.IUZBaNhq5f: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_icon_assets", "src/IconResourceKeyOverrides.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("dil_icon_assets", "src/IconResourceKeyOverrides.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("dil_icon_assets", "src/IconResourceKeyOverrides.json");
@@ -6937,12 +6937,12 @@ file_cog
 
 --- FILE: work/assets/base/assets__coreutils.valdimodule ---
 work/assets/base/assets__coreutils.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.Rr1ypNDfMB: data
+/tmp/tmp.SUhiJi5VJz: data
 isVisibleAt*countGraphemeClusters
 
 --- FILE: work/assets/base/assets__web_platform.valdimodule ---
 work/assets/base/assets__web_platform.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.YmpIIjh2CX: data
+/tmp/tmp.YPHdJUans2: data
 ../../../../../../../../execroot/openai-xplat/bazel-out/k8-opt-exec-ST-2df9c00a4d53/bin/external/valdi/bzl/valdi/npm/node_modules/.aspect_rules_js/whatwg-url@17.1.2_at_noble_hashes_2.3.0/node_modules/whatwg-url/index.js2ByteLengthQueuingStrategy(CountQueuingStrategy8ReadableByteStreamController
 file
 isSpecialScheme2isSpecialSchemeExceptFile
@@ -6988,7 +6988,7 @@ subtleCrypto0Invalid Crypto receiver.@Expected an integer typed array."TypeMisma
 
 --- FILE: work/assets/base/assets__visualization_renderer.valdimodule ---
 work/assets/base/assets__visualization_renderer.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.NDRzD13x93: data
+/tmp/tmp.prnvEEF2Jk: data
 handleMessage
 onMessage
 MAX_RENDER_SIZE0VisualizationMessageType4parseVisualizationResponse*../VisualizationTypes
@@ -7101,12 +7101,12 @@ Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,
 
 --- FILE: work/assets/base/assets__svg.valdimodule ---
 work/assets/base/assets__svg.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.90zeL0w5xA: data
+/tmp/tmp.I5ZkaHLWot: data
 isDestroyed isLoggingEnabled
 
 --- FILE: work/assets/base/assets__chatgpt_services.valdimodule ---
 work/assets/base/assets__chatgpt_services.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.AhTowDqenU: data
+/tmp/tmp.SY4jlssbSz: data
 fieldsdoai_authentication_session/src/OAIBearerAPIServiceToai_platform_services/src/OAINetworkClient@valdi_core/src/JsonSerialization4/backend-api/files/library@/backend-api/files/library/nodesH/backend-api/files/library/bookmarksL/backend-api/files/library/directories`chatgpt-recall-library-folder-thumbnails-enabled
 requestForLoad:shouldHydrateFolderThumbnails
 Uploads
@@ -7230,19 +7230,19 @@ consume8is_thinking_preamble_message
 
 --- FILE: work/assets/base/assets__oai_reasoning_api.valdimodule ---
 work/assets/base/assets__oai_reasoning_api.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.YlUlFINMnD: data
+/tmp/tmp.z73k8U7ZsN: data
 
 --- FILE: work/assets/base/assets__olympic_health_home.valdimodule ---
 work/assets/base/assets__olympic_health_home.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.deGM1S3Yz6: data
+/tmp/tmp.y8VZxGpz32: data
 
 --- FILE: work/assets/base/assets__oai_device_integrity.valdimodule ---
 work/assets/base/assets__oai_device_integrity.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.qhokNGb0Mv: data
+/tmp/tmp.2lpD5Ttziu: data
 
 --- FILE: work/assets/base/assets__chatgpt_health.valdimodule ---
 work/assets/base/assets__chatgpt_health.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.KoGFBOc8br: data
+/tmp/tmp.f1jr6UD1gm: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_health", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_health", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_health", "strings/strings-zh-Hant.json");
@@ -7366,11 +7366,11 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__oai_celsius.valdimodule ---
 work/assets/base/assets__oai_celsius.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.aK1ccNApDH: data
+/tmp/tmp.CevJX6INPN: data
 
 --- FILE: work/assets/base/assets__chatgpt_maltese.valdimodule ---
 work/assets/base/assets__chatgpt_maltese.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.NpkVLpEsEJ: data
+/tmp/tmp.QeXpyzCKij: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_maltese", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_maltese", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_maltese", "strings/strings-zh-Hant.json");
@@ -7494,7 +7494,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__platform_native_ui.valdimodule ---
 work/assets/base/assets__platform_native_ui.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.40NOIRGK2x: data
+/tmp/tmp.7HAZvfegYE: data
 isEnabled(setAttributeFunction
 sliderEnabled$setAttributeNumber
 enabled(setAttributeFunction
@@ -7502,7 +7502,7 @@ sliderEnabled
 
 --- FILE: work/assets/base/assets__markdown_diff.valdimodule ---
 work/assets/base/assets__markdown_diff.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.iIjAffr04V: data
+/tmp/tmp.WbjLiypSJ3: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("markdown_diff", "runtime_bundle/THIRD_PARTY_NOTICES.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("markdown_diff", "runtime_bundle/THIRD_PARTY_NOTICES.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("markdown_diff", "runtime_bundle/THIRD_PARTY_NOTICES.json");
@@ -7592,7 +7592,7 @@ entriesXLive Note metadata exceeds the 256 KiB limit
 
 --- FILE: work/assets/base/assets__valdi_webview.valdimodule ---
 work/assets/base/assets__valdi_webview.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.jzSeJP1zJZ: data
+/tmp/tmp.XuZybl7s22: data
 
 --- FILE: work/assets/base/assets__mapbox.js ---
 work/assets/base/assets__mapbox.js: JavaScript source, Unicode text, UTF-8 text
@@ -7670,11 +7670,11 @@ work/assets/base/assets__dil_map__mapbox-valdi-bridge.js: JavaScript source, ASC
 
 --- FILE: work/assets/base/assets__oai_voice_service.valdimodule ---
 work/assets/base/assets__oai_voice_service.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.VAXCCNFjEy: data
+/tmp/tmp.pItfRKg3JH: data
 
 --- FILE: work/assets/base/assets__dil_compiler.valdimodule ---
 work/assets/base/assets__dil_compiler.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.GKvdHZRVF0: data
+/tmp/tmp.NU2HH3ZiLq: data
 visible
 Invalid Show node: "visible" must be a boolean, breakpoint token, or breakpoint map..unwrapDILWidgetRenderer,ShowElseWidgetRenderer
 withProperty isLoggingEnabled
@@ -7693,16 +7693,16 @@ __compressed isVersionAtLeast&gunzipUtf8WithLimit
 
 --- FILE: work/assets/base/assets__cel.valdimodule ---
 work/assets/base/assets__cel.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.cvgmK5USDv: data
+/tmp/tmp.aSTqDNuiwu: data
 split() limit$CELEvaluationErrorZstring() expects a boolean, number, or string0Expected string receiver
 
 --- FILE: work/assets/base/assets__json_patch.valdimodule ---
 work/assets/base/assets__json_patch.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.VKopYmkrZW: data
+/tmp/tmp.Vb5S9O4hGJ: data
 
 --- FILE: work/assets/base/assets__chatgpt_wallet_approval.valdimodule ---
 work/assets/base/assets__chatgpt_wallet_approval.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.8yr69VCEWs: data
+/tmp/tmp.0RG522OTjh: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_approval", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_approval", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_wallet_approval", "strings/strings-zh-Hant.json");
@@ -7826,7 +7826,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__chatgpt_library.valdimodule ---
 work/assets/base/assets__chatgpt_library.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.TgiSefATwQ: data
+/tmp/tmp.r6f7AG4umo: data
 Create AC9XXIimUTvBIpCibchatgpt_services/src/library/ChatGPTLibraryClient<dil_icon_assets/src/IconAssets4oai_core/src/OAIAttributes*oai_core/src/OAITheme,oai_core/src/OAITokensNoai_ui/src/components/ActivityIndicatorPoai_ui/src/components/AuthenticatedImage8oai_ui/src/components/Button8oai_ui/src/components/Dialog4oai_ui/src/components/Icon@oai_ui/src/components/IconButton6oai_ui/src/components/Image>oai_ui/src/components/PressableBoai_ui/src/components/SearchFieldFoai_ui/src/components/SelectionMenu4oai_ui/src/components/Text<oai_ui/src/components/TextArea0valdi_core/src/Component*valdi_core/src/Device(valdi_core/src/Style2valdi_core/src/SystemFont0./ChatGPTLibraryFixtures
 Files
 renderSearch&renderStorageBanner
@@ -7872,7 +7872,7 @@ New files can
 
 --- FILE: work/assets/base/assets__latex.valdimodule ---
 work/assets/base/assets__latex.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.GtrHAP0d9a: data
+/tmp/tmp.PPEuUDRO7l: data
 __esModule*NATIVE_LATEX_RENDERER<math_renderer/src/MathRenderer6latex/src/LatexRenderErrors@valdi_tsx/src/CompilerIntrinsics(renderMathExpression isVersionAtLeast6readLatexRenderErrorMessage,createLatexRenderError6readMathRenderFailureReason6readLatexParseFailureReason8readLatexLayoutFailureReason
 viewModel*webLatexRendererClass isLoggingEnabled
 warn isVersionAtLeastFFailed to render LaTeX expression. 6readLatexRenderErrorMessage8readLatexRenderFailureReason
@@ -7882,7 +7882,7 @@ max$MathSvgRenderError,createLatexRenderError6readLatexRenderErrorMessage6readLa
 
 --- FILE: work/assets/base/assets__chatgpt_family.valdimodule ---
 work/assets/base/assets__chatgpt_family.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.kPJho1ZcPu: data
+/tmp/tmp.qOXZr5ISkK: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_family", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_family", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_family", "strings/strings-zh-Hant.json");
@@ -8006,7 +8006,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__chatgpt_wallet_core.valdimodule ---
 work/assets/base/assets__chatgpt_wallet_core.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.5xgwAx1q1r: data
+/tmp/tmp.kwVjGe31D0: data
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_core", "strings/strings-zh-Hant.json");
 exports.default = JSON.parse(require('valdi_core/src/Valdi').getModuleFileEntryAsString("chatgpt_wallet_core", "strings/strings-zh-Hant.json"));
 exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("chatgpt_wallet_core", "strings/strings-zh-Hant.json");
@@ -8130,7 +8130,7 @@ exports.default = require('valdi_core/src/Valdi').getModuleFileEntryAsBytes("cha
 
 --- FILE: work/assets/base/assets__native_menu.valdimodule ---
 work/assets/base/assets__native_menu.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.fG1iNFZngC: data
+/tmp/tmp.j5sGYbI8Wm: data
 push(addAssetLoadObserver isLoggingEnabled
 src/NativeMenuButton.js
 I@native_menu/src/NativeMenuButton
@@ -8151,13 +8151,13 @@ enabled
 
 --- FILE: work/assets/base/assets__valdi_ui_theme.valdimodule ---
 work/assets/base/assets__valdi_ui_theme.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.1buGnf9PYZ: data
+/tmp/tmp.3JvuUHIJqb: data
 disabled
 onDisabled
 
 --- FILE: work/assets/base/assets__oai_authentication_session.valdimodule ---
 work/assets/base/assets__oai_authentication_session.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.ZNZ4GLhOlk: data
+/tmp/tmp.pGJmpRjt0m: data
 src/generated/ChatGPTAuthenticationApiClient.js
 oai_authentication_session/src/generated/ChatGPTAuthenticationApiClient
 send
@@ -8178,7 +8178,7 @@ work/assets/base/assets__latex.js: ASCII text
 
 --- FILE: work/assets/base/assets__chatgpt_multiplayer.valdimodule ---
 work/assets/base/assets__chatgpt_multiplayer.valdimodule: Zstandard compressed data (v0.8+), Dictionary ID: None
-/tmp/tmp.GBbycF9o7t: data
+/tmp/tmp.MXegrMS9IL: data
 connect isLoggingEnabled
 send&removeEventListener,SOCKET_CLOSE_REQUESTED
 datahThe multiplayer gateway sent an unsupported message.

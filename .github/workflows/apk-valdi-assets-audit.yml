@@ -309,7 +309,7 @@ jobs:
                   print(f"DEX-ERROR {apk}: {e}"); continue
               with z:
                   for dex in z.namelist():
-                      if not re.fullmatch(r"classes[0-9]*\\.dex",os.path.basename(dex)): continue
+                      if not re.fullmatch(r"classes[0-9]*\.dex",os.path.basename(dex)): continue
                       data=z.read(dex)
                       emitted=0
                       for needle in dex_needles:
@@ -439,9 +439,7 @@ jobs:
               "src/api/composer/ComposerPlugin.js",
               "src/api/composer/ComposerAttachmentPlugin.js",
               "src/api/composer/ComposerPermissionPlugin.js",
-              "src/api/composer/ComposerModelPlugin.js"
-            ],
-            "oai_conversation":[
+              "src/api/composer/ComposerModelPlugin.js",
               "src/components/ConversationView.js",
               "src/internal/conversation/ConversationPresenter.js",
               "src/internal/conversation/ConversationRenderModel.js",

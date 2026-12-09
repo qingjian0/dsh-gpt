@@ -249,6 +249,69 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Scan all Valdi modules for composer host state owners
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > reports/valdi-composer-host-scan.txt
+          import glob,os,struct,subprocess,re
+          needles=[
+            b"submitEnabled",b"onSubmit",b"prepareForResponse",
+            b"canSubmit",b"canSend",b"Composer.submit",
+            b"first_rate_limit_nux",b"rate_limit",b"GlobalLimitsExceeded",
+            b"composer",b"disabledReason",b"canPick"
+          ]
+          strong={b"submitEnabled",b"onSubmit",b"prepareForResponse",b"canSubmit",b"canSend",
+                  b"first_rate_limit_nux",b"rate_limit",b"GlobalLimitsExceeded"}
+          paths=glob.glob("work/assets/**/assets__*.valdimodule",recursive=True)
+          print(f"module_count={len(paths)}")
+          for path in sorted(paths):
+              try: raw=subprocess.check_output(["zstd","-qdc",path])
+              except Exception as e:
+                  print(f"ERROR {path}: {e}"); continue
+              if len(raw)<8: continue
+              magic,total=struct.unpack_from("<II",raw,0)
+              if magic!=0x0100C633: continue
+              end=min(len(raw),8+total); off=8
+              while off+4<=end:
+                  nr=struct.unpack_from("<I",raw,off)[0]; off+=4
+                  nl=nr&0x7fffffff
+                  if nl>end-off: break
+                  name=raw[off:off+nl].decode("utf-8","replace"); off+=nl
+                  if nr&0x80000000: off+=(4-nl%4)%4
+                  if off+4>end: break
+                  dr=struct.unpack_from("<I",raw,off)[0]; off+=4
+                  dl=dr&0x7fffffff
+                  if dl>end-off: break
+                  payload=raw[off:off+dl]; off+=dl
+                  if dr&0x80000000: off+=(4-dl%4)%4
+                  hits=[n for n in needles if n.lower() in payload.lower()]
+                  if not hits: continue
+                  if not (any(n in strong for n in hits) or (b"composer" in hits and b"onSubmit" in hits)):
+                      continue
+                  print(f"\nMODULE {os.path.basename(path)} ENTRY {name} size={dl} hits={','.join(x.decode('ascii','replace') for x in hits)}")
+                  emitted=0
+                  for n in hits:
+                      start=0
+                      while True:
+                          pos=payload.lower().find(n.lower(),start)
+                          if pos<0: break
+                          lo=max(0,pos-180); hi=min(len(payload),pos+260)
+                          print(f"  +0x{pos:x}: {payload[lo:hi].decode('utf-8','replace')!r}")
+                          emitted+=1; start=pos+len(n)
+                          if emitted>=16: break
+                      if emitted>=16: break
+          PY
+          {
+            echo "## Cross-module composer host-state scan"
+            echo
+            echo "All Valdi modules were scanned for submitEnabled/onSubmit/rate-limit ownership clues; this is static byte-string evidence, not proof of runtime causality."
+            echo '~~~text'
+            head -c 45000 reports/valdi-composer-host-scan.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Disassemble target Valdi QuickJS bytecode with matching engine
         shell: bash
         run: |

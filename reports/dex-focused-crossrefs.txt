@@ -1,0 +1,353 @@
+JAVA_FILES=44954
+
+===== TERM FileUploadRateLimitException =====
+
+--- work/jadx-out/sources/com/openai/feature/conversations/upload/FileUploadRateLimitException.java ---
+2: 
+3: /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+4: /* JADX INFO: loaded from: classes6.dex */
+5: @kotlin.Metadata(d1 = {"\u0000\u000e\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b\u0007\u0018\u00002\u00060\u0001j\u0002`\u0002¨\u0006\u0003"}, d2 = {"Lcom/openai/feature/conversations/upload/FileUploadRateLimitException;", "Ljava/lang/IllegalStateException;", "Lkotlin/IllegalStateException;", "public"}, k = 1, mv = {2, 4, 0}, xi = 48)
+6: public final class FileUploadRateLimitException extends java.lang.IllegalStateException {
+7:     public final defpackage.h2v a;
+8: 
+9:     public FileUploadRateLimitException(defpackage.h2v h2vVar) {
+10:         super("File upload rate limited");
+5: @kotlin.Metadata(d1 = {"\u0000\u000e\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b\u0007\u0018\u00002\u00060\u0001j\u0002`\u0002¨\u0006\u0003"}, d2 = {"Lcom/openai/feature/conversations/upload/FileUploadRateLimitException;", "Ljava/lang/IllegalStateException;", "Lkotlin/IllegalStateException;", "public"}, k = 1, mv = {2, 4, 0}, xi = 48)
+6: public final class FileUploadRateLimitException extends java.lang.IllegalStateException {
+7:     public final defpackage.h2v a;
+8: 
+9:     public FileUploadRateLimitException(defpackage.h2v h2vVar) {
+10:         super("File upload rate limited");
+11:         this.a = h2vVar;
+12:     }
+13: }
+TERM_HITS=2
+
+===== TERM PendingAttachmentRateLimitedException =====
+
+--- work/jadx-out/sources/com/openai/feature/conversations/impl/coordinator/PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException.java ---
+2: 
+3: /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+4: /* JADX INFO: loaded from: classes6.dex */
+5: @kotlin.Metadata(d1 = {"\u0000\f\n\u0000\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b\u0001\u0018\u00002\u00060\u0001j\u0002`\u0002¨\u0006\u0003"}, d2 = {"com/openai/feature/conversations/impl/coordinator/PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException", "Ljava/lang/Exception;", "Lkotlin/Exception;", "impl"}, k = 1, mv = {2, 4, 0}, xi = 48)
+6: public final class PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException extends java.lang.Exception {
+7: }
+TERM_HITS=1
+
+===== TERM FileServiceException =====
+
+--- work/jadx-out/sources/com/openai/files/api/FileServiceException.java ---
+2: 
+3: /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+4: /* JADX INFO: loaded from: classes2.dex */
+5: @kotlin.Metadata(d1 = {"\u0000\u0010\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0002\b\u0007\u0018\u00002\u00060\u0001j\u0002`\u0002:\u0001\u0003¨\u0006\u0004"}, d2 = {"Lcom/openai/files/api/FileServiceException;", "Ljava/lang/Exception;", "Lkotlin/Exception;", "yh90", "public"}, k = 1, mv = {2, 4, 0}, xi = 48)
+6: public final class FileServiceException extends java.lang.Exception {
+7:     public final java.lang.String a;
+8:     public final defpackage.yh90 b;
+9: 
+10:     /* JADX WARN: Illegal instructions before constructor call */
+7:     public final java.lang.String a;
+8:     public final defpackage.yh90 b;
+9: 
+10:     /* JADX WARN: Illegal instructions before constructor call */
+11:     public FileServiceException(java.lang.String str, java.lang.String str2, java.lang.Throwable th, defpackage.yh90 yh90Var, int i) {
+12:         str = (i & 1) != 0 ? null : str;
+13:         th = (i & 4) != 0 ? null : th;
+14:         yh90Var = (i & 8) != 0 ? null : yh90Var;
+15:         super(str, th);
+
+--- work/jadx-out/sources/defpackage/on90.java ---
+2: 
+3: /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+4: /* JADX INFO: loaded from: classes6.dex */
+5: public final class on90 implements defpackage.pn90 {
+6:     public final com.openai.files.api.FileServiceException a;
+7:     public final java.lang.String b;
+8: 
+9:     public on90(com.openai.files.api.FileServiceException fileServiceException, java.lang.String str) {
+10:         this.a = fileServiceException;
+5: public final class on90 implements defpackage.pn90 {
+6:     public final com.openai.files.api.FileServiceException a;
+7:     public final java.lang.String b;
+8: 
+9:     public on90(com.openai.files.api.FileServiceException fileServiceException, java.lang.String str) {
+10:         this.a = fileServiceException;
+11:         this.b = str;
+12:     }
+13: 
+
+--- work/jadx-out/sources/defpackage/pj90.java ---
+26:         java.lang.String strF2;
+27:         java.lang.String strA;
+28:         java.lang.String str3;
+29:         java.lang.Throwable th = dhq0Var.a;
+30:         if (!(th instanceof com.openai.files.api.FileServiceException)) {
+31:             if (th instanceof com.openai.network.ApiServiceError) {
+32:                 str2 = ((com.openai.network.ApiServiceError) th).c;
+33:             } else {
+34:                 str = null;
+37:                 strF = f(context, str);
+38:             } else {
+39:                 strF = null;
+40:             }
+41:             if (th instanceof com.openai.files.api.FileServiceException) {
+42:                 return new defpackage.t2e1(th, (java.lang.Integer) null, strF, false, (java.lang.String) null, (java.lang.String) null, str, 186);
+43:             }
+44:             if ((th instanceof com.openai.network.ApiServiceError) || strF == null) {
+45:                 return null;
+60:                 strA = str3;
+61:             }
+62:             return new defpackage.t2e1(th, numValueOf, strF, z, strF2, strA, str, 128);
+63:         }
+64:         str2 = ((com.openai.files.api.FileServiceException) th).a;
+65:         str = str2;
+66:         if (str != null) {
+67:             strF = f(context, str);
+68:         } else {
+67:             strF = f(context, str);
+68:         } else {
+69:             strF = null;
+70:         }
+71:         if (th instanceof com.openai.files.api.FileServiceException) {
+72:             return new defpackage.t2e1(th, (java.lang.Integer) null, strF, false, (java.lang.String) null, (java.lang.String) null, str, 186);
+73:         }
+74:         if (th instanceof com.openai.network.ApiServiceError) {
+75:         }
+TERM_HITS=8
+
+===== TERM FileDownloadLimitExceeded =====
+
+--- work/jadx-out/sources/com/openai/files/FileDownloadLimitExceeded.java ---
+2: 
+3: /* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
+4: /* JADX INFO: loaded from: classes4.dex */
+5: @kotlin.Metadata(d1 = {"\u0000\n\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\b\u0007\u0018\u00002\u00020\u0001¨\u0006\u0002"}, d2 = {"Lcom/openai/files/FileDownloadLimitExceeded;", "Ljava/io/IOException;", "public"}, k = 1, mv = {2, 4, 0}, xi = 48)
+6: public final class FileDownloadLimitExceeded extends java.io.IOException {
+7: }
+
+--- work/jadx-out/sources/defpackage/pj90.java ---
+172:             int r7 = (r11 > r7 ? 1 : (r11 == r7 ? 0 : -1))
+173:             if (r7 > 0) goto L86
+174:             goto L98
+175:         L86:
+176:             com.openai.files.FileDownloadLimitExceeded r11 = new com.openai.files.FileDownloadLimitExceeded
+177:             long r12 = r6.longValue()
+178:             java.lang.String r14 = "Download exceeds "
+179:             java.lang.String r0 = " bytes"
+180:             java.lang.String r12 = defpackage.c1v0.i(r12, r14, r0)
+TERM_HITS=2
+
+===== TERM SendEnabled =====
+
+--- work/jadx-out/sources/defpackage/pk51.java ---
+4: /* JADX INFO: loaded from: classes.dex */
+5: public enum pk51 {
+6:     b("VoiceIntegratedUxOff"),
+7:     c("VoiceIntegratedUxLoading"),
+8:     d("SendEnabled"),
+9:     e("SendDisabled"),
+10:     f("Stop");
+11: 
+12:     public final java.lang.Integer a;
+TERM_HITS=1
+
+===== TERM SendDisabled =====
+
+--- work/jadx-out/sources/defpackage/pk51.java ---
+5: public enum pk51 {
+6:     b("VoiceIntegratedUxOff"),
+7:     c("VoiceIntegratedUxLoading"),
+8:     d("SendEnabled"),
+9:     e("SendDisabled"),
+10:     f("Stop");
+11: 
+12:     public final java.lang.Integer a;
+13: 
+TERM_HITS=1
+
+===== TERM hasSeenSoftLimitModal =====
+
+--- work/jadx-out/sources/defpackage/pt3.java ---
+11:         a = pt3Var;
+12:         kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("QY9IXVtgIcTRgGAnKIWKCB5A19X31NTHmYglmJ7aPGk=", pt3Var, 8);
+13:         pluginGeneratedSerialDescriptor.l("hasSeenWelcomeBackModal", true);
+14:         pluginGeneratedSerialDescriptor.l("hasSeenNewConversationDialog", true);
+15:         pluginGeneratedSerialDescriptor.l("hasSeenSoftLimitModal", true);
+16:         pluginGeneratedSerialDescriptor.l("hasUserLoggedInBefore", true);
+17:         pluginGeneratedSerialDescriptor.l("userMessageCount", true);
+18:         pluginGeneratedSerialDescriptor.l("hasAcceptedNoAuthDisclosure", true);
+19:         pluginGeneratedSerialDescriptor.l("seenAccountDisclosuresFor", true);
+TERM_HITS=1
+
+===== TERM setViewModel( =====
+
+--- work/jadx-out/sources/com/snap/valdi/views/ValdiGeneratedRootView.java ---
+27:         }
+28:         return viewmodeltype;
+29:     }
+30: 
+31:     public final void setViewModel(ViewModelType viewmodeltype) {
+32:         setViewModelUntyped(viewmodeltype);
+33:     }
+34: 
+35:     public /* synthetic */ ValdiGeneratedRootView(java.lang.String str, defpackage.i9e0 i9e0Var, java.lang.Object obj, java.lang.Object obj2, defpackage.h2g1 h2g1Var, kotlin.jvm.functions.Function1 function1, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker) {
+
+--- work/jadx-out/sources/com/snapchat/client/valdi/NativeBridge.java ---
+262:     public static native void setValueForAttribute(long j, java.lang.String str, java.lang.Object obj, boolean z);
+263: 
+264:     public static native void setViewInflationEnabled(long j, boolean z);
+265: 
+266:     public static native void setViewModel(long j, java.lang.Object obj);
+267: 
+268:     public static native void setVisibleViewport(long j, long j2, int i, int i2, int i3, int i4, boolean z);
+269: 
+270:     public static native void setWaitForLayoutBeforeCommittingAnimations(long j, boolean z);
+
+--- work/jadx-out/sources/defpackage/g9e0.java ---
+20:     void registerOnLayoutDirty(java.lang.Runnable runnable);
+21: 
+22:     void setRootView(com.snap.valdi.views.ValdiRootView valdiRootView);
+23: 
+24:     void setViewModel(java.lang.Object obj);
+25: 
+26:     void setVisibleViewport(int i, int i2, int i3, int i4);
+27: 
+28:     void unregisterOnLayoutDirty(java.lang.Runnable runnable);
+TERM_HITS=3
+
+===== TERM setValueForAttribute( =====
+
+--- work/jadx-out/sources/com/snapchat/client/valdi/NativeBridge.java ---
+258:     public static native void setTextAnimatorInvalidationCallback(long j, java.lang.Object obj);
+259: 
+260:     public static native void setUserSession(long j, java.lang.String str);
+261: 
+262:     public static native void setValueForAttribute(long j, java.lang.String str, java.lang.Object obj, boolean z);
+263: 
+264:     public static native void setViewInflationEnabled(long j, boolean z);
+265: 
+266:     public static native void setViewModel(long j, java.lang.Object obj);
+
+--- work/jadx-out/sources/defpackage/f2g1.java ---
+391:     }
+392: 
+393:     @Override // com.snap.valdi.nodes.IValdiViewNode
+394:     public final void k(java.lang.String str, java.lang.Object obj, boolean z) {
+395:         com.snapchat.client.valdi.NativeBridge.setValueForAttribute(getNativeHandle(), str, obj, z);
+396:     }
+397: 
+398:     @Override // com.snap.valdi.nodes.IValdiViewNode
+399:     public final void l(boolean z) {
+TERM_HITS=2
+
+===== TARGETED FILE-NAME CANDIDATES =====
+android/net/http/UploadDataProvider.java
+androidx/compose/runtime/ComposeRuntimeError.java
+androidx/datastore/core/DirectBootUsageException.java
+com/google/android/gms/fido/fido2/api/common/Attachment$UnsupportedAttachmentException.java
+com/google/firebase/messaging/SendException.java
+com/openai/deeplinks/SendGridUniversalLinkResolutionException.java
+com/openai/feature/codexremote/impl/data/CodexRemoteAppServerSendTimeoutException.java
+com/openai/feature/codexremote/impl/data/CodexRemoteSlingshotSendTimeoutException.java
+com/openai/feature/conversations/impl/api/ConversationNoRemoteIdException.java
+com/openai/feature/conversations/impl/cache/ConversationCacheMissException.java
+com/openai/feature/conversations/impl/coordinator/ConversationNotFoundException.java
+com/openai/feature/conversations/impl/coordinator/ConversationStreamError.java
+com/openai/feature/conversations/impl/coordinator/ConversationTerminatedException.java
+com/openai/feature/conversations/impl/coordinator/PendingAttachmentPreparationHandler$PendingAttachmentRateLimitedException.java
+com/openai/feature/conversations/impl/metrics/ConversationStreamError.java
+com/openai/feature/conversations/upload/FileUploadRateLimitException.java
+com/openai/feature/notification/impl/ConversationNotificationMediaFetchWorker.java
+com/openai/files/FileDownloadLimitExceeded.java
+com/openai/files/FileUploadCancellationException.java
+com/openai/navigation/destinations/Destination$ConversationArtifacts.java
+com/openai/valdi/chatgpt/health/HealthConversationActions.java
+com/openai/valdi/chatgpt/health/HealthConversationDeletionEvents.java
+com/openai/valdi/chatgpt/subscription/pricing/AndroidCancellationUsageContent.java
+com/openai/valdi/chatgpt/subscription/pricing/CancellationUsageActions.java
+com/openai/valdi/chatgpt/subscription/pricing/CancellationUsageRenderObserver.java
+com/openai/valdi/oai/platform/OAIConversationAppearanceColors.java
+com/openai/valdi/websocket/WebSocketLimits.java
+com/openai/valdi/websocket/WebSocketSendCompletion.java
+com/stripe/android/core/exception/RateLimitException.java
+com/stripe/android/model/Source$Usage.java
+com/stripe/android/model/StripeIntent$Usage.java
+com/withpersona/sdk2/inquiry/document/network/DocumentFileUploadResponse.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$DisabledFileTypeError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$FileLimitExceededError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$FileSizeExceededError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$GovernmentIdDimensionSizeError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$MalformedFileError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$MalformedImageError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$MalformedPdfError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$PageLimitExceededError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse$DocumentErrorResponse$UnknownError.java
+com/withpersona/sdk2/inquiry/network/core/GenericFileUploadErrorResponse.java
+com/withpersona/sdk2/inquiry/network/dto/ui/components/InputFileUpload.java
+com/withpersona/sdk2/inquiry/network/upload/UploadResponse.java
+io/ktor/client/plugins/SendCountExceedException.java
+kotlinx/coroutines/channels/ClosedSendChannelException.java
+livekit/org/webrtc/DtmfSender.java
+livekit/org/webrtc/RtpSender.java
+org/chromium/net/UploadDataProvider.java
+org/chromium/net/UploadDataSink.java
+org/java_websocket/exceptions/LimitExceededException.java
+org/java_websocket/exceptions/NotSendableException.java
+protobuf_analytics_events/v1/AccessFlowPasskeyAuthenticatorAttachment.java
+protobuf_analytics_events/v1/AdsRateLimitActionType.java
+protobuf_analytics_events/v1/ChatgptAndroidConversationBubbleLifecycleAction.java
+protobuf_analytics_events/v1/ChatgptAndroidConversationBubbleLifecycleFailureReason.java
+protobuf_analytics_events/v1/ChatgptAndroidConversationBubbleSettingsAction.java
+protobuf_analytics_events/v1/ChatgptAndroidLongConversationNudgeAction.java
+protobuf_analytics_events/v1/ChatgptClientMarkerConversationCacheKind.java
+protobuf_analytics_events/v1/ChatgptClientMarkerConversationCacheOperation.java
+protobuf_analytics_events/v1/ChatgptClientMarkerConversationTurnStartSource.java
+protobuf_analytics_events/v1/ChatgptComposerDisplayEntrypoint.java
+protobuf_analytics_events/v1/ChatgptComposerPluginAdditionActionType.java
+protobuf_analytics_events/v1/ChatgptComposerPluginAdditionTrigger.java
+protobuf_analytics_events/v1/ChatgptComposerPluginMentionMechanism.java
+protobuf_analytics_events/v1/ChatgptComposerPluginTokenActionType.java
+protobuf_analytics_events/v1/ChatgptComposerPluginTokenType.java
+protobuf_analytics_events/v1/ChatgptComposerSuggestionsEventType.java
+protobuf_analytics_events/v1/ChatgptComposerSuggestionsPresentation.java
+protobuf_analytics_events/v1/ChatgptComposerSuggestionsRowStyle.java
+protobuf_analytics_events/v1/ChatgptComposerSystemHintCallback.java
+protobuf_analytics_events/v1/ChatgptComposerSystemHintCallbackSource.java
+protobuf_analytics_events/v1/ChatgptComposerSystemHintDeselectionCause.java
+protobuf_analytics_events/v1/ChatgptConversationBannerDismissSource.java
+protobuf_analytics_events/v1/ChatgptConversationBannerKind.java
+protobuf_analytics_events/v1/ChatgptConversationBannerPresentationType.java
+protobuf_analytics_events/v1/ChatgptConversationDetailsMergeSource.java
+protobuf_analytics_events/v1/ChatgptConversationDraftEventType.java
+protobuf_analytics_events/v1/ChatgptConversationFollowupSuggestionInteractionType.java
+protobuf_analytics_events/v1/ChatgptConversationFollowupSuggestionKind.java
+protobuf_analytics_events/v1/ChatgptConversationFollowupSuggestionSurface.java
+protobuf_analytics_events/v1/ChatgptConversationImageEditButtonTapSurface.java
+protobuf_analytics_events/v1/ChatgptConversationImageLoadingExperienceAppSource.java
+protobuf_analytics_events/v1/ChatgptConversationScrollSurface.java
+protobuf_analytics_events/v1/ChatgptDictationComposerMode.java
+protobuf_analytics_events/v1/ChatgptDictationComposerModeChangeTrigger.java
+protobuf_analytics_events/v1/ChatgptDictationComposerModeEventType.java
+protobuf_analytics_events/v1/ChatgptFileLibraryUploadAction.java
+protobuf_analytics_events/v1/ChatgptFileUploadCancellationReason.java
+protobuf_analytics_events/v1/ChatgptFileUploadCompletionScope.java
+protobuf_analytics_events/v1/ChatgptFileUploadFailureOrigin.java
+protobuf_analytics_events/v1/ChatgptFileUploadFinishedStatus.java
+protobuf_analytics_events/v1/ChatgptFileUploadImageOrigin.java
+protobuf_analytics_events/v1/ChatgptFileUploadValidationRejectionReason.java
+protobuf_analytics_events/v1/ChatgptImagePromptImageUploadSourceType.java
+protobuf_analytics_events/v1/ChatgptNoAuthNewConversationDialogEvent.java
+protobuf_analytics_events/v1/ChatgptRateLimitBannerProductExperience.java
+protobuf_analytics_events/v1/ChatgptShareFlowAttachmentType.java
+protobuf_analytics_events/v1/ChatgptSitesComposerIntent.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionEditClassification.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionEntrypoint.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionInteractionType.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionLifecycleStage.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionSelectionMethod.java
+protobuf_analytics_events/v1/ChatgptSuggestionsFileUploadActionSuggestionVariant.java
+protobuf_analytics_events/v1/ChatgptTboMessageSendAction.java
+protobuf_analytics_events/v1/ChatgptTboMessageSendFailureReason.java
+protobuf_analytics_events/v1/ChatgptTboMessageSendOutcome.java
+protobuf_analytics_events/v1/ChatgptWritingBlockEmailDirectSendAction.java
+CANDIDATE_COUNT=109

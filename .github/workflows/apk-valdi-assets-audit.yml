@@ -454,6 +454,60 @@ jobs:
                   print("GLOBAL_OUTPUT_BUDGET_REACHED")
                   break
           PY
+      - name: Build focused DEX cross-reference report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > reports/dex-focused-crossrefs.txt
+          from pathlib import Path
+          import re
+          root=Path("work/jadx-out/sources")
+          terms=[
+            "FileUploadRateLimitException",
+            "PendingAttachmentRateLimitedException",
+            "FileServiceException",
+            "FileDownloadLimitExceeded",
+            "SendEnabled",
+            "SendDisabled",
+            "hasSeenSoftLimitModal",
+            "setViewModel(",
+            "setValueForAttribute(",
+          ]
+          files=sorted(root.rglob("*.java"))
+          print(f"JAVA_FILES={len(files)}")
+          for term in terms:
+              print(f"\\n===== TERM {term} =====")
+              found=0
+              for p in files:
+                  try: lines=p.read_text(errors="replace").splitlines()
+                  except Exception: continue
+                  hits=[]
+                  for i,line in enumerate(lines):
+                      if term not in line: continue
+                      if "kotlin.Metadata" in line or len(line)>3000: continue
+                      hits.append((i,line))
+                  if not hits: continue
+                  print(f"\\n--- {p} ---")
+                  for i,line in hits[:12]:
+                      lo=max(0,i-4); hi=min(len(lines),i+5)
+                      for j in range(lo,hi):
+                          x=lines[j]
+                          if len(x)>1800: x=x[:1800]+" [LINE_TRUNCATED]"
+                          print(f"{j+1}: {x}")
+                      found+=1
+                      if found>=80:
+                          print("TERM_HIT_LIMIT=80")
+                          break
+                  if found>=80: break
+              print(f"TERM_HITS={found}")
+          print("\\n===== TARGETED FILE-NAME CANDIDATES =====")
+          rx=re.compile(r"upload|attachment|composer|conversation|usage|limit|quota|send",re.I)
+          candidates=[str(p.relative_to(root)) for p in files if rx.search(p.name)]
+          for p in candidates[:1200]: print(p)
+          print(f"CANDIDATE_COUNT={len(candidates)}")
+          PY
+          test -s reports/dex-focused-crossrefs.txt
+          echo "DEX_FOCUSED_CROSSREF_LINES=$(wc -l < reports/dex-focused-crossrefs.txt)"
       - name: Disassemble target Valdi QuickJS bytecode with matching engine
         shell: bash
         run: |

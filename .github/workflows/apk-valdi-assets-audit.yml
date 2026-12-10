@@ -476,7 +476,7 @@ jobs:
           files=sorted(root.rglob("*.java"))
           print(f"JAVA_FILES={len(files)}")
           for term in terms:
-              print(f"\\n===== TERM {term} =====")
+              print(f"\n===== TERM {term} =====")
               found=0
               for p in files:
                   try: lines=p.read_text(errors="replace").splitlines()
@@ -487,7 +487,7 @@ jobs:
                       if "kotlin.Metadata" in line or len(line)>3000: continue
                       hits.append((i,line))
                   if not hits: continue
-                  print(f"\\n--- {p} ---")
+                  print(f"\n--- {p} ---")
                   for i,line in hits[:12]:
                       lo=max(0,i-4); hi=min(len(lines),i+5)
                       for j in range(lo,hi):
@@ -500,7 +500,7 @@ jobs:
                           break
                   if found>=80: break
               print(f"TERM_HITS={found}")
-          print("\\n===== TARGETED FILE-NAME CANDIDATES =====")
+          print("\n===== TARGETED FILE-NAME CANDIDATES =====")
           rx=re.compile(r"upload|attachment|composer|conversation|usage|limit|quota|send",re.I)
           candidates=[str(p.relative_to(root)) for p in files if rx.search(p.name)]
           for p in candidates[:1200]: print(p)
@@ -692,7 +692,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git reset --mixed origin/main
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt reports/dex-targeted-class-context.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt reports/dex-targeted-class-context.txt reports/dex-focused-crossrefs.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else

@@ -629,6 +629,7 @@ jobs:
             "valdi_navigation":[],
             "valdi_platform_alert":[],
             "valdi_ui":[],
+            "oai_ui":[],
             "valdi_core":[]
           }
           os.makedirs("work/qjs-in",exist_ok=True)
@@ -648,7 +649,7 @@ jobs:
               dl=dr&0x7fffffff; payload=raw[off:off+dl]; off+=dl
               if dr&0x80000000: off+=(4-dl%4)%4
               rate_target=(mod=="chatgpt_subscription_pricing" and "first_rate_limit" in name and name.endswith(".js"))
-              core_target=(mod in {"valdi_core","valdi_ui"} and name.endswith(".js"))
+              core_target=(mod in {"valdi_core","valdi_ui","oai_ui"} and name.endswith(".js"))
               app_host_target=(mod in {"chatgpt_application","chatgpt_services","oai_core","valdi_navigation","valdi_platform_alert"} and name.endswith(".js")
                                and re.search(r"conversation|message|chat|application|composer|send|submit|limit|quota|fileupload|streaming|viewmodel|model|host|screen",name,re.I))
               if name in targets or rate_target or core_target or app_host_target:

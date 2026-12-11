@@ -736,6 +736,7 @@ jobs:
             reports/dex-composer-quota-map.txt
             reports/dex-detailed-owner-map.txt
             reports/dex-targeted-class-context.txt
+            reports/native-composer-string-scan.txt
           retention-days: 14
 
       - name: Publish text report
@@ -746,7 +747,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git reset --mixed origin/main
-          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt reports/dex-targeted-class-context.txt reports/dex-focused-crossrefs.txt
+          git add reports/valdi-assets-audit.txt reports/valdi-targeted-analysis.txt reports/valdi-archive-index.txt reports/quickjs-disassembly.txt reports/valdi-composer-host-scan.txt reports/dex-composer-quota-map.txt reports/dex-detailed-owner-map.txt reports/dex-targeted-class-context.txt reports/dex-focused-crossrefs.txt reports/native-composer-string-scan.txt
           if git diff --cached --quiet; then
             echo "No report changes."
           else

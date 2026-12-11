@@ -1,0 +1,137 @@
+NATIVE_LIBRARIES=11
+
+===== MATCHING STRINGS =====
+
+--- work/native-libs/split_config.arm64_v8a/libcapture.so ---
+   4def 5java/lang/Stringcpu.cfs_quota_us
+   e0e0 Background ANRbg anrUser Perceived ANRinput dispatching timed outuser request after errorBroadcast Receiver ANRbroadcast of intentContent Provider ANRcontent provider timeoutApp Registered ANRapp registered timeoutApp Start ANRapp start timeoutfailed to complete startupService ANRexecuting serviceservice.startforeground() not calledshort fgs timeouttimed out while trying to bindjob service timeoutno response to onstopjobno response to onstartjobservice start timeoutruntimelog_uploader.batch_size_bytessleep_mode.api_data_idle_timeout_interval_msclient_kill.unauthenticated_kill_duration_msevent_buffer.total_limit_bytesapi.max_backoff_interval_mssession_replay.screens.interval_msartifact_upload.buffer_byte_limitclient_feature.ios.use_bd_crash_reporterworkflow_attachment.max_owned_filesresource_utilization.reporting_interval_msapi.min_reconnect_interval_msstate.initial_buffer_size_bytesstats.disk_flush_debounce_msinternal_logging.periodic_logs.enabledworkflows.json_path_string_matching_enabledlog_uploader.batch_deadline_mssleep_mode.api_min_reconnect_interval_msevent_buffer.startup_replay_delay_msapi.backoff_multiplier_basis_pointsresource_utilization.battery_level_change_window_msstate.max_capacity_bytesstats.upload_flush_interval_msattachment.max_byteslog_uploader.batch_sizesleep_mode.stats_upload_flush_interval_msclient_kill.generic_kill_duration_msevent_buffer.log_limit_bytesglobal_state.coalesce_window_msapi.initial_backoff_interval_msdevice_command.execution_timeout_mssession_replay.screens.enabledartifact_upload.max_pending_entriescrash_reporting.enablednetwork_quality.network_call_online_indicator_timeout_msplatform_events.enabledsession_capture.streaming_log_countworkflow_attachment.max_owned_bytesresource_utilization.enabledapi.data_idle_timeout_interval_msstate.use_persistent_storagestats.disk_flush_interval_mssession.max_pending_started_sessionsinternal_logging.enabledworkflows.persistence_write_interval_mslog_uploader.streaming_batch_deadline_msevent_buffer.startup_replay_crash_delay_msstate.snapshot_creation_interval_msstats.first_upload_flush_interval_mslog_uploader.retry_countstate.upload_enabledstats.max_aggregated_filesupload_ratelimit.bytes_count_per_periodstate.max_snapshot_countstats.max_aggregation_window_per_file_msupload_ratelimit.period_msstats.max_dynamic_statsworkflows.flush_buffer_lookback_mslog_uploader.min_log_compression_sizestats.global_minimum_upload_interval_msbd_session::persistenceNo variant set for enum ActivityState. Use Option<ActivityState> if this field should be optional.no_inactivity_timeoutinactivity_timeoutsession_idcurrent session ID is unavailablestart_new_sessiontry_current_session_idcurrent_session.pbpending_started_sessions.pbmemory map offset is larger than lengthFrame length overflowzzbd_versioned_kv::versioned_kv_journal::storeInvalid length varintInvalid key length varintKey length overflowInvalid timestamp varintTimestamp length overflowkvcapacity_exceeded_unrecoverablepersistence_fallbackscorrupt deflate stream
+  1206f 0000000000000000000000000000000000000000000000000000000000000000entity not foundpermission deniedconnection refusedconnection resethost unreachablenetwork unreachableconnection abortednot connectedaddress in useaddress not availablenetwork downbroken pipeentity already existsoperation would blocknot a directoryis a directorydirectory not emptyread-only filesystem or storage mediumfilesystem loop or indirection limit (e.g. symlink loop)stale network file handleinvalid input parameterinvalid datatimed outwrite zerono storage spaceseek on unseekable filequota exceededfile too largeresource busyexecutable file busydeadlockcross-device link or renametoo many linksinvalid filenameargument list too longoperation interruptedunsupportedunexpected end of fileout of memoryin progresstoo many open filesother erroruncategorized error00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899-+{
+  16829 smssfalseNotFoundPermissionDeniedConnectionRefusedConnectionResetHostUnreachableNetworkUnreachableConnectionAbortedNotConnectedAddrInUseAddrNotAvailableNetworkDownBrokenPipeAlreadyExistsWouldBlockNotADirectoryIsADirectoryDirectoryNotEmptyReadOnlyFilesystemFilesystemLoopStaleNetworkFileHandleInvalidInputInvalidDataTimedOutWriteZeroStorageFullNotSeekableQuotaExceededFileTooLargeResourceBusyExecutableFileBusyDeadlockCrossesDevicesTooManyLinksInvalidFilenameArgumentListTooLongInterruptedUnsupportedOutOfMemoryInProgressTooManyOpenFilesUncategorized
+
+--- work/native-libs/split_config.arm64_v8a/liblkjingle_peerconnection_so.so ---
+  1800e DroppedFrames.Ratelimiter 
+  1ab9d ()[Llivekit/org/webrtc/VideoEncoder$ResolutionBitrateLimits;
+  330ae DroppedFrames.Ratelimiter
+  373fe WebRTC-DisableRtxRateLimiter
+  3bcc4 ). The app bitrate limits will be used.
+  467a3 , resolution_bitrate_limits = [
+  49e4e Bitrate limits provided by encoder
+  4bd7f WebRTC-DefaultBitrateLimitsKillSwitch
+  4c6ea getResolutionBitrateLimits
+  618ac livekit/org/webrtc/VideoEncoder$ResolutionBitrateLimits
+
+--- work/native-libs/split_config.arm64_v8a/libopenai_xplat_export.so ---
+  42629 nativeGetOnTap
+  45e6d onTap
+  545e9 accessibilityStateDisabled
+  5cab4 onSubmit
+  64986 QuotaExceededError
+  a8794 AccessErrorcannot access a Thread Local Storage value during or after destruction: library/std/src/thread/local.rslibrary/std/src/thread/mod.rsfailed to generate unique thread ID: bitspace exhaustedRUST_BACKTRACElibrary/std/src/sys/os_str/bytes.rslibrary/std/src/ffi/os_str.rsstream did not contain valid UTF-8library/std/src/io/buffered/bufwriter.rsfailed to write the buffered datalibrary/std/src/io/buffered/linewritershim.rsfailed to write whole bufferpermission deniedconnection refusednetwork unreachableconnection abortednot connectedaddress in useaddress not availablenetwork downbroken pipeentity already existsoperation would blocknot a directoryis a directorydirectory not emptyread-only filesystem or storage mediumfilesystem loop or indirection limit (e.g. symlink loop)stale network file handleinvalid input parameterinvalid datatimed outwrite zeroseek on unseekable filequota exceededfile too largeresource busyexecutable file busycross-device link or renametoo many linksargument list too longoperation interruptedunsupportedunexpected end of fileout of memoryin progressother erroruncategorized errorOsmessageErrorCustomerror (os error )failed to fill whole bufferlibrary/std/src/io/stdio.rsfailed printing to stdoutstderrlibrary/std/src/io/mod.rsa formatting trait implementation returned an error when the underlying stream did notadvancing io slices beyond their lengthadvancing IoSlice beyond its lengthlibrary/std/src/sys/io/io_slice/iovec.rspanicked at :
+  a90db fatal runtime error: failed to initiate panic, error library/std/src/../../backtrace/src/symbolize/mod.rs -       ConnectionRefusedConnectionResetHostUnreachableNetworkUnreachableConnectionAbortedNotConnectedAddrInUseNetworkDownBrokenPipeAlreadyExistsWouldBlockNotADirectoryIsADirectoryDirectoryNotEmptyReadOnlyFilesystemFilesystemLoopStaleNetworkFileHandleInvalidInputInvalidDataWriteZeroStorageFullNotSeekableQuotaExceededFileTooLargeResourceBusyExecutableFileBusyCrossesDevicesTooManyLinksInvalidFilenameArgumentListTooLongInterruptedUnsupportedUnexpectedEofOutOfMemoryInProgressOtherUncategorizedstrerror_r failurelibrary/std/src/sys/pal/unix/os.rs/proc/self/exeno /proc/self/exe available. Is /proc mounted?library/std/src/sys/fs/unix.rsbyte index  is not an OsStr boundary/dev/randomfailed to open /dev/randomlibrary/std/src/sys/random/linux.rspoll("/dev/random") failedfailed to generate random data/dev/urandomOnce instance has previously been poisonedtoo many active read locks on RwLocklibrary/std/src/sys/sync/rwlock/futex.rsassertion failed: is_unlocked(state)fatal runtime error: assertion failed: key as usize != KEY_SENTVAL
+  b53c8 library/std/src/../../backtrace/src/symbolize/mod.rs -       ConnectionRefusedConnectionResetHostUnreachableNetworkUnreachableConnectionAbortedNotConnectedAddrInUseNetworkDownBrokenPipeAlreadyExistsWouldBlockNotADirectoryIsADirectoryDirectoryNotEmptyReadOnlyFilesystemFilesystemLoopStaleNetworkFileHandleInvalidInputInvalidDataWriteZeroStorageFullNotSeekableQuotaExceededFileTooLargeResourceBusyExecutableFileBusyCrossesDevicesTooManyLinksInvalidFilenameArgumentListTooLongInterruptedUnsupportedUnexpectedEofOutOfMemoryInProgressOtherUncategorizedstrerror_r failurelibrary/std/src/sys/pal/unix/os.rs/proc/self/exeno /proc/self/exe available. Is /proc mounted?byte index  is not an OsStr boundary/dev/randomfailed to open /dev/randomlibrary/std/src/sys/random/linux.rspoll("/dev/random") failedfailed to generate random data/dev/urandomOnce instance has previously been poisonedtoo many active read locks on RwLocklibrary/std/src/sys/sync/rwlock/futex.rsassertion failed: is_unlocked(state)fatal runtime error: assertion failed: key as usize != KEY_SENTVAL
+  e5e99 Quotation_Mark,QMark
+
+--- work/native-libs/split_config.arm64_v8a/libsentry.so ---
+  19c81 x-sentry-rate-limits
+  19e4b ratelimit_backoff
+
+===== EXPORTED SYMBOLS =====
+
+--- work/native-libs/split_config.arm64_v8a/libcapture.so ---
+    85: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND send@LIBC (2)
+
+--- work/native-libs/split_config.arm64_v8a/liblkjingle_peerconnection_so.so ---
+   104: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND send@LIBC (2)
+   116: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND sendto@LIBC (2)
+   214: 00000000004922f4   136 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DtmfSender_nativeInsertDtmf
+   218: 00000000004989e8   252 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_PeerConnection_nativeNewGetStatsSender
+   243: 000000000049237c   128 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetId
+   244: 000000000017563c    60 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetTrack
+   259: 000000000049c2f0   112 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeSetFrameEncryptor
+   261: 0000000000187b04   112 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetMediaType
+   263: 000000000049c208   232 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetStreams
+   278: 0000000000498614   276 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_PeerConnection_nativeGetSenders
+   282: 0000000000490fd0    24 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DtmfSender_nativeDuration
+   295: 0000000000187b74    60 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetDtmfSender
+   314: 00000000004934c0   676 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_FrameCryptorFactory_nativeCreateFrameCryptorForRtpSender
+   320: 00000000002c8a7c   260 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DataChannel_nativeSend
+   347: 000000000049c194   116 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeGetParameters
+   352: 0000000000497f88   288 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_PeerConnection_nativeCreateSender
+   356: 0000000000176360    52 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeSetTrack
+   368: 000000000049237c   128 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DtmfSender_nativeTones
+   371: 00000000004922c4    48 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DtmfSender_nativeCanInsertDtmf
+   384: 0000000000490bc8    24 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_DtmfSender_nativeInterToneGap
+   409: 000000000049d518    92 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeSetStreams
+   412: 00000000001b76a4   112 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_PeerConnectionFactory_nativeGetRtpSenderCapabilities
+   413: 0000000000181fcc   112 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpTransceiver_nativeGetSender
+   427: 000000000049c360  4536 FUNC    GLOBAL DEFAULT   15 Java_livekit_org_webrtc_RtpSender_nativeSetParameters
+
+--- work/native-libs/split_config.arm64_v8a/libopenai_xplat_export.so ---
+   226: 00000000007a9898   408 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onResponse
+   227: 00000000007a9ac4   100 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1pushModuleToMarshaller
+   228: 00000000007a9c0c    76 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1addModuleUnloadObserver
+   229: 00000000007a9d64   136 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1createNativeObjectsManager
+   230: 00000000007a7d34    20 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1measureWidth
+   231: 00000000007a8c18    64 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManager_00024CppProxy_nativeDestroy
+   232: 00000000007a9878    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_nativeDestroy
+   233: 00000000007a9a80    36 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onError
+   234: 00000000007a9ef8    52 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1runOnJsThread
+   235: 00000000007a9c58    52 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1preloadModule
+   236: 00000000007a7ff4    40 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1removeLoadObserver
+   237: 00000000007a8c58   500 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManager_00024CppProxy_native_1performRequest
+   238: 00000000007a9190    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManagerCompletion_00024CppProxy_nativeDestroy
+   239: 00000000007a91b0   416 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManagerCompletion_00024CppProxy_native_1onComplete
+   240: 00000000007a9350    40 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManagerCompletion_00024CppProxy_native_1onFail
+   241: 00000000008007b4   128 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_RuntimeMessageHandler_00024CppProxy_native_1onUncaughtJsError
+   242: 00000000007a9a30    52 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onData
+   243: 00000000007a9e90    44 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1destroyNativeObjectsManager
+   245: 0000000000800834   132 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_RuntimeMessageHandler_00024CppProxy_native_1onJsCrash
+   246: 00000000008008b8    64 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_RuntimeMessageHandler_00024CppProxy_native_1onDebugMessage
+   247: 00000000005cc7c8  4364 FUNC    GLOBAL DEFAULT   14 Java_com_openai_valdi_moduleupdates_ModuleUpdatesBootstrap_create
+   248: 00000000007a7ccc    60 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1getIdentifier
+   249: 00000000007a8ebc   560 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPRequestManager_00024CppProxy_native_1performStreamingRequest
+   250: 00000000007a9870     8 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestHandle_00024CppProxy_native_1cancel
+   251: 00000000007aa1ac   288 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_ModuleFactoriesProvider_00024CppProxy_native_1createModuleFactories
+   253: 00000000007a7cac    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_nativeDestroy
+   254: 00000000007a9820    20 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestHandle_00024CppProxy_native_1requestBytes
+   255: 00000000007a9834    60 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestHandle_00024CppProxy_native_1write
+   256: 00000000007a9a64    12 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onUploadReady
+   257: 00000000007a9a70     8 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onUploadStopped
+   258: 00000000007a9c8c   216 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1preloadModules
+   259: 00000000007a9ebc    60 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_native_1createWorker
+   260: 00000000007a9f4c    56 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntimeNativeObjectsManager_00024CppProxy_native_1getReachableObjectsDescription
+   261: 00000000007aa16c    64 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_ModuleFactoriesProvider_00024CppProxy_nativeDestroy
+   263: 00000000007aa47c    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_ModuleFactory_00024CppProxy_nativeDestroy
+   265: 00000000007a7d58   232 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1addLoadObserver
+   266: 00000000007a9aa4    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntime_00024CppProxy_nativeDestroy
+   267: 00000000007a9f2c    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_JSRuntimeNativeObjectsManager_00024CppProxy_nativeDestroy
+   268: 00000000007aa4d8    56 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_ModuleFactory_00024CppProxy_native_1loadModule
+   270: 0000000000800774    64 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_RuntimeMessageHandler_00024CppProxy_nativeDestroy
+   272: 00000000007aa510   196 FUNC    GLOBAL DEFAULT   14 Java_com_snap_valdi_BigInt_nativeParse
+   273: 00000000007a9a78     8 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onComplete
+   274: 00000000007aa5d4    80 FUNC    GLOBAL DEFAULT   14 Java_com_snap_valdi_BigInt_nativeToString
+   275: 00000000007a7d48    16 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1measureHeight
+   276: 00000000007a801c    80 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_Asset_00024CppProxy_native_1updateLoadObserverPreferredSize
+   277: 00000000007a9800    32 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestHandle_00024CppProxy_nativeDestroy
+   278: 00000000007aa49c    60 FUNC    GLOBAL DEFAULT   14 Java_com_snapchat_client_valdi_1core_ModuleFactory_00024CppProxy_native_1getModulePath
+   279: 00000000007aa624    20 FUNC    GLOBAL DEFAULT   14 Java_com_snap_valdi_BigInt_nativeRelease
+
+--- work/native-libs/split_config.arm64_v8a/libsentry.so ---
+   168: 0000000000059cf8     8 FUNC    GLOBAL DEFAULT   15 sentry_options_get_send_client_reports
+   171: 0000000000058d6c     8 FUNC    GLOBAL DEFAULT   15 sentry_options_set_before_send_log
+   177: 000000000004c734    84 FUNC    GLOBAL DEFAULT   15 sentry_remove_attribute_n
+   196: 000000000004c698    92 FUNC    GLOBAL DEFAULT   15 sentry_set_attribute_n
+   224: 0000000000069268   976 FUNC    GLOBAL DEFAULT   15 sentry_value_new_attribute_n
+   240: 000000000004c6f4    64 FUNC    GLOBAL DEFAULT   15 sentry_remove_attribute
+   244: 000000000005eeb8   156 FUNC    GLOBAL DEFAULT   15 sentry_scope_remove_attribute_n
+   255: 0000000000059c88     8 FUNC    GLOBAL DEFAULT   15 sentry_options_set_before_send_metric
+   304: 000000000004c644    84 FUNC    GLOBAL DEFAULT   15 sentry_set_attribute
+   312: 0000000000069638    64 FUNC    GLOBAL DEFAULT   15 sentry_value_new_attribute
+   351: 0000000000058d7c     8 FUNC    GLOBAL DEFAULT   15 sentry_options_set_before_send_feedback
+   368: 000000000005ed1c   264 FUNC    GLOBAL DEFAULT   15 sentry_scope_set_attribute_n
+   369: 000000000005ee24   148 FUNC    GLOBAL DEFAULT   15 sentry_scope_remove_attribute
+   399: 0000000000059bf4    16 FUNC    GLOBAL DEFAULT   15 sentry_options_set_logs_with_attributes
+   435: 0000000000058d4c     8 FUNC    GLOBAL DEFAULT   15 sentry_options_set_before_send
+   450: 000000000005ecbc    96 FUNC    GLOBAL DEFAULT   15 sentry_scope_set_attribute
+   482: 0000000000059ce8    16 FUNC    GLOBAL DEFAULT   15 sentry_options_set_send_client_reports
+   542: 0000000000059c04     8 FUNC    GLOBAL DEFAULT   15 sentry_options_get_logs_with_attributes

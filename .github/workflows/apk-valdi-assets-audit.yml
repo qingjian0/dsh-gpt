@@ -623,6 +623,8 @@ jobs:
             "oai_file_picker":["src/FilePickerPolicy.js"],
             "chatgpt_services":["src/files/ChatGPTFileUploadService.js"],
             "chatgpt_subscription_pricing":[],
+            "chatgpt_application":[],
+            "chatgpt_services":[],
             "valdi_core":[]
           }
           os.makedirs("work/qjs-in",exist_ok=True)
@@ -643,7 +645,9 @@ jobs:
               if dr&0x80000000: off+=(4-dl%4)%4
               rate_target=(mod=="chatgpt_subscription_pricing" and "first_rate_limit" in name and name.endswith(".js"))
               core_target=(mod=="valdi_core" and name.endswith(".js"))
-              if name in targets or rate_target or core_target:
+              app_host_target=(mod in {"chatgpt_application","chatgpt_services"} and name.endswith(".js")
+                               and re.search(r"conversation|message|chat|application|composer|send|submit|limit|quota|fileupload|streaming",name,re.I))
+              if name in targets or rate_target or core_target or app_host_target:
                 if payload[:4]!=bytes.fromhex("34c60001"):
                   out.append(f"SKIP {mod}/{name}: unexpected bytecode marker {payload[:8].hex()}"); continue
                 dest=f"work/qjs-in/{mod}__{name.replace('/','__')}.qbc"

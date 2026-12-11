@@ -90,16 +90,6 @@ work/jadx-out/sources/defpackage/fnu.java-19-        pluginGeneratedSerialDescri
 work/jadx-out/sources/defpackage/fnu.java-20-        pluginGeneratedSerialDescriptor.l("isHardBlockBanner", true);
 work/jadx-out/sources/defpackage/fnu.java-21-        pluginGeneratedSerialDescriptor.l("announcementNux", true);
 --
-work/jadx-out/sources/defpackage/b8k1.java-11-        a = b8k1Var;
-work/jadx-out/sources/defpackage/b8k1.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("OHRIKrwHUgePBaxUfmnWBNE98DvY03vYpmBYroZFwvw=", b8k1Var, 5);
-work/jadx-out/sources/defpackage/b8k1.java-13-        pluginGeneratedSerialDescriptor.l("header", false);
-work/jadx-out/sources/defpackage/b8k1.java-14-        pluginGeneratedSerialDescriptor.l("description", false);
-work/jadx-out/sources/defpackage/b8k1.java:15:        pluginGeneratedSerialDescriptor.l("primaryAction", false);
-work/jadx-out/sources/defpackage/b8k1.java-16-        pluginGeneratedSerialDescriptor.l("secondaryAction", true);
-work/jadx-out/sources/defpackage/b8k1.java-17-        pluginGeneratedSerialDescriptor.l("footer", true);
-work/jadx-out/sources/defpackage/b8k1.java-18-        descriptor = pluginGeneratedSerialDescriptor;
-work/jadx-out/sources/defpackage/b8k1.java-19-    }
---
 work/jadx-out/sources/defpackage/su90.java-1-package defpackage;
 work/jadx-out/sources/defpackage/su90.java-2-
 work/jadx-out/sources/defpackage/su90.java-3-/* JADX INFO: compiled from: r8-map-id-9c27dd1000440c73c836e1ff8b2be2f24663cdc926e2d135c1b4a50242e2e4b9 */
@@ -125,6 +115,16 @@ work/jadx-out/sources/defpackage/su90.java:22:        this._onPrimaryActionVisib
 work/jadx-out/sources/defpackage/su90.java:23:        this._onPrimaryActionWithVariant = function5;
 work/jadx-out/sources/defpackage/su90.java-24-    }
 work/jadx-out/sources/defpackage/su90.java-25-}
+--
+work/jadx-out/sources/defpackage/b8k1.java-11-        a = b8k1Var;
+work/jadx-out/sources/defpackage/b8k1.java-12-        kotlinx.serialization.internal.PluginGeneratedSerialDescriptor pluginGeneratedSerialDescriptor = new kotlinx.serialization.internal.PluginGeneratedSerialDescriptor("OHRIKrwHUgePBaxUfmnWBNE98DvY03vYpmBYroZFwvw=", b8k1Var, 5);
+work/jadx-out/sources/defpackage/b8k1.java-13-        pluginGeneratedSerialDescriptor.l("header", false);
+work/jadx-out/sources/defpackage/b8k1.java-14-        pluginGeneratedSerialDescriptor.l("description", false);
+work/jadx-out/sources/defpackage/b8k1.java:15:        pluginGeneratedSerialDescriptor.l("primaryAction", false);
+work/jadx-out/sources/defpackage/b8k1.java-16-        pluginGeneratedSerialDescriptor.l("secondaryAction", true);
+work/jadx-out/sources/defpackage/b8k1.java-17-        pluginGeneratedSerialDescriptor.l("footer", true);
+work/jadx-out/sources/defpackage/b8k1.java-18-        descriptor = pluginGeneratedSerialDescriptor;
+work/jadx-out/sources/defpackage/b8k1.java-19-    }
 --
 work/jadx-out/sources/defpackage/os3.java-8-
 work/jadx-out/sources/defpackage/os3.java-9-    static {

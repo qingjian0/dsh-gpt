@@ -508,6 +508,51 @@ jobs:
           PY
           test -s reports/dex-focused-crossrefs.txt
           echo "DEX_FOCUSED_CROSSREF_LINES=$(wc -l < reports/dex-focused-crossrefs.txt)"
+      - name: Scan native libraries for composer and submit state
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/native-libs
+          for apk in work/apks/*.apk; do
+            [ -f "$apk" ] || continue
+            tag="$(basename "$apk" .apk)"
+            mkdir -p "work/native-libs/$tag"
+            unzip -jo "$apk" 'lib/*/*.so' -d "work/native-libs/$tag" >/dev/null 2>&1 || true
+          done
+          {
+            echo "NATIVE_LIBRARIES=$(find work/native-libs -type f -name '*.so' | wc -l)"
+            echo
+            echo "===== MATCHING STRINGS ====="
+            while IFS= read -r lib; do
+              [ -f "$lib" ] || continue
+              matches="$(strings -a -t x "$lib" | grep -Ei 'submitEnabled|primaryAction|sendEnabled|canSubmit|composer|conversation|onSubmit|buttonEnabled|accessibilityStateDisabled|onNativePress|onTap|touchEnabled|rate.?limit|quota' | head -n 100 || true)"
+              if [ -n "$matches" ]; then
+                echo
+                echo "--- $lib ---"
+                echo "$matches"
+              fi
+            done < <(find work/native-libs -type f -name '*.so' | sort)
+            echo
+            echo "===== EXPORTED SYMBOLS ====="
+            while IFS= read -r lib; do
+              [ -f "$lib" ] || continue
+              matches="$(readelf -Ws "$lib" 2>/dev/null | grep -Ei 'composer|conversation|submit|send|viewmodel|attribute|valdi' | head -n 80 || true)"
+              if [ -n "$matches" ]; then
+                echo
+                echo "--- $lib ---"
+                echo "$matches"
+              fi
+            done < <(find work/native-libs -type f -name '*.so' | sort)
+          } > reports/native-composer-string-scan.txt
+          {
+            echo "## Native library composer/submit scan"
+            echo
+            echo '~~~text'
+            head -c 50000 reports/native-composer-string-scan.txt
+            echo
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Disassemble target Valdi QuickJS bytecode with matching engine
         shell: bash
         run: |

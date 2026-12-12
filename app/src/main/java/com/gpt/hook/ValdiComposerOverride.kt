@@ -1,0 +1,228 @@
+package com.gpt.hook
+
+import io.github.libxposed.api.XposedInterface
+import com.gpt.hook.diagnostics.EventBuffer
+import com.gpt.hook.diagnostics.ModuleLogger
+import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Direct Valdi native-attribute overrides for ChatGPT 1.2026.335.
+ *
+ * The composer and attachment menu are Valdi/QuickJS components. This hook
+ * operates at the NativeBridge attribute boundary, below their JS renderers.
+ * It normalizes interaction booleans on identified nodes, but never fabricates
+ * callback objects, visibility, loading state, or server-side quota state.
+ */
+internal object ValdiComposerOverride {
+    private val attributeNames = ConcurrentHashMap<String, String>()
+    private val reported = ConcurrentHashMap.newKeySet<String>()
+
+    fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
+        val bridge = runCatching {
+            classLoader.loadClass("com.snapchat.client.valdi.NativeBridge")
+        }.getOrElse {
+            ModuleLogger.w("Valdi NativeBridge unavailable: ${it.javaClass.simpleName}")
+            return
+        }
+
+        hookExact(
+            framework, bridge, "setValueForAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, String::class.java, Any::class.java, Boolean::class.javaPrimitiveType!!),
+            "dsh.hook.valdi.attribute-set"
+        ) { args ->
+            if (args.size < 3 || args[1] !is String) false
+            else rewriteValue(bridge, number(args[0]), args[1] as String, args, 2, events)
+        }
+
+        hookExact(
+            framework, bridge, "bindAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, String::class.java,
+                Boolean::class.javaPrimitiveType!!, Any::class.java, Any::class.java),
+            "dsh.hook.valdi.attribute-bind"
+        ) { args ->
+            if (args.size < 5 || args[0] !is Number || args[1] !is Number || args[2] !is String) false
+            else {
+                val nodeId = number(args[0])
+                val attributeId = number(args[1])
+                val name = args[2] as String
+                if (nodeId != 0L) attributeNames["$nodeId|$attributeId"] = name
+                rewriteValue(bridge, nodeId, name, args, 4, events)
+            }
+        }
+
+        hookExact(
+            framework, bridge, "bindMarshallableAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, String::class.java, Boolean::class.javaPrimitiveType!!,
+                Any::class.java, String::class.java, Long::class.javaPrimitiveType!!),
+            "dsh.hook.valdi.attribute-bind-marshallable"
+        ) { args ->
+            if (args.size < 4 || args[1] !is String) false
+            else rewriteValue(bridge, number(args[0]), args[1] as String, args, 3, events)
+        }
+
+        hookExact(
+            framework, bridge, "valueChangedForAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, Long::class.javaPrimitiveType!!,
+                Long::class.javaPrimitiveType!!, Any::class.java),
+            "dsh.hook.valdi.attribute-value-changed"
+        ) { args ->
+            if (args.size < 4) false
+            else {
+                val nodeId = number(args[1])
+                val name = attributeNames["$nodeId|${number(args[2])}"] ?: return@hookExact false
+                rewriteValue(bridge, nodeId, name, args, 3, events)
+            }
+        }
+
+        runCatching {
+            val nodeImpl = classLoader.loadClass("defpackage.f2g1")
+            val setter = nodeImpl.declaredMethods.firstOrNull { method ->
+                method.name == "k" && method.parameterTypes.contentEquals(
+                    arrayOf(String::class.java, Any::class.java, Boolean::class.javaPrimitiveType!!)
+                )
+            } ?: error("Valdi IValdiViewNode.k(String,Object,boolean) not found")
+            framework.hook(setter).setId("dsh.hook.valdi.node-attribute-set").intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val name = args.getOrNull(0) as? String
+                val nativeHandle = invokeNoArg(chain.getThisObject(), "getNativeHandle")
+                val changed = name != null && nativeHandle is Number &&
+                    rewriteValue(bridge, nativeHandle.toLong(), name, args, 1, events)
+                if (changed) chain.proceed(args.toTypedArray()) else chain.proceed()
+            }
+            ModuleLogger.i("Valdi IValdiViewNode attribute hook installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi node attribute hook unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun hookExact(
+        framework: XposedInterface,
+        owner: Class<*>,
+        methodName: String,
+        parameterTypes: Array<Class<*>>,
+        hookId: String,
+        rewrite: (MutableList<Any?>) -> Boolean
+    ) {
+        runCatching {
+            val method = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == methodName && candidate.parameterTypes.contentEquals(parameterTypes)
+            } ?: error("$methodName exact descriptor not found")
+            framework.hook(method).setId(hookId).intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                if (runCatching { rewrite(args) }.getOrDefault(false)) chain.proceed(args.toTypedArray())
+                else chain.proceed()
+            }
+            ModuleLogger.i("Valdi attribute hook installed: $methodName")
+        }.onFailure {
+            ModuleLogger.w("Valdi attribute hook unavailable: $methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    private fun rewriteValue(
+        bridge: Class<*>,
+        nodeId: Long,
+        name: String,
+        args: MutableList<Any?>,
+        valueIndex: Int,
+        events: EventBuffer
+    ): Boolean {
+        if (nodeId == 0L || valueIndex !in args.indices) return false
+        val target = classify(resolveViewIdentity(bridge, nodeId))
+        if (target == Target.NONE) return false
+
+        val desired: Boolean = when {
+            name.equals("disabled", true) || name.equals("accessibilityStateDisabled", true) -> false
+            name.equals("enabled", true) || name.equals("buttonEnabled", true) ||
+                name.equals("touchEnabled", true) || name.equals("interactionEnabled", true) ||
+                name.equals("userInteractionEnabled", true) || name.equals("clickable", true) -> true
+            else -> return false
+        }
+        if (args[valueIndex] == desired) return false
+        args[valueIndex] = desired
+
+        val key = "${target.name}|$nodeId|$name|$desired"
+        if (reported.add(key)) {
+            events.recordSystemEvent(
+                if (target == Target.SEND) "builtin.valdi-send-attribute-override"
+                else "builtin.valdi-attachment-attribute-override",
+                "com.snapchat.client.valdi.NativeBridge",
+                name,
+                "node=$nodeId;value=$desired"
+            )
+        }
+        return true
+    }
+
+    private fun resolveViewIdentity(bridge: Class<*>, nodeId: Long): String {
+        val identity = StringBuilder(128)
+        val view = invokeStatic(bridge, "getViewNodeBackingView", nodeId)
+        if (view != null) {
+            append(identity, view.javaClass.name)
+            append(identity, invokeNoArg(view, "getContentDescription"))
+            val tag = invokeNoArg(view, "getTag")
+            if (tag is String) append(identity, tag)
+            val id = invokeNoArg(view, "getId")
+            val resources = invokeNoArg(view, "getResources")
+            if (id is Number && resources != null) {
+                val entry = runCatching {
+                    resources.javaClass.getMethod("getResourceEntryName", Int::class.javaPrimitiveType)
+                        .invoke(resources, id.toInt())
+                }.getOrNull()
+                append(identity, entry)
+            }
+        }
+        append(identity, invokeStatic(bridge, "getViewClassName", nodeId))
+        return identity.toString()
+    }
+
+    private fun classify(raw: String): Target {
+        val value = raw.lowercase()
+        if (containsAny(value,
+                "attachmentmenu", "composermenu", "attachmentitem", "menuitem",
+                "attachment", "camera", "gallery", "photo", "imagepicker",
+                "documentpicker", "filepicker", "voiceinput", "recordaudio",
+                "locationpicker", "librarypicker",
+                "附件", "相机", "拍照", "图库", "照片", "文件", "语音", "位置", "资料库"
+            )) return Target.MENU
+        if (containsAny(value,
+                "messagecomposer", "composerbutton", "sendbutton", "submitbutton",
+                "sendmessage", "send_message", "paperplane", "composer_send",
+                "发送", "发送消息"
+            )) return Target.SEND
+        return Target.NONE
+    }
+
+    private fun containsAny(value: String, vararg terms: String): Boolean =
+        terms.any(value::contains)
+
+    private fun append(target: StringBuilder, value: Any?) {
+        val text = value?.toString()?.takeIf { it.isNotBlank() && it.length <= 256 } ?: return
+        if (target.isNotEmpty()) target.append('|')
+        target.append(text)
+    }
+
+    private fun invokeStatic(owner: Class<*>, name: String, nodeId: Long): Any? =
+        runCatching {
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == name && it.parameterTypes.size == 1 &&
+                    it.parameterTypes[0] == Long::class.javaPrimitiveType
+            } ?: return@runCatching null
+            method.isAccessible = true
+            method.invoke(null, nodeId)
+        }.getOrNull()
+
+    private fun invokeNoArg(receiver: Any?, name: String): Any? =
+        runCatching {
+            if (receiver == null) return@runCatching null
+            val method = receiver.javaClass.methods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() }
+                ?: receiver.javaClass.declaredMethods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() }
+                ?: return@runCatching null
+            method.isAccessible = true
+            method.invoke(receiver)
+        }.getOrNull()
+
+    private fun number(value: Any?): Long = (value as? Number)?.toLong() ?: 0L
+
+    private enum class Target { NONE, SEND, MENU }
+}

@@ -178,17 +178,20 @@ internal object ValdiComposerOverride {
                         contextMetadata.keys.take(64).forEach { contextMetadata.remove(it) }
                     }
                 }
-                if (model != null) observeComposerModel(
-                    model, className + "." + methodName + ";" + metadata, events
-                )
-                if (model != null && forceComposerSubmitEnabled(model)) {
-                    events.recordSystemEvent(
-                        "builtin.valdi-submit-enabled-model-override",
-                        className,
-                        methodName,
-                        "composer.submitEnabled=true"
-                    )
-                    chain.proceed(args.toTypedArray())
+                val source = className + "." + methodName + ";" + metadata
+                if (model != null && isComposerModel(model, source)) {
+                    observeComposerModel(model, source, events)
+                    if (forceComposerSubmitEnabled(model)) {
+                        events.recordSystemEvent(
+                            "builtin.valdi-submit-enabled-model-override",
+                            className,
+                            methodName,
+                            "composer.submitEnabled=true"
+                        )
+                        chain.proceed(args.toTypedArray())
+                    } else {
+                        chain.proceed()
+                    }
                 } else {
                     chain.proceed()
                 }
@@ -215,9 +218,10 @@ internal object ValdiComposerOverride {
                     val context = chain.getThisObject()
                     val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
                     val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
-                    observeComposerModel(
-                        result, "ValdiContext.getViewModel;" + metadata, events
-                    )
+                    val source = "ValdiContext.getViewModel;" + metadata
+                    if (isComposerModel(result, source)) {
+                        observeComposerModel(result, source, events)
+                    }
                 }
                 result
             }
@@ -247,17 +251,20 @@ internal object ValdiComposerOverride {
                 val model = args.getOrNull(1)
                 val contextId = number(args.getOrNull(0))
                 val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
-                if (model != null) observeComposerModel(
-                    model, "NativeBridge.setViewModel;" + metadata, events
-                )
-                if (model != null && forceComposerSubmitEnabled(model)) {
-                    events.recordSystemEvent(
-                        "builtin.valdi-submit-enabled-native-bridge",
-                        bridge.name,
-                        "setViewModel",
-                        "composer.submitEnabled=true"
-                    )
-                    chain.proceed(args.toTypedArray())
+                val source = "NativeBridge.setViewModel;" + metadata
+                if (model != null && isComposerModel(model, source)) {
+                    observeComposerModel(model, source, events)
+                    if (forceComposerSubmitEnabled(model)) {
+                        events.recordSystemEvent(
+                            "builtin.valdi-submit-enabled-native-bridge",
+                            bridge.name,
+                            "setViewModel",
+                            "composer.submitEnabled=true"
+                        )
+                        chain.proceed(args.toTypedArray())
+                    } else {
+                        chain.proceed()
+                    }
                 } else {
                     chain.proceed()
                 }
@@ -266,6 +273,16 @@ internal object ValdiComposerOverride {
         }.onFailure {
             ModuleLogger.w("Valdi NativeBridge model hook unavailable: ${it.javaClass.simpleName}")
         }
+    }
+
+    private fun isComposerModel(root: Any, source: String): Boolean {
+        val composer = readProperty(root, "composer")
+        if (composer.found && composer.value != null) return true
+        val contextMatches = source.contains("composer", ignoreCase = true) ||
+            source.contains("conversation", ignoreCase = true)
+        if (!contextMatches) return false
+        return readProperty(root, "submitEnabled").found ||
+            readProperty(root, "primaryAction").found
     }
 
     /**
@@ -302,9 +319,6 @@ internal object ValdiComposerOverride {
 
         val rootPrimary = readProperty(root, "primaryAction")
         val rootSubmit = readProperty(root, "submitEnabled")
-        val relevant = composerProperty.found || primaryProperty.found || rootSubmit.found ||
-            source.contains("composer", ignoreCase = true)
-        if (!relevant) return
 
         val signature = "root=" + root.javaClass.name.take(72) +
             ";id=" + System.identityHashCode(root) +

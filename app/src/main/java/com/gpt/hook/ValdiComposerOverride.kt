@@ -278,7 +278,9 @@ internal object ValdiComposerOverride {
         val identity = resolveViewIdentity(bridge, nodeId)
         if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
         val target = classify(identity)
-        if (target == Target.NONE) return false
+        // Attachment actions have independent capability/callback availability.
+        // Keep their native enabled state intact; only the send control is pinned.
+        if (target != Target.SEND) return false
 
         val desired: Boolean = when {
             name.equals("disabled", true) || name.equals("accessibilityStateDisabled", true) -> false
@@ -375,9 +377,12 @@ internal object ValdiComposerOverride {
                 "messagecomposer", "composerbutton", "sendbutton", "submitbutton",
                 "sendmessage", "send_message", "paperplane", "composer_send",
                 "发送", "发送消息"
-            )) return Target.SEND
+            ) || hasDelimitedToken(value, "send")) return Target.SEND
         return Target.NONE
     }
+
+    private fun hasDelimitedToken(value: String, token: String): Boolean =
+        value.split(Regex("[^a-z0-9]+")).any { it == token }
 
     private fun containsAny(value: String, vararg terms: String): Boolean =
         terms.any(value::contains)

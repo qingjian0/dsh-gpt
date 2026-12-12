@@ -20,6 +20,7 @@ internal object ValdiComposerOverride {
     private val reported = ConcurrentHashMap.newKeySet<String>()
     private val observedModels = ConcurrentHashMap<String, String>()
     private val observedAttributes = ConcurrentHashMap<String, String>()
+    private val contextMetadata = ConcurrentHashMap<Long, String>()
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         val bridge = runCatching {
@@ -39,6 +40,7 @@ internal object ValdiComposerOverride {
             "com.snap.valdi.views.ValdiGeneratedRootView", "setViewModel", "dsh.hook.valdi.generated-root")
 
         hookNativeBridgeModel(framework, bridge, events)
+        hookRootModelGetter(framework, classLoader, events)
 
         hookExact(
             framework, bridge, "setValueForAttribute",
@@ -154,7 +156,22 @@ internal object ValdiComposerOverride {
             framework.hook(method).setId(hookId).intercept { chain ->
                 val args = chain.getArgs().toMutableList()
                 val model = args.firstOrNull()
-                if (model != null) observeComposerModel(model, className + "." + methodName, events)
+                val context = chain.getThisObject()
+                val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
+                val component = invokeNoArg(context, "getComponentPath")?.toString()?.take(120) ?: "?"
+                val module = invokeNoArg(context, "getModuleName")?.toString()?.take(80) ?: "?"
+                val bundle = invokeNoArg(context, "getBundleName")?.toString()?.take(80) ?: "?"
+                val metadata = "ctx=" + contextId + ";component=" + component +
+                    ";module=" + module + ";bundle=" + bundle
+                if (contextId != 0L) {
+                    contextMetadata[contextId] = metadata
+                    if (contextMetadata.size > 256) {
+                        contextMetadata.keys.take(64).forEach { contextMetadata.remove(it) }
+                    }
+                }
+                if (model != null) observeComposerModel(
+                    model, className + "." + methodName + ";" + metadata, events
+                )
                 if (model != null && forceComposerSubmitEnabled(model)) {
                     events.recordSystemEvent(
                         "builtin.valdi-submit-enabled-model-override",
@@ -170,6 +187,34 @@ internal object ValdiComposerOverride {
             ModuleLogger.i("Valdi root model hook installed: $className.$methodName")
         }.onFailure {
             ModuleLogger.w("Valdi root model hook unavailable: $className.$methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    private fun hookRootModelGetter(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("com.snap.valdi.context.ValdiContext")
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == "getViewModel" && it.parameterTypes.isEmpty()
+            } ?: error("ValdiContext.getViewModel() not found")
+            framework.hook(method).setId("dsh.hook.valdi.root-model-read").intercept { chain ->
+                val result = chain.proceed()
+                if (result != null) {
+                    val context = chain.getThisObject()
+                    val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
+                    val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
+                    observeComposerModel(
+                        result, "ValdiContext.getViewModel;" + metadata, events
+                    )
+                }
+                result
+            }
+            ModuleLogger.i("Valdi root model getter observer installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi root model getter observer unavailable: " + it.javaClass.simpleName)
         }
     }
 
@@ -191,8 +236,10 @@ internal object ValdiComposerOverride {
             framework.hook(method).setId("dsh.hook.valdi.native-root-model").intercept { chain ->
                 val args = chain.getArgs().toMutableList()
                 val model = args.getOrNull(1)
+                val contextId = number(args.getOrNull(0))
+                val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
                 if (model != null) observeComposerModel(
-                    model, "NativeBridge.setViewModel@" + number(args.getOrNull(0)), events
+                    model, "NativeBridge.setViewModel;" + metadata, events
                 )
                 if (model != null && forceComposerSubmitEnabled(model)) {
                     events.recordSystemEvent(
@@ -244,13 +291,21 @@ internal object ValdiComposerOverride {
             else -> "present:" + value.value.javaClass.simpleName
         }
 
-        val signature = "root=" + root.javaClass.name.take(96) +
+        val rootPrimary = readProperty(root, "primaryAction")
+        val rootSubmit = readProperty(root, "submitEnabled")
+        val relevant = composerProperty.found || primaryProperty.found || rootSubmit.found ||
+            source.contains("composer", ignoreCase = true)
+        if (!relevant) return
+
+        val signature = "root=" + root.javaClass.name.take(72) +
             ";id=" + System.identityHashCode(root) +
             ";composer=" + composerProperty.found +
             ";submit=" + state(submit) +
             ";loading=" + state(loading) +
             ";touch=" + state(touchEnabled) +
             ";disabled=" + state(disabled) +
+            ";rootSubmit=" + state(rootSubmit) +
+            ";rootAction=" + rootPrimary.found +
             ";replacement=" + state(replacement) +
             ";onSubmit=" + callback(onSubmit) +
             ";onPress=" + callback(onPress)

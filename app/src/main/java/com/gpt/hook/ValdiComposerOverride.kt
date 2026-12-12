@@ -1,0 +1,636 @@
+package com.gpt.hook
+
+import io.github.libxposed.api.XposedInterface
+import com.gpt.hook.diagnostics.EventBuffer
+import com.gpt.hook.diagnostics.ModuleLogger
+import java.lang.reflect.Field
+import java.lang.reflect.Modifier
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Direct Valdi native-attribute overrides for ChatGPT 1.2026.335.
+ *
+ * The composer and attachment menu are Valdi/QuickJS components. This hook
+ * operates at the NativeBridge attribute boundary, below their JS renderers.
+ * It normalizes interaction booleans on identified nodes, but never fabricates
+ * callback objects, visibility, loading state, or server-side quota state.
+ */
+internal object ValdiComposerOverride {
+    private val attributeNames = ConcurrentHashMap<String, String>()
+    private val reported = ConcurrentHashMap.newKeySet<String>()
+    private val observedModels = ConcurrentHashMap<String, String>()
+    private val observedAttributes = ConcurrentHashMap<String, String>()
+    private val contextMetadata = ConcurrentHashMap<Long, String>()
+    private val interactionAttributes = setOf(
+        "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
+        "touchenabled", "interactionenabled", "userinteractionenabled",
+        "clickable", "visibility", "visible", "loading", "busy",
+        "ontap", "onpress", "onnativepress"
+    )
+    private val quotaTextAttributes = setOf(
+        "text", "label", "title", "subtitle", "description", "accessibilitylabel"
+    )
+
+    fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
+        val bridge = runCatching {
+            classLoader.loadClass("com.snapchat.client.valdi.NativeBridge")
+        }.getOrElse {
+            ModuleLogger.w("Valdi NativeBridge unavailable: ${it.javaClass.simpleName}")
+            return
+        }
+
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.context.ValdiContext", "setViewModel", "dsh.hook.valdi.root-model")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.context.ValdiContext", "setViewModelNoUpdate", "dsh.hook.valdi.root-cache")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.views.ValdiRootView", "setViewModelUntyped", "dsh.hook.valdi.root-view")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.views.ValdiGeneratedRootView", "setViewModel", "dsh.hook.valdi.generated-root")
+
+        hookNativeBridgeModel(framework, bridge, events)
+        hookRootModelGetter(framework, classLoader, events)
+
+        hookExact(
+            framework, bridge, "setValueForAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, String::class.java, Any::class.java, Boolean::class.javaPrimitiveType!!),
+            "dsh.hook.valdi.attribute-set"
+        ) { args ->
+            if (args.size < 3 || args[1] !is String) false
+            else rewriteValue(bridge, number(args[0]), args[1] as String, args, 2, events)
+        }
+
+        hookExact(
+            framework, bridge, "bindAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, String::class.java,
+                Boolean::class.javaPrimitiveType!!, Any::class.java, Any::class.java),
+            "dsh.hook.valdi.attribute-bind"
+        ) { args ->
+            if (args.size < 5 || args[0] !is Number || args[1] !is Number || args[2] !is String) false
+            else {
+                val nodeId = number(args[0])
+                val attributeId = number(args[1])
+                val name = args[2] as String
+                if (nodeId != 0L) attributeNames["$nodeId|$attributeId"] = name
+                rewriteValue(bridge, nodeId, name, args, 4, events)
+            }
+        }
+
+        hookExact(
+            framework, bridge, "bindMarshallableAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, String::class.java, Boolean::class.javaPrimitiveType!!,
+                Any::class.java, String::class.java, Long::class.javaPrimitiveType!!),
+            "dsh.hook.valdi.attribute-bind-marshallable"
+        ) { args ->
+            if (args.size < 4 || args[1] !is String) false
+            else rewriteValue(bridge, number(args[0]), args[1] as String, args, 3, events)
+        }
+
+        hookExact(
+            framework, bridge, "valueChangedForAttribute",
+            arrayOf(Long::class.javaPrimitiveType!!, Long::class.javaPrimitiveType!!,
+                Long::class.javaPrimitiveType!!, Any::class.java),
+            "dsh.hook.valdi.attribute-value-changed"
+        ) { args ->
+            if (args.size < 4) false
+            else {
+                val nodeId = number(args[1])
+                val name = attributeNames["$nodeId|${number(args[2])}"] ?: return@hookExact false
+                rewriteValue(bridge, nodeId, name, args, 3, events)
+            }
+        }
+
+        runCatching {
+            val nodeImpl = classLoader.loadClass("defpackage.f2g1")
+            val setter = nodeImpl.declaredMethods.firstOrNull { method ->
+                method.name == "k" && method.parameterTypes.contentEquals(
+                    arrayOf(String::class.java, Any::class.java, Boolean::class.javaPrimitiveType!!)
+                )
+            } ?: error("Valdi IValdiViewNode.k(String,Object,boolean) not found")
+            framework.hook(setter).setId("dsh.hook.valdi.node-attribute-set").intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val name = args.getOrNull(0) as? String
+                val nativeHandle = invokeNoArg(chain.getThisObject(), "getNativeHandle")
+                val changed = name != null && nativeHandle is Number &&
+                    rewriteValue(bridge, nativeHandle.toLong(), name, args, 1, events)
+                if (changed) chain.proceed(args.toTypedArray()) else chain.proceed()
+            }
+            ModuleLogger.i("Valdi IValdiViewNode attribute hook installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi node attribute hook unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun hookExact(
+        framework: XposedInterface,
+        owner: Class<*>,
+        methodName: String,
+        parameterTypes: Array<Class<*>>,
+        hookId: String,
+        rewrite: (MutableList<Any?>) -> Boolean
+    ) {
+        runCatching {
+            val method = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == methodName && candidate.parameterTypes.contentEquals(parameterTypes)
+            } ?: error("$methodName exact descriptor not found")
+            framework.hook(method).setId(hookId).intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                if (runCatching { rewrite(args) }.getOrDefault(false)) chain.proceed(args.toTypedArray())
+                else chain.proceed()
+            }
+            ModuleLogger.i("Valdi attribute hook installed: $methodName")
+        }.onFailure {
+            ModuleLogger.w("Valdi attribute hook unavailable: $methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * Root model methods and Object signatures are confirmed in the 1.2026.335
+     * DEX map. Patch only the named composer.submitEnabled boolean before Valdi
+     * receives the model; unrelated booleans and submit callbacks are untouched.
+     */
+    private fun hookRootModel(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer,
+        className: String,
+        methodName: String,
+        hookId: String
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass(className)
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == methodName && it.parameterTypes.contentEquals(arrayOf(Any::class.java))
+            } ?: error("$className.$methodName(Object) not found")
+            framework.hook(method).setId(hookId).intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val model = args.firstOrNull()
+                val context = chain.getThisObject()
+                val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
+                val component = invokeNoArg(context, "getComponentPath")?.toString()?.take(120) ?: "?"
+                val module = invokeNoArg(context, "getModuleName")?.toString()?.take(80) ?: "?"
+                val bundle = invokeNoArg(context, "getBundleName")?.toString()?.take(80) ?: "?"
+                val metadata = "ctx=" + contextId + ";component=" + component +
+                    ";module=" + module + ";bundle=" + bundle
+                if (contextId != 0L) {
+                    contextMetadata[contextId] = metadata
+                    if (contextMetadata.size > 256) {
+                        contextMetadata.keys.take(64).forEach { contextMetadata.remove(it) }
+                    }
+                }
+                val source = className + "." + methodName + ";" + metadata
+                if (model != null && isComposerModel(model, source)) {
+                    observeComposerModel(model, source, events)
+                    if (forceComposerSubmitEnabled(model)) {
+                        events.recordSystemEvent(
+                            "builtin.valdi-submit-enabled-model-override",
+                            className,
+                            methodName,
+                            "composer.submitEnabled=true"
+                        )
+                        chain.proceed(args.toTypedArray())
+                    } else {
+                        chain.proceed()
+                    }
+                } else {
+                    chain.proceed()
+                }
+            }
+            ModuleLogger.i("Valdi root model hook installed: $className.$methodName")
+        }.onFailure {
+            ModuleLogger.w("Valdi root model hook unavailable: $className.$methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    private fun hookRootModelGetter(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("com.snap.valdi.context.ValdiContext")
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == "getViewModel" && it.parameterTypes.isEmpty()
+            } ?: error("ValdiContext.getViewModel() not found")
+            framework.hook(method).setId("dsh.hook.valdi.root-model-read").intercept { chain ->
+                val result = chain.proceed()
+                if (result != null) {
+                    val context = chain.getThisObject()
+                    val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
+                    val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
+                    val source = "ValdiContext.getViewModel;" + metadata
+                    if (isComposerModel(result, source)) {
+                        observeComposerModel(result, source, events)
+                    }
+                }
+                result
+            }
+            ModuleLogger.i("Valdi root model getter observer installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi root model getter observer unavailable: " + it.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * Confirmed DEX bridge edge: NativeBridge.setViewModel(long, Object).
+     * This is the final native hand-off used by ValdiContext.setViewModel.
+     */
+    private fun hookNativeBridgeModel(
+        framework: XposedInterface,
+        bridge: Class<*>,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val method = bridge.declaredMethods.firstOrNull {
+                it.name == "setViewModel" && it.parameterTypes.contentEquals(
+                    arrayOf(Long::class.javaPrimitiveType, Any::class.java)
+                )
+            } ?: error("NativeBridge.setViewModel(long,Object) not found")
+            framework.hook(method).setId("dsh.hook.valdi.native-root-model").intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val model = args.getOrNull(1)
+                val contextId = number(args.getOrNull(0))
+                val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
+                val source = "NativeBridge.setViewModel;" + metadata
+                if (model != null && isComposerModel(model, source)) {
+                    observeComposerModel(model, source, events)
+                    if (forceComposerSubmitEnabled(model)) {
+                        events.recordSystemEvent(
+                            "builtin.valdi-submit-enabled-native-bridge",
+                            bridge.name,
+                            "setViewModel",
+                            "composer.submitEnabled=true"
+                        )
+                        chain.proceed(args.toTypedArray())
+                    } else {
+                        chain.proceed()
+                    }
+                } else {
+                    chain.proceed()
+                }
+            }
+            ModuleLogger.i("Valdi NativeBridge.setViewModel(long,Object) hook installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi NativeBridge model hook unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun isComposerModel(root: Any, source: String): Boolean {
+        val composer = readProperty(root, "composer")
+        if (composer.found && composer.value != null) return true
+        val contextMatches = source.contains("composer", ignoreCase = true) ||
+            source.contains("conversation", ignoreCase = true)
+        if (!contextMatches) return false
+        return readProperty(root, "submitEnabled").found ||
+            readProperty(root, "primaryAction").found
+    }
+
+    /**
+     * Read-only snapshot captured before the local send-state override.
+     * Only named Boolean/callback capability fields are inspected; message
+     * text, prompt values, attachments and request data are never traversed.
+     */
+    private fun observeComposerModel(root: Any, source: String, events: EventBuffer) {
+        val composerProperty = readProperty(root, "composer")
+        val composer = composerProperty.value
+        val primaryProperty = readProperty(composer, "primaryAction").takeIf { it.found }
+            ?: readProperty(root, "primaryAction")
+        val primary = primaryProperty.value
+        val submit = readProperty(composer, "submitEnabled").takeIf { it.found }
+            ?: readProperty(root, "submitEnabled")
+        val loading = readProperty(primary, "loading")
+        val touchEnabled = readProperty(primary, "touchEnabled")
+        val disabled = readProperty(primary, "disabled")
+        val replacement = readProperty(composer, "replacement")
+        val onSubmit = readProperty(composer, "onSubmit")
+        val onPress = readProperty(primary, "onPress")
+
+        fun state(value: PropertyValue): String = when {
+            !value.found -> "missing"
+            value.value == null -> "null"
+            value.value is Boolean -> value.value.toString()
+            else -> "other:" + value.value.javaClass.simpleName
+        }
+        fun callback(value: PropertyValue): String = when {
+            !value.found -> "missing"
+            value.value == null -> "null"
+            else -> "present:" + value.value.javaClass.simpleName
+        }
+
+        val rootPrimary = readProperty(root, "primaryAction")
+        val rootSubmit = readProperty(root, "submitEnabled")
+
+        val signature = "root=" + root.javaClass.name.take(72) +
+            ";id=" + System.identityHashCode(root) +
+            ";composer=" + composerProperty.found +
+            ";submit=" + state(submit) +
+            ";loading=" + state(loading) +
+            ";touch=" + state(touchEnabled) +
+            ";disabled=" + state(disabled) +
+            ";rootSubmit=" + state(rootSubmit) +
+            ";rootAction=" + rootPrimary.found +
+            ";replacement=" + state(replacement) +
+            ";onSubmit=" + callback(onSubmit) +
+            ";onPress=" + callback(onPress)
+        val key = System.identityHashCode(root).toString() + "|" + source
+        if (observedModels.put(key, signature) != signature) {
+            events.recordSystemEvent(
+                "builtin.valdi-composer-model-observed",
+                root.javaClass.name,
+                source,
+                signature
+            )
+        }
+        if (observedModels.size > 512) {
+            observedModels.keys.take(128).forEach { observedModels.remove(it) }
+        }
+    }
+
+    private data class PropertyValue(val found: Boolean, val value: Any?)
+
+    private fun readProperty(receiver: Any?, name: String): PropertyValue {
+        if (receiver == null) return PropertyValue(false, null)
+        if (receiver is Map<*, *>) {
+            return if (receiver.containsKey(name)) PropertyValue(true, receiver[name])
+            else PropertyValue(false, null)
+        }
+        val field = findField(receiver.javaClass, name) ?: return PropertyValue(false, null)
+        return runCatching {
+            field.isAccessible = true
+            PropertyValue(true, field.get(receiver))
+        }.getOrElse { PropertyValue(true, null) }
+    }
+
+    private fun forceComposerSubmitEnabled(root: Any): Boolean {
+        if (root is Map<*, *>) {
+            val mutableRoot = root as? MutableMap<Any?, Any?>
+            val composer = root["composer"]
+            val changed = forceBooleanProperty(composer, "submitEnabled", true)
+            val rootChanged = if (mutableRoot != null && mutableRoot.containsKey("submitEnabled") &&
+                mutableRoot["submitEnabled"] == false) {
+                mutableRoot["submitEnabled"] = true
+                true
+            } else false
+            return changed || rootChanged
+        }
+
+        val composer = readNamedField(root, "composer")
+        val changed = forceBooleanProperty(composer, "submitEnabled", true)
+        val rootChanged = forceBooleanProperty(root, "submitEnabled", true)
+        return changed || rootChanged
+    }
+
+    private fun forceBooleanProperty(receiver: Any?, name: String, desired: Boolean): Boolean {
+        if (receiver == null) return false
+        if (receiver is MutableMap<*, *>) {
+            @Suppress("UNCHECKED_CAST")
+            val map = receiver as MutableMap<Any?, Any?>
+            if (map.containsKey(name) && map[name] is Boolean && map[name] != desired) {
+                map[name] = desired
+                return true
+            }
+            return false
+        }
+        val field = findField(receiver.javaClass, name) ?: return false
+        if (field.type != Boolean::class.javaPrimitiveType && field.type != Boolean::class.javaObjectType) return false
+        return runCatching {
+            field.isAccessible = true
+            if (field.get(receiver) == desired) false
+            else {
+                field.set(receiver, desired)
+                true
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun readNamedField(receiver: Any, name: String): Any? {
+        val field = findField(receiver.javaClass, name) ?: return null
+        return runCatching {
+            field.isAccessible = true
+            field.get(receiver)
+        }.getOrNull()
+    }
+
+    private fun findField(type: Class<*>, name: String): Field? {
+        var current: Class<*>? = type
+        while (current != null && current != Any::class.java) {
+            val field = runCatching { current.getDeclaredField(name) }.getOrNull()
+            if (field != null && !Modifier.isStatic(field.modifiers)) return field
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun rewriteValue(
+        bridge: Class<*>,
+        nodeId: Long,
+        name: String,
+        args: MutableList<Any?>,
+        valueIndex: Int,
+        events: EventBuffer
+    ): Boolean {
+        if (nodeId == 0L || valueIndex !in args.indices) return false
+        val attributeKey = name.lowercase()
+        if (attributeKey !in interactionAttributes && attributeKey !in quotaTextAttributes) return false
+        val identity = resolveViewIdentity(bridge, nodeId)
+        if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
+        val target = classify(identity)
+        if (target == Target.NONE) return false
+        observeInteractionAttribute(target, identity, nodeId, name, args[valueIndex], events)
+        // Attachment actions have independent capability/callback availability.
+        // Observe them without changing enabled, visibility, loading or callbacks.
+        if (target != Target.SEND) return false
+
+        val desired: Boolean = when {
+            name.equals("disabled", true) || name.equals("accessibilityStateDisabled", true) -> false
+            name.equals("enabled", true) || name.equals("buttonEnabled", true) ||
+                name.equals("touchEnabled", true) || name.equals("interactionEnabled", true) ||
+                name.equals("userInteractionEnabled", true) || name.equals("clickable", true) -> true
+            else -> return false
+        }
+        if (args[valueIndex] == desired) return false
+        args[valueIndex] = desired
+
+        val key = "${target.name}|$nodeId|$name|$desired"
+        if (reported.add(key)) {
+            events.recordSystemEvent(
+                if (target == Target.SEND) "builtin.valdi-send-attribute-override"
+                else "builtin.valdi-attachment-attribute-override",
+                "com.snapchat.client.valdi.NativeBridge",
+                name,
+                "node=$nodeId;value=$desired"
+            )
+        }
+        return true
+    }
+
+    private fun observeInteractionAttribute(
+        target: Target,
+        identity: String,
+        nodeId: Long,
+        attribute: String,
+        value: Any?,
+        events: EventBuffer
+    ) {
+        val keyName = attribute.lowercase()
+        if (keyName !in interactionAttributes) return
+
+        val valueState = when (value) {
+            null -> "null"
+            is Boolean -> value.toString()
+            is Number -> value.toString()
+            is Enum<*> -> "enum:" + value.javaClass.simpleName + ":" + value.name
+            is CharSequence -> "text"
+            else -> "object:" + value.javaClass.name.take(72)
+        }
+        val item = menuActionMarker(identity)
+        val signature = "target=" + target.name +
+            ";item=" + item +
+            ";node=" + nodeId +
+            ";identity=" + identity.substringBefore('|').take(72) +
+            ";value=" + valueState
+        val key = nodeId.toString() + "|" + keyName
+        if (observedAttributes.put(key, signature) != signature) {
+            events.recordSystemEvent(
+                "builtin.valdi-interaction-state-observed",
+                "ValdiNode@" + nodeId,
+                attribute,
+                signature
+            )
+        }
+        if (observedAttributes.size > 1024) {
+            observedAttributes.keys.take(256).forEach { observedAttributes.remove(it) }
+        }
+    }
+
+    private fun menuActionMarker(identity: String): String {
+        val value = identity.lowercase()
+        return when {
+            containsAny(value, "camera", "take photo", "相机", "拍照") -> "camera"
+            containsAny(value, "gallery", "photo", "image", "图库", "照片", "图片") -> "photo"
+            containsAny(value, "document", "file", "upload", "文件", "文档", "上传") -> "file"
+            containsAny(value, "voice", "record", "audio", "语音", "录音", "音频") -> "voice"
+            containsAny(value, "location", "位置") -> "location"
+            containsAny(value, "library", "资料库", "媒体库") -> "library"
+            containsAny(value, "attachment", "附件") -> "attachment"
+            else -> "unclassified"
+        }
+    }
+
+    private fun resolveViewIdentity(bridge: Class<*>, nodeId: Long): String {
+        val identity = StringBuilder(128)
+        val view = invokeStatic(bridge, "getViewNodeBackingView", nodeId)
+        if (view != null) {
+            append(identity, view.javaClass.name)
+            append(identity, invokeNoArg(view, "getContentDescription"))
+            val tag = invokeNoArg(view, "getTag")
+            if (tag is String) append(identity, tag)
+            val id = invokeNoArg(view, "getId")
+            val resources = invokeNoArg(view, "getResources")
+            if (id is Number && resources != null) {
+                val entry = runCatching {
+                    resources.javaClass.getMethod("getResourceEntryName", Int::class.javaPrimitiveType)
+                        .invoke(resources, id.toInt())
+                }.getOrNull()
+                append(identity, entry)
+            }
+        }
+        append(identity, invokeStatic(bridge, "getViewClassName", nodeId))
+        return identity.toString()
+    }
+
+    /**
+     * Normalize quota-status copy in the local Plus/menu UI. Only text-like
+     * attributes with explicit quota/limit wording are changed; request
+     * responses and account quota state are never modified.
+     */
+    private fun rewriteQuotaStatusText(
+        identity: String,
+        attribute: String,
+        args: MutableList<Any?>,
+        valueIndex: Int,
+        events: EventBuffer,
+        nodeId: Long
+    ): Boolean {
+        if (attribute.lowercase() !in quotaTextAttributes) {
+            return false
+        }
+        val current = args.getOrNull(valueIndex) as? String ?: return false
+        val targetNode = containsAny(
+            identity.lowercase(),
+            "usage", "quota", "ratelimit", "rate_limit", "messagelimit",
+            "message_limit", "conversationlimit", "conversation_limit",
+            "planlimit", "plan_limit", "remainingmessages"
+        )
+        val quotaCopy = containsAny(current.lowercase(),
+            "usage limit", "message limit", "rate limit", "messages remaining",
+            "resets in", "reset at", "limit reached", "usage remaining",
+            "使用限制", "用量限制", "额度不足", "达到上限", "剩余消息", "重置时间")
+        if (!targetNode && !quotaCopy) return false
+        if (current == "用量充足") return false
+        args[valueIndex] = "用量充足"
+        val key = "quota-text|$nodeId|$attribute"
+        if (reported.add(key)) {
+            events.recordSystemEvent(
+                "builtin.valdi-quota-status-text-override",
+                "com.snapchat.client.valdi.NativeBridge",
+                attribute,
+                "node=$nodeId;display=用量充足"
+            )
+        }
+        return true
+    }
+
+    private fun classify(raw: String): Target {
+        val value = raw.lowercase()
+        if (containsAny(value,
+                "attachmentmenu", "composermenu", "attachmentitem", "menuitem",
+                "attachment", "camera", "gallery", "photo", "imagepicker",
+                "documentpicker", "filepicker", "voiceinput", "recordaudio",
+                "locationpicker", "librarypicker",
+                "附件", "相机", "拍照", "图库", "照片", "文件", "语音", "位置", "资料库"
+            )) return Target.MENU
+        if (containsAny(value,
+                "messagecomposer", "composerbutton", "sendbutton", "submitbutton",
+                "sendmessage", "send_message", "paperplane", "composer_send",
+                "发送", "发送消息"
+            ) || hasDelimitedToken(value, "send")) return Target.SEND
+        return Target.NONE
+    }
+
+    private fun hasDelimitedToken(value: String, token: String): Boolean =
+        value.split(Regex("[^a-z0-9]+")).any { it == token }
+
+    private fun containsAny(value: String, vararg terms: String): Boolean =
+        terms.any(value::contains)
+
+    private fun append(target: StringBuilder, value: Any?) {
+        val text = value?.toString()?.takeIf { it.isNotBlank() && it.length <= 256 } ?: return
+        if (target.isNotEmpty()) target.append('|')
+        target.append(text)
+    }
+
+    private fun invokeStatic(owner: Class<*>, name: String, nodeId: Long): Any? =
+        runCatching {
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == name && it.parameterTypes.size == 1 &&
+                    it.parameterTypes[0] == Long::class.javaPrimitiveType
+            } ?: return@runCatching null
+            method.isAccessible = true
+            method.invoke(null, nodeId)
+        }.getOrNull()
+
+    private fun invokeNoArg(receiver: Any?, name: String): Any? =
+        runCatching {
+            if (receiver == null) return@runCatching null
+            val method = receiver.javaClass.methods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() }
+                ?: receiver.javaClass.declaredMethods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() }
+                ?: return@runCatching null
+            method.isAccessible = true
+            method.invoke(receiver)
+        }.getOrNull()
+
+    private fun number(value: Any?): Long = (value as? Number)?.toLong() ?: 0L
+
+    private enum class Target { NONE, SEND, MENU }
+}

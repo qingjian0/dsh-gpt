@@ -36,7 +36,7 @@ internal object AttachmentMenuOverride {
     )
 
     private val reported = ConcurrentHashMap.newKeySet<String>()
-    private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
+    private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, String>())
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         hookComposeClickables(framework, classLoader, events, "androidx.compose.foundation.ClickableKt", "clickable")
@@ -78,15 +78,12 @@ internal object AttachmentMenuOverride {
                             callback?.javaClass?.name,
                             appCallSite()
                         )
-                        if (enabledIndex != null && marker != null &&
-                            args.getOrNull(enabledIndex) == false && callback != null
-                        ) {
-                            args[enabledIndex] = true
-                            reportOnce(events, marker, className, functionName)
-                            chain.proceed(args.toTypedArray())
-                        } else {
-                            chain.proceed()
+                        if (enabledIndex != null && marker != null) {
+                            val enabled = args.getOrNull(enabledIndex) as? Boolean
+                            reportComposeState(events, marker, className, functionName, enabled, callback)
                         }
+                        // Preserve the exact per-item capability flag and callback.
+                        chain.proceed()
                     }
             }
             ModuleLogger.i("Attachment menu Compose hooks installed: $className.$functionName count=${methods.size}")
@@ -107,12 +104,11 @@ internal object AttachmentMenuOverride {
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean ?: false
                 val marker = view?.let(::identifyView)
-                if (requested.not() && marker != null && (view?.isClickable == true || view?.hasOnClickListeners() == true)) {
-                    reportViewOnce(view, marker, events, methodName)
-                    chain.proceed(arrayOf(true))
-                } else {
-                    chain.proceed()
+                if (view != null && marker != null) {
+                    reportViewState(view, marker, events, methodName, requested)
                 }
+                // A click listener does not prove that this item is currently available.
+                chain.proceed()
             }
         }.onFailure {
             ModuleLogger.w("Attachment menu View.$methodName hook unavailable")
@@ -121,11 +117,7 @@ internal object AttachmentMenuOverride {
 
     fun scanAndRestore(root: View, events: EventBuffer) {
         identifyView(root)?.let { marker ->
-            if ((root.isClickable || root.hasOnClickListeners()) && (!root.isEnabled || !root.isClickable)) {
-                reportViewOnce(root, marker, events, "hierarchy_scan")
-                root.isEnabled = true
-                root.isClickable = true
-            }
+            reportViewState(root, marker, events, "hierarchy_scan", null)
         }
         if (root is ViewGroup) {
             for (index in 0 until root.childCount) scanAndRestore(root.getChildAt(index), events)
@@ -164,25 +156,50 @@ internal object AttachmentMenuOverride {
         .take(24)
         .joinToString("|") { it.className + "." + it.methodName }
 
-    private fun reportViewOnce(view: View, marker: String, events: EventBuffer, method: String) {
-        if (reportedViews.put(view, true) == null) {
+    private fun reportViewState(
+        view: View,
+        marker: String,
+        events: EventBuffer,
+        method: String,
+        requestedEnabled: Boolean?
+    ) {
+        val detail = "item=" + marker +
+            ";enabled=" + view.isEnabled +
+            ";clickable=" + view.isClickable +
+            ";listener=" + view.hasOnClickListeners() +
+            ";requested=" + (requestedEnabled?.toString() ?: "scan")
+        if (reportedViews.put(view, detail) != detail) {
             events.recordSystemEvent(
-                "builtin.attachment-menu-override",
+                "builtin.attachment-menu-state",
                 view.javaClass.name,
                 method,
-                "item=$marker"
+                detail
             )
         }
     }
 
-    private fun reportOnce(events: EventBuffer, marker: String, className: String, method: String) {
-        val key = "$marker|$className|$method"
+    private fun reportComposeState(
+        events: EventBuffer,
+        marker: String,
+        className: String,
+        method: String,
+        enabled: Boolean?,
+        callback: Any?
+    ) {
+        val callSite = appCallSite()
+        val callbackName = callback?.javaClass?.name ?: "none"
+        val detail = "item=" + marker +
+            ";enabled=" + (enabled?.toString() ?: "unknown") +
+            ";callback=" + (callback != null) +
+            ";callbackClass=" + callbackName +
+            ";site=" + callSite
+        val key = marker + "|" + className + "|" + method + "|" + detail
         if (reported.add(key)) {
             events.recordSystemEvent(
-                "builtin.attachment-menu-compose-override",
+                "builtin.attachment-menu-compose-state",
                 className,
                 method,
-                "item=$marker"
+                detail
             )
         }
     }

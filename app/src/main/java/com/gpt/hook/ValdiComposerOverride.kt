@@ -19,6 +19,7 @@ internal object ValdiComposerOverride {
     private val attributeNames = ConcurrentHashMap<String, String>()
     private val reported = ConcurrentHashMap.newKeySet<String>()
     private val observedModels = ConcurrentHashMap<String, String>()
+    private val observedAttributes = ConcurrentHashMap<String, String>()
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         val bridge = runCatching {
@@ -354,8 +355,10 @@ internal object ValdiComposerOverride {
         val identity = resolveViewIdentity(bridge, nodeId)
         if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
         val target = classify(identity)
+        if (target == Target.NONE) return false
+        observeInteractionAttribute(target, identity, nodeId, name, args[valueIndex], events)
         // Attachment actions have independent capability/callback availability.
-        // Keep their native enabled state intact; only the send control is pinned.
+        // Observe them without changing enabled, visibility, loading or callbacks.
         if (target != Target.SEND) return false
 
         val desired: Boolean = when {
@@ -379,6 +382,64 @@ internal object ValdiComposerOverride {
             )
         }
         return true
+    }
+
+    private fun observeInteractionAttribute(
+        target: Target,
+        identity: String,
+        nodeId: Long,
+        attribute: String,
+        value: Any?,
+        events: EventBuffer
+    ) {
+        val keyName = attribute.lowercase()
+        if (keyName !in setOf(
+                "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
+                "touchenabled", "interactionenabled", "userinteractionenabled",
+                "clickable", "visibility", "visible", "loading", "busy",
+                "ontap", "onpress", "onnativepress"
+            )) return
+
+        val valueState = when (value) {
+            null -> "null"
+            is Boolean -> value.toString()
+            is Number -> value.toString()
+            is Enum<*> -> "enum:" + value.javaClass.simpleName + ":" + value.name
+            is CharSequence -> "text"
+            else -> "object:" + value.javaClass.name.take(72)
+        }
+        val item = menuActionMarker(identity)
+        val signature = "target=" + target.name +
+            ";item=" + item +
+            ";node=" + nodeId +
+            ";identity=" + identity.substringBefore('|').take(72) +
+            ";value=" + valueState
+        val key = nodeId.toString() + "|" + keyName
+        if (observedAttributes.put(key, signature) != signature) {
+            events.recordSystemEvent(
+                "builtin.valdi-interaction-state-observed",
+                "ValdiNode@" + nodeId,
+                attribute,
+                signature
+            )
+        }
+        if (observedAttributes.size > 1024) {
+            observedAttributes.keys.take(256).forEach { observedAttributes.remove(it) }
+        }
+    }
+
+    private fun menuActionMarker(identity: String): String {
+        val value = identity.lowercase()
+        return when {
+            containsAny(value, "camera", "take photo", "相机", "拍照") -> "camera"
+            containsAny(value, "gallery", "photo", "image", "图库", "照片", "图片") -> "photo"
+            containsAny(value, "document", "file", "upload", "文件", "文档", "上传") -> "file"
+            containsAny(value, "voice", "record", "audio", "语音", "录音", "音频") -> "voice"
+            containsAny(value, "location", "位置") -> "location"
+            containsAny(value, "library", "资料库", "媒体库") -> "library"
+            containsAny(value, "attachment", "附件") -> "attachment"
+            else -> "unclassified"
+        }
     }
 
     private fun resolveViewIdentity(bridge: Class<*>, nodeId: Long): String {
@@ -420,7 +481,12 @@ internal object ValdiComposerOverride {
             return false
         }
         val current = args.getOrNull(valueIndex) as? String ?: return false
-        val targetNode = containsAny(identity.lowercase(), "usage", "quota", "ratelimit", "rate_limit", "limit")
+        val targetNode = containsAny(
+            identity.lowercase(),
+            "usage", "quota", "ratelimit", "rate_limit", "messagelimit",
+            "message_limit", "conversationlimit", "conversation_limit",
+            "planlimit", "plan_limit", "remainingmessages"
+        )
         val quotaCopy = containsAny(current.lowercase(),
             "usage limit", "message limit", "rate limit", "messages remaining",
             "resets in", "reset at", "limit reached", "usage remaining",

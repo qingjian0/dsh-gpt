@@ -17,10 +17,9 @@ import kotlin.jvm.functions.Function0
  * Direct interaction hook for ChatGPT's plus/attachment menu.
  *
  * Hooks Compose clickable/combinedClickable entry points and Android View
- * enabled/clickable setters. A menu item is changed only when its accessibility
- * label, callback class, or app call-site identifies a concrete attachment
- * action, and a real callback is present. Visibility and callback references
- * are never fabricated.
+ * enabled/clickable setters. Each identified menu item is observed separately;
+ * its native capability flag and callback are passed through unchanged.
+ * A callback object alone does not mean that an item is currently available.
  */
 internal object AttachmentMenuOverride {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"

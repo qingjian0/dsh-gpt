@@ -28,13 +28,24 @@ internal object ChatGptUiObserver {
     fun installDialogHook(framework: XposedInterface, events: EventBuffer) {
         runCatching {
             val method = Dialog::class.java.getDeclaredMethod("show")
-            framework.hook(method).setId("dsh.hook.quota-dialog.observe").intercept { chain ->
-                val result = chain.proceed()
+            framework.hook(method).setId("dsh.hook.quota-dialog.non-modal").intercept { chain ->
                 val dialog = chain.getThisObject() as? Dialog
-                if (dialog != null && runCatching { dialog.context.packageName == TARGET_PACKAGE }.getOrDefault(false)) {
-                    dialog.window?.decorView?.post { detectQuotaDialog(dialog, events) }
+                val isTarget = dialog != null &&
+                    runCatching { dialog.context.packageName == TARGET_PACKAGE }.getOrDefault(false)
+                if (dialog != null && isTarget && detectQuotaDialog(dialog, events)) {
+                    // Do not present a blocking usage dialog. Only the local UI is changed;
+                    // the upstream response and account quota remain authoritative.
+                    dialog.dismiss()
+                    null
+                } else {
+                    val result = chain.proceed()
+                    if (dialog != null && isTarget) {
+                        dialog.window?.decorView?.post {
+                            if (detectQuotaDialog(dialog, events)) dialog.dismiss()
+                        }
+                    }
+                    result
                 }
-                result
             }
         }.onFailure {
             // Dialog observation is optional; Compose observation is installed separately.
@@ -83,27 +94,27 @@ internal object ChatGptUiObserver {
             } ?: error("Compose quota entry point not found: $className.$methodName")
 
             framework.hook(method).setId(hookId).intercept { chain ->
-                val result = chain.proceed()
                 val now = System.currentTimeMillis()
                 val previous = lastComposeQuotaEventAt.get()
                 if (now - previous > 2500L && lastComposeQuotaEventAt.compareAndSet(previous, now)) {
                     events.recordSystemEvent(
-                        "builtin.quota-compose-sheet",
+                        "builtin.quota-compose-sheet-suppressed",
                         type.name,
                         methodName,
-                        "category=rate_limit_bottom_sheet"
+                        "category=rate_limit_bottom_sheet;presentation=non_modal"
                     )
                 }
-                result
+                // Both DEX anchors are the rate-limit sheet renderer/implementation.
+                // Skip only their modal content; backend quota enforcement is unchanged.
+                null
             }
         }.onFailure {
             // Version-specific Compose entry points are optional; keep the Dialog fallback.
         }
     }
 
-    private fun detectQuotaDialog(dialog: Dialog, events: EventBuffer) {
-        if (reportedDialogs.put(dialog, true) != null) return
-        val root = dialog.window?.decorView ?: return
+    private fun detectQuotaDialog(dialog: Dialog, events: EventBuffer): Boolean {
+        val root = dialog.window?.decorView ?: return false
         val text = StringBuilder()
         collectText(root, text)
         val value = text.toString().lowercase(Locale.ROOT)
@@ -111,8 +122,11 @@ internal object ChatGptUiObserver {
             listOf("usage limit", "message limit", "rate limit", "too many requests", "limit reached", "you've reached").any { value.contains(it) } -> "message_limit"
             listOf("try again", "resets", "reset at", "稍后再试", "重置", "达到上限", "使用限制").any { value.contains(it) } -> "quota_reset_or_retry"
             else -> null
-        } ?: return
-        events.recordSystemEvent("builtin.quota-dialog", dialog.javaClass.name, "show", "category=" + category)
+        } ?: return false
+        if (reportedDialogs.put(dialog, true) == null) {
+            events.recordSystemEvent("builtin.quota-dialog-suppressed", dialog.javaClass.name, "show", "category=" + category)
+        }
+        return true
     }
 
     private fun collectText(view: View, output: StringBuilder) {

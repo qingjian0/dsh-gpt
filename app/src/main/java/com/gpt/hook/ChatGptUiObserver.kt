@@ -39,10 +39,10 @@ internal object ChatGptUiObserver {
                     null
                 } else {
                     val result = chain.proceed()
-                    if (dialog != null && isTarget) {
-                        dialog.window?.decorView?.post {
-                            if (detectQuotaDialog(dialog, events)) dialog.dismiss()
-                        }
+                    // Inspect and dismiss synchronously after Window attachment but before
+                    // the next frame is rendered; posting this work can flash the sheet.
+                    if (dialog != null && isTarget && detectQuotaDialog(dialog, events)) {
+                        dialog.dismiss()
                     }
                     result
                 }

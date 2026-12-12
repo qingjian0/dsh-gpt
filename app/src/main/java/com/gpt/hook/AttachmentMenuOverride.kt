@@ -6,7 +6,6 @@ import android.widget.TextView
 import io.github.libxposed.api.XposedInterface
 import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
-import java.lang.reflect.Method
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
@@ -152,7 +151,7 @@ internal object AttachmentMenuOverride {
     private fun appCallSite(): String = Thread.currentThread().stackTrace
         .asSequence()
         .filter { it.className.startsWith("com.openai.") }
-        .take(24)
+        .take(4)
         .joinToString("|") { it.className + "." + it.methodName }
 
     private fun reportViewState(
@@ -160,13 +159,13 @@ internal object AttachmentMenuOverride {
         marker: String,
         events: EventBuffer,
         method: String,
-        requestedEnabled: Boolean?
+        requestedValue: Boolean?
     ) {
         val detail = "item=" + marker +
             ";enabled=" + view.isEnabled +
             ";clickable=" + view.isClickable +
             ";listener=" + view.hasOnClickListeners() +
-            ";requested=" + (requestedEnabled?.toString() ?: "scan")
+            ";requested=" + (requestedValue?.toString() ?: "scan")
         if (reportedViews.put(view, detail) != detail) {
             events.recordSystemEvent(
                 "builtin.attachment-menu-state",
@@ -186,7 +185,7 @@ internal object AttachmentMenuOverride {
         callback: Any?
     ) {
         val callSite = appCallSite()
-        val callbackName = callback?.javaClass?.name ?: "none"
+        val callbackName = callback?.javaClass?.name?.take(72) ?: "none"
         val detail = "item=" + marker +
             ";enabled=" + (enabled?.toString() ?: "unknown") +
             ";callback=" + (callback != null) +

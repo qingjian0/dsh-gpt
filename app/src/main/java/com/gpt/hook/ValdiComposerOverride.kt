@@ -3,7 +3,8 @@ package com.gpt.hook
 import io.github.libxposed.api.XposedInterface
 import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
-import java.lang.reflect.Method
+import java.lang.reflect.Field
+import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -25,6 +26,15 @@ internal object ValdiComposerOverride {
             ModuleLogger.w("Valdi NativeBridge unavailable: ${it.javaClass.simpleName}")
             return
         }
+
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.context.ValdiContext", "setViewModel", "dsh.hook.valdi.root-model")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.context.ValdiContext", "setViewModelNoUpdate", "dsh.hook.valdi.root-cache")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.views.ValdiRootView", "setViewModelUntyped", "dsh.hook.valdi.root-view")
+        hookRootModel(framework, classLoader, events,
+            "com.snap.valdi.views.ValdiGeneratedRootView", "setViewModel", "dsh.hook.valdi.generated-root")
 
         hookExact(
             framework, bridge, "setValueForAttribute",
@@ -119,6 +129,105 @@ internal object ValdiComposerOverride {
         }
     }
 
+    /**
+     * Root model methods and Object signatures are confirmed in the 1.2026.335
+     * DEX map. Patch only the named composer.submitEnabled boolean before Valdi
+     * receives the model; unrelated booleans and submit callbacks are untouched.
+     */
+    private fun hookRootModel(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer,
+        className: String,
+        methodName: String,
+        hookId: String
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass(className)
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == methodName && it.parameterTypes.contentEquals(arrayOf(Any::class.java))
+            } ?: error("$className.$methodName(Object) not found")
+            framework.hook(method).setId(hookId).intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val model = args.firstOrNull()
+                if (model != null && forceComposerSubmitEnabled(model)) {
+                    events.recordSystemEvent(
+                        "builtin.valdi-submit-enabled-model-override",
+                        className,
+                        methodName,
+                        "composer.submitEnabled=true"
+                    )
+                    chain.proceed(args.toTypedArray())
+                } else {
+                    chain.proceed()
+                }
+            }
+            ModuleLogger.i("Valdi root model hook installed: $className.$methodName")
+        }.onFailure {
+            ModuleLogger.w("Valdi root model hook unavailable: $className.$methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    private fun forceComposerSubmitEnabled(root: Any): Boolean {
+        if (root is Map<*, *>) {
+            val mutableRoot = root as? MutableMap<Any?, Any?>
+            val composer = root["composer"]
+            val changed = forceBooleanProperty(composer, "submitEnabled", true)
+            val rootChanged = if (mutableRoot != null && mutableRoot.containsKey("submitEnabled") &&
+                mutableRoot["submitEnabled"] == false) {
+                mutableRoot["submitEnabled"] = true
+                true
+            } else false
+            return changed || rootChanged
+        }
+
+        val composer = readNamedField(root, "composer")
+        val changed = forceBooleanProperty(composer, "submitEnabled", true)
+        val rootChanged = forceBooleanProperty(root, "submitEnabled", true)
+        return changed || rootChanged
+    }
+
+    private fun forceBooleanProperty(receiver: Any?, name: String, desired: Boolean): Boolean {
+        if (receiver == null) return false
+        if (receiver is MutableMap<*, *>) {
+            @Suppress("UNCHECKED_CAST")
+            val map = receiver as MutableMap<Any?, Any?>
+            if (map.containsKey(name) && map[name] is Boolean && map[name] != desired) {
+                map[name] = desired
+                return true
+            }
+            return false
+        }
+        val field = findField(receiver.javaClass, name) ?: return false
+        if (field.type != Boolean::class.javaPrimitiveType && field.type != Boolean::class.javaObjectType) return false
+        return runCatching {
+            field.isAccessible = true
+            if (field.get(receiver) == desired) false
+            else {
+                field.set(receiver, desired)
+                true
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun readNamedField(receiver: Any, name: String): Any? {
+        val field = findField(receiver.javaClass, name) ?: return null
+        return runCatching {
+            field.isAccessible = true
+            field.get(receiver)
+        }.getOrNull()
+    }
+
+    private fun findField(type: Class<*>, name: String): Field? {
+        var current: Class<*>? = type
+        while (current != null && current != Any::class.java) {
+            val field = runCatching { current.getDeclaredField(name) }.getOrNull()
+            if (field != null && !Modifier.isStatic(field.modifiers)) return field
+            current = current.superclass
+        }
+        return null
+    }
+
     private fun rewriteValue(
         bridge: Class<*>,
         nodeId: Long,
@@ -128,7 +237,9 @@ internal object ValdiComposerOverride {
         events: EventBuffer
     ): Boolean {
         if (nodeId == 0L || valueIndex !in args.indices) return false
-        val target = classify(resolveViewIdentity(bridge, nodeId))
+        val identity = resolveViewIdentity(bridge, nodeId)
+        if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
+        val target = classify(identity)
         if (target == Target.NONE) return false
 
         val desired: Boolean = when {
@@ -174,6 +285,43 @@ internal object ValdiComposerOverride {
         }
         append(identity, invokeStatic(bridge, "getViewClassName", nodeId))
         return identity.toString()
+    }
+
+    /**
+     * Normalize quota-status copy in the local Plus/menu UI. Only text-like
+     * attributes with explicit quota/limit wording are changed; request
+     * responses and account quota state are never modified.
+     */
+    private fun rewriteQuotaStatusText(
+        identity: String,
+        attribute: String,
+        args: MutableList<Any?>,
+        valueIndex: Int,
+        events: EventBuffer,
+        nodeId: Long
+    ): Boolean {
+        if (attribute.lowercase() !in setOf("text", "label", "title", "subtitle", "description", "accessibilitylabel")) {
+            return false
+        }
+        val current = args.getOrNull(valueIndex) as? String ?: return false
+        val targetNode = containsAny(identity.lowercase(), "usage", "quota", "ratelimit", "rate_limit", "limit")
+        val quotaCopy = containsAny(current.lowercase(),
+            "usage limit", "message limit", "rate limit", "messages remaining",
+            "resets in", "reset at", "limit reached", "usage remaining",
+            "使用限制", "用量限制", "额度不足", "达到上限", "剩余消息", "重置时间")
+        if (!targetNode && !quotaCopy) return false
+        if (current == "用量充足") return false
+        args[valueIndex] = "用量充足"
+        val key = "quota-text|$nodeId|$attribute"
+        if (reported.add(key)) {
+            events.recordSystemEvent(
+                "builtin.valdi-quota-status-text-override",
+                "com.snapchat.client.valdi.NativeBridge",
+                attribute,
+                "node=$nodeId;display=用量充足"
+            )
+        }
+        return true
     }
 
     private fun classify(raw: String): Target {

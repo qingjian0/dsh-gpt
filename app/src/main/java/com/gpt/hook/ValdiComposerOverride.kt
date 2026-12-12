@@ -36,6 +36,8 @@ internal object ValdiComposerOverride {
         hookRootModel(framework, classLoader, events,
             "com.snap.valdi.views.ValdiGeneratedRootView", "setViewModel", "dsh.hook.valdi.generated-root")
 
+        hookNativeBridgeModel(framework, bridge, events)
+
         hookExact(
             framework, bridge, "setValueForAttribute",
             arrayOf(Long::class.javaPrimitiveType!!, String::class.java, Any::class.java, Boolean::class.javaPrimitiveType!!),
@@ -165,6 +167,42 @@ internal object ValdiComposerOverride {
             ModuleLogger.i("Valdi root model hook installed: $className.$methodName")
         }.onFailure {
             ModuleLogger.w("Valdi root model hook unavailable: $className.$methodName (${it.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * Confirmed DEX bridge edge: NativeBridge.setViewModel(long, Object).
+     * This is the final native hand-off used by ValdiContext.setViewModel.
+     */
+    private fun hookNativeBridgeModel(
+        framework: XposedInterface,
+        bridge: Class<*>,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val method = bridge.declaredMethods.firstOrNull {
+                it.name == "setViewModel" && it.parameterTypes.contentEquals(
+                    arrayOf(Long::class.javaPrimitiveType, Any::class.java)
+                )
+            } ?: error("NativeBridge.setViewModel(long,Object) not found")
+            framework.hook(method).setId("dsh.hook.valdi.native-root-model").intercept { chain ->
+                val args = chain.getArgs().toMutableList()
+                val model = args.getOrNull(1)
+                if (model != null && forceComposerSubmitEnabled(model)) {
+                    events.recordSystemEvent(
+                        "builtin.valdi-submit-enabled-native-bridge",
+                        bridge.name,
+                        "setViewModel",
+                        "composer.submitEnabled=true"
+                    )
+                    chain.proceed(args.toTypedArray())
+                } else {
+                    chain.proceed()
+                }
+            }
+            ModuleLogger.i("Valdi NativeBridge.setViewModel(long,Object) hook installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi NativeBridge model hook unavailable: ${it.javaClass.simpleName}")
         }
     }
 

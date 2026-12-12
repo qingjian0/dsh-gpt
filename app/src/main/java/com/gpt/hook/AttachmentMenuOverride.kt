@@ -107,7 +107,7 @@ internal object AttachmentMenuOverride {
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean ?: false
                 val marker = view?.let(::identifyView)
-                if (requested.not() && marker != null) {
+                if (requested.not() && marker != null && (view?.isClickable == true || view?.hasOnClickListeners() == true)) {
                     reportViewOnce(view, marker, events, methodName)
                     chain.proceed(arrayOf(true))
                 } else {
@@ -121,7 +121,7 @@ internal object AttachmentMenuOverride {
 
     fun scanAndRestore(root: View, events: EventBuffer) {
         identifyView(root)?.let { marker ->
-            if (!root.isEnabled || !root.isClickable) {
+            if ((root.isClickable || root.hasOnClickListeners()) && (!root.isEnabled || !root.isClickable)) {
                 reportViewOnce(root, marker, events, "hierarchy_scan")
                 root.isEnabled = true
                 root.isClickable = true

@@ -22,6 +22,7 @@ internal object ChatGptUiObserver {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
         val decor = activity.window?.decorView ?: return
         SendControlOverride.scanAndRestore(decor, events)
+        AttachmentMenuOverride.scanAndRestore(decor, events)
     }
 
     fun installDialogHook(framework: XposedInterface, events: EventBuffer) {

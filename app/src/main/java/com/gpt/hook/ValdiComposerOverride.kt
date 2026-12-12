@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal object ValdiComposerOverride {
     private val attributeNames = ConcurrentHashMap<String, String>()
     private val reported = ConcurrentHashMap.newKeySet<String>()
+    private val observedModels = ConcurrentHashMap<String, String>()
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         val bridge = runCatching {
@@ -152,6 +153,7 @@ internal object ValdiComposerOverride {
             framework.hook(method).setId(hookId).intercept { chain ->
                 val args = chain.getArgs().toMutableList()
                 val model = args.firstOrNull()
+                if (model != null) observeComposerModel(model, className + "." + methodName, events)
                 if (model != null && forceComposerSubmitEnabled(model)) {
                     events.recordSystemEvent(
                         "builtin.valdi-submit-enabled-model-override",
@@ -188,6 +190,9 @@ internal object ValdiComposerOverride {
             framework.hook(method).setId("dsh.hook.valdi.native-root-model").intercept { chain ->
                 val args = chain.getArgs().toMutableList()
                 val model = args.getOrNull(1)
+                if (model != null) observeComposerModel(
+                    model, "NativeBridge.setViewModel@" + number(args.getOrNull(0)), events
+                )
                 if (model != null && forceComposerSubmitEnabled(model)) {
                     events.recordSystemEvent(
                         "builtin.valdi-submit-enabled-native-bridge",
@@ -204,6 +209,77 @@ internal object ValdiComposerOverride {
         }.onFailure {
             ModuleLogger.w("Valdi NativeBridge model hook unavailable: ${it.javaClass.simpleName}")
         }
+    }
+
+    /**
+     * Read-only snapshot captured before the local send-state override.
+     * Only named Boolean/callback capability fields are inspected; message
+     * text, prompt values, attachments and request data are never traversed.
+     */
+    private fun observeComposerModel(root: Any, source: String, events: EventBuffer) {
+        val composerProperty = readProperty(root, "composer")
+        val composer = composerProperty.value
+        val primaryProperty = readProperty(composer, "primaryAction").takeIf { it.found }
+            ?: readProperty(root, "primaryAction")
+        val primary = primaryProperty.value
+        val submit = readProperty(composer, "submitEnabled").takeIf { it.found }
+            ?: readProperty(root, "submitEnabled")
+        val loading = readProperty(primary, "loading")
+        val touchEnabled = readProperty(primary, "touchEnabled")
+        val disabled = readProperty(primary, "disabled")
+        val replacement = readProperty(composer, "replacement")
+        val onSubmit = readProperty(composer, "onSubmit")
+        val onPress = readProperty(primary, "onPress")
+
+        fun state(value: PropertyValue): String = when {
+            !value.found -> "missing"
+            value.value == null -> "null"
+            value.value is Boolean -> value.value.toString()
+            else -> "other:" + value.value.javaClass.simpleName
+        }
+        fun callback(value: PropertyValue): String = when {
+            !value.found -> "missing"
+            value.value == null -> "null"
+            else -> "present:" + value.value.javaClass.simpleName
+        }
+
+        val signature = "root=" + root.javaClass.name.take(96) +
+            ";id=" + System.identityHashCode(root) +
+            ";composer=" + composerProperty.found +
+            ";submit=" + state(submit) +
+            ";loading=" + state(loading) +
+            ";touch=" + state(touchEnabled) +
+            ";disabled=" + state(disabled) +
+            ";replacement=" + state(replacement) +
+            ";onSubmit=" + callback(onSubmit) +
+            ";onPress=" + callback(onPress)
+        val key = System.identityHashCode(root).toString() + "|" + source
+        if (observedModels.put(key, signature) != signature) {
+            events.recordSystemEvent(
+                "builtin.valdi-composer-model-observed",
+                root.javaClass.name,
+                source,
+                signature
+            )
+        }
+        if (observedModels.size > 512) {
+            observedModels.keys.take(128).forEach { observedModels.remove(it) }
+        }
+    }
+
+    private data class PropertyValue(val found: Boolean, val value: Any?)
+
+    private fun readProperty(receiver: Any?, name: String): PropertyValue {
+        if (receiver == null) return PropertyValue(false, null)
+        if (receiver is Map<*, *>) {
+            return if (receiver.containsKey(name)) PropertyValue(true, receiver[name])
+            else PropertyValue(false, null)
+        }
+        val field = findField(receiver.javaClass, name) ?: return PropertyValue(false, null)
+        return runCatching {
+            field.isAccessible = true
+            PropertyValue(true, field.get(receiver))
+        }.getOrElse { PropertyValue(true, null) }
     }
 
     private fun forceComposerSubmitEnabled(root: Any): Boolean {

@@ -21,6 +21,15 @@ internal object ValdiComposerOverride {
     private val observedModels = ConcurrentHashMap<String, String>()
     private val observedAttributes = ConcurrentHashMap<String, String>()
     private val contextMetadata = ConcurrentHashMap<Long, String>()
+    private val interactionAttributes = setOf(
+        "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
+        "touchenabled", "interactionenabled", "userinteractionenabled",
+        "clickable", "visibility", "visible", "loading", "busy",
+        "ontap", "onpress", "onnativepress"
+    )
+    private val quotaTextAttributes = setOf(
+        "text", "label", "title", "subtitle", "description", "accessibilitylabel"
+    )
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         val bridge = runCatching {
@@ -407,6 +416,8 @@ internal object ValdiComposerOverride {
         events: EventBuffer
     ): Boolean {
         if (nodeId == 0L || valueIndex !in args.indices) return false
+        val attributeKey = name.lowercase()
+        if (attributeKey !in interactionAttributes && attributeKey !in quotaTextAttributes) return false
         val identity = resolveViewIdentity(bridge, nodeId)
         if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
         val target = classify(identity)
@@ -448,12 +459,7 @@ internal object ValdiComposerOverride {
         events: EventBuffer
     ) {
         val keyName = attribute.lowercase()
-        if (keyName !in setOf(
-                "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
-                "touchenabled", "interactionenabled", "userinteractionenabled",
-                "clickable", "visibility", "visible", "loading", "busy",
-                "ontap", "onpress", "onnativepress"
-            )) return
+        if (keyName !in interactionAttributes) return
 
         val valueState = when (value) {
             null -> "null"
@@ -532,7 +538,7 @@ internal object ValdiComposerOverride {
         events: EventBuffer,
         nodeId: Long
     ): Boolean {
-        if (attribute.lowercase() !in setOf("text", "label", "title", "subtitle", "description", "accessibilitylabel")) {
+        if (attribute.lowercase() !in quotaTextAttributes) {
             return false
         }
         val current = args.getOrNull(valueIndex) as? String ?: return false

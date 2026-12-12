@@ -72,6 +72,7 @@ class MainModule : XposedModule() {
         ChatGptUiObserver.installDialogHook(this, eventBuffer)
         ChatGptUiObserver.installComposeRateLimitHooks(this, param.classLoader, eventBuffer)
         SendControlOverride.install(this, param.classLoader, eventBuffer)
+        AttachmentMenuOverride.install(this, param.classLoader, eventBuffer)
         ModelRoutingHook.install(this, param.classLoader, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)

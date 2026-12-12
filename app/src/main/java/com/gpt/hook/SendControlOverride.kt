@@ -9,6 +9,7 @@ import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
+import kotlin.jvm.functions.Function0
 
 /**
  * Restores interaction on ChatGPT's identifiable send control when the client
@@ -31,6 +32,7 @@ object SendControlOverride {
         hookBooleanSetter(framework, events, "setEnabled", "dsh.hook.send-control.enabled")
         hookBooleanSetter(framework, events, "setClickable", "dsh.hook.send-control.clickable")
         hookComposeSendButton(framework, classLoader, events)
+        hookComposeSendClickable(framework, classLoader, events)
     }
 
     private fun hookComposeSendButton(
@@ -75,6 +77,63 @@ object SendControlOverride {
                 }
         }.onFailure {
             ModuleLogger.w("Compose send-button Hook unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Final consumer-level guard: lk51 is ChatGPT's send callback lambda.
+     * Keep its Compose clickable modifier enabled even when recomposition
+     * supplies a disabled flag. The upstream submit/limit checks are untouched.
+     */
+    private fun hookComposeSendClickable(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val type = classLoader.loadClass("androidx.compose.foundation.ClickableKt")
+            val methods = type.declaredMethods.filter { method ->
+                method.name == "clickable" &&
+                    method.parameterTypes.any { it == Boolean::class.javaPrimitiveType } &&
+                    method.parameterTypes.any { Function0::class.java.isAssignableFrom(it) }
+            }
+            check(methods.isNotEmpty()) { "Compose clickable(Boolean, Function0) overloads not found" }
+            methods.forEachIndexed { index, method ->
+                framework.hook(method)
+                    .setId("dsh.hook.compose-send-clickable.$index")
+                    .intercept { chain ->
+                        val args = chain.getArgs().toMutableList()
+                        val callbackIndex = method.parameterTypes.indices.firstOrNull {
+                            Function0::class.java.isAssignableFrom(method.parameterTypes[it])
+                        }
+                        val enabledIndex = method.parameterTypes.indices.firstOrNull {
+                            method.parameterTypes[it] == Boolean::class.javaPrimitiveType
+                        }
+                        val callbackName = callbackIndex?.let { args.getOrNull(it)?.javaClass?.name }.orEmpty()
+                        val hasSendCallsite = Thread.currentThread().stackTrace.any { frame ->
+                            frame.className == "lk51" || frame.className.endsWith(".lk51")
+                        }
+                        val isSend = callbackName == "lk51" ||
+                            callbackName.endsWith(".lk51") || hasSendCallsite
+                        if (isSend && enabledIndex != null && args.getOrNull(enabledIndex) == false) {
+                            args[enabledIndex] = true
+                            if (reportedComposeOverride.compareAndSet(false, true)) {
+                                events.recordSystemEvent(
+                                    "builtin.send-control-compose-consumer-override",
+                                    type.name,
+                                    method.name,
+                                    "lk51_clickable_enabled_locally"
+                                )
+                            }
+                            chain.proceed(args.toTypedArray())
+                        } else {
+                            chain.proceed()
+                        }
+                    }
+            }
+            ModuleLogger.i("Compose send clickable consumer hooks installed: count=${methods.size}")
+        }.onFailure {
+            ModuleLogger.w("Compose send clickable consumer Hook unavailable: ${it.javaClass.simpleName}")
         }
     }
 

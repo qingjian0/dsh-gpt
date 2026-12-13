@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     baseUrl = prefs.getString("base_url", "http://127.0.0.1:8766") ?: "",
                     initialKey = prefs.getString("api_key", "") ?: "",
                     initialRelayConfig = relayConfig,
+                    initialTab = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) 3 else 0,
                     onConfigChange = { url, key ->
                         prefs.edit()
                             .putString("base_url", url)
@@ -259,6 +260,7 @@ private fun DshApp(
     baseUrl: String,
     initialKey: String,
     initialRelayConfig: RelayConfig,
+    initialTab: Int,
     onConfigChange: (String, String) -> Unit,
     onRelayConfigChange: (RelayConfig) -> Unit,
     dark: Boolean,
@@ -267,7 +269,7 @@ private fun DshApp(
     var endpoint by remember { mutableStateOf(baseUrl) }
     var apiKey by remember { mutableStateOf(initialKey) }
     var relayConfig by remember { mutableStateOf(initialRelayConfig) }
-    var currentTab by remember { mutableIntStateOf(0) }
+    var currentTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var state by remember { mutableStateOf(AppState()) }
     var configExpanded by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }

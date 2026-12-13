@@ -2,6 +2,7 @@ package com.gpt.hook
 
 import android.view.View
 import io.github.libxposed.api.XposedInterface
+import com.gpt.hook.diagnostics.ComposerSnapshotDiff
 import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
 import java.lang.reflect.Field
@@ -347,39 +348,18 @@ internal object ValdiComposerOverride {
         // Prefer the stable Valdi component context over root-model identity.
         // The root object is frequently replaced during render; keeping it in the key
         // would lose the before/after relationship needed to locate state producers.
-        val contextKey = Regex("ctx=[^;]+;component=[^;]+;module=[^;]+;bundle=[^;]+")
-            .find(source)?.value
-            ?.takeUnless { it.startsWith("ctx=0;component=?") }
-        val key = contextKey ?: (root.javaClass.name + "|" + System.identityHashCode(root) + "|" +
-            source.substringBefore(";site="))
+        val fallbackKey = root.javaClass.name + "|" + System.identityHashCode(root) + "|" +
+            source.substringBefore(";site=")
+        val key = ComposerSnapshotDiff.contextKey(source, fallbackKey)
         val previous = observedModels.put(key, signature)
         if (previous != signature) {
-            fun fields(value: String?): Map<String, String> =
-                value.orEmpty().split(';').mapNotNull { part ->
-                    val separator = part.indexOf('=')
-                    if (separator <= 0) null
-                    else part.substring(0, separator) to part.substring(separator + 1)
-                }.toMap()
-
-            val before = fields(previous)
-            val after = fields(signature)
-            val changed = (before.keys + after.keys)
-                .filter { before[it] != after[it] }
-                .sorted()
-            val transition = when {
-                previous == null -> "initial"
-                changed.isEmpty() -> "unchanged"
-                else -> "changed"
-            }
-            val rootReplaced = previous != null && before["id"] != after["id"]
-            val composerReplaced = previous != null && before["composerId"] != after["composerId"]
-            val primaryReplaced = previous != null && before["primaryId"] != after["primaryId"]
+            val delta = ComposerSnapshotDiff.compare(previous, signature)
             val detail = signature +
-                ";transition=" + transition +
-                ";changedFields=" + changed.joinToString(",").take(240) +
-                ";rootReplaced=" + rootReplaced +
-                ";composerReplaced=" + composerReplaced +
-                ";primaryReplaced=" + primaryReplaced
+                ";transition=" + delta.transition +
+                ";changedFields=" + delta.changedFields.joinToString(",").take(240) +
+                ";rootReplaced=" + delta.rootReplaced +
+                ";composerReplaced=" + delta.composerReplaced +
+                ";primaryReplaced=" + delta.primaryReplaced
             events.recordSystemEvent(
                 "builtin.valdi-composer-model-observed",
                 root.javaClass.name,

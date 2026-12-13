@@ -32,20 +32,9 @@ internal object ChatGptUiObserver {
                 val dialog = chain.getThisObject() as? Dialog
                 val isTarget = dialog != null &&
                     runCatching { dialog.context.packageName == TARGET_PACKAGE }.getOrDefault(false)
-                if (dialog != null && isTarget && detectQuotaDialog(dialog, events)) {
-                    // Do not present a blocking usage dialog. Only the local UI is changed;
-                    // the upstream response and account quota remain authoritative.
-                    dialog.dismiss()
-                    null
-                } else {
-                    val result = chain.proceed()
-                    // Inspect and dismiss synchronously after Window attachment but before
-                    // the next frame is rendered; posting this work can flash the sheet.
-                    if (dialog != null && isTarget && detectQuotaDialog(dialog, events)) {
-                        dialog.dismiss()
-                    }
-                    result
-                }
+                val result = chain.proceed()
+                if (dialog != null && isTarget) detectQuotaDialog(dialog, events)
+                result
             }
         }.onFailure {
             // Dialog observation is optional; Compose observation is installed separately.
@@ -98,15 +87,14 @@ internal object ChatGptUiObserver {
                 val previous = lastComposeQuotaEventAt.get()
                 if (now - previous > 2500L && lastComposeQuotaEventAt.compareAndSet(previous, now)) {
                     events.recordSystemEvent(
-                        "builtin.quota-compose-sheet-suppressed",
+                        "builtin.quota-compose-sheet-observed",
                         type.name,
                         methodName,
                         "category=rate_limit_bottom_sheet;presentation=non_modal"
                     )
                 }
-                // Both DEX anchors are the rate-limit sheet renderer/implementation.
-                // Skip only their modal content; backend quota enforcement is unchanged.
-                null
+                // Observe the renderer entry and preserve its original UI behavior.
+                chain.proceed()
             }
         }.onFailure {
             // Version-specific Compose entry points are optional; keep the Dialog fallback.
@@ -124,7 +112,7 @@ internal object ChatGptUiObserver {
             else -> null
         } ?: return false
         if (reportedDialogs.put(dialog, true) == null) {
-            events.recordSystemEvent("builtin.quota-dialog-suppressed", dialog.javaClass.name, "show", "category=" + category)
+            events.recordSystemEvent("builtin.quota-dialog-observed", dialog.javaClass.name, "show", "category=" + category)
         }
         return true
     }

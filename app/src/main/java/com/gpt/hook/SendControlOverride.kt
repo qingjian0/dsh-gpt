@@ -100,7 +100,7 @@ object SendControlOverride {
 
     private fun recordView(view: View, events: EventBuffer, method: String, requested: Boolean?) {
         val signature = "enabled=${view.isEnabled};clickable=${view.isClickable};requested=${requested ?: "scan"}"
-        if (reportedViews.put(view, true) == null) {
+        if (reportedViews.put(view, signature) != signature) {
             events.recordSystemEvent("builtin.send-control-state-observed", view.javaClass.name, method, signature)
         }
     }

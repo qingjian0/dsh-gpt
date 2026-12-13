@@ -1,0 +1,100 @@
+# ChatGPT 1.2026.335 状态与菜单逆向映射（2026-12-13）
+
+## 目标与实现基线
+
+- 目标包：`com.openai.chatgpt`
+- 静态样本：`ChatGPT_1.2026.335.apks` 对应的 DEX / Valdi QuickJS 资产
+- 安装模块：本仓库 `app/` 的 libxposed / LSPosed 模块
+- 本轮 UI 基线：`main` 的 DSH-GPT Material 3 控制台；聊天内浮动入口深链到 Hook 页的“ChatGPT 状态”分区
+- 本报告区分已确认调用链、仅有字符串/序列化证据的线索，以及仍待真机观察的环节
+
+## 1. 文本发送按钮：已确认的业务门槛
+
+静态字节码确认文本 Composer 的主状态来自 `composer.submitEnabled`，不是 `pk51`。
+
+```text
+ConversationView.viewModel.composer
+  ├─ ConversationView:78
+  │    └─ composer != null && composer.submitEnabled
+  │         └─ prepareForResponse()
+  │         └─ composer.onSubmit(value)
+  └─ ConversationView:181
+       └─ setViewModelProperties(composer)
+            └─ MessageComposerView.viewModel
+                 ├─ resolvePrimaryAction() [MessageComposerView:387]
+                 │    └─ disabled = !viewModel.submitEnabled
+                 ├─ renderAction() [MessageComposerView:413]
+                 │    └─ acceptsInput(generation)
+                 │    └─ current action id / menu / onPress identity
+                 │    └─ disabled 与 value 一致性检查
+                 └─ submit(generation) [MessageComposerView:453]
+                      └─ acceptsInput && submitEnabled
+                           └─ isCurrent(generation)
+                           └─ viewModel.onSubmit(value)
+```
+
+结论：按钮灰态与点击后的提交是同一状态链，但并非单一布尔值。仅修改 Android View 的 enabled/clickable 不会重建已经被 QuickJS 移除的回调，也不会自动满足 `inputSession`、`replacement`、generation 和动作身份检查。
+
+当前模块在 Valdi 根 ViewModel / NativeBridge 交接处观察 Composer，并只对明确命名的 `composer.submitEnabled` Boolean 做本地覆盖；同时记录 `primaryAction.loading`、`disabled`、`touchEnabled`、`replacement`、`onSubmit` / `onPress` 是否存在。覆盖命中不能替代真机上实际发送成功的验收。
+
+## 2. “＋”附件菜单：已确认的能力条件和 dispatch 边界
+
+`ComposerAttachmentPlugin:20` 构造附件菜单 section，传入：
+- `identity`
+- `sources`
+- `enabled = state.canPick && !state.busy`
+- `onSelect`
+- `hold`（仅当 `canPick`、非 busy 且 `pickRecentPhotos` 回调存在时创建）
+
+`ComposerAttachmentPlugin:41` 同时把附件托盘状态送入 `ComposerAttachmentTrayView`，包括 `identity`、`leadingAttachment`、`items`、`busy`、`message`、`onRemove`、`presentation` 和图片相关属性。
+
+`ComposerMenuView` 的菜单会话还带独立身份/宿主校验：
+- :33 在组件未销毁、session、viewModel identity、host 均匹配后，先关闭菜单，再转发选择回调；
+- :40 创建 `ComposerMenuContentView`，传入 identity、resolve、anchor、onDismiss；
+- :42 只有 session 与 identity 匹配时才返回当前 resolve 结果；
+- :108 将 plus 按钮的 `onPress` 绑定到 open，并绑定触摸开始/结束回调。
+
+因此菜单项不可用至少有 `canPick`、`busy`、来源列表及回调存在性几类独立状态；不能把所有项目强制设为 enabled，也不能只根据 callback 非空认定可用。
+
+本分支的 Valdi 探针现观察 `enabled / disabled / canPick / busy / sources / entries / items / identity / session / host`，并单独观察 `onSelect / onHold / onLongPress / onPress` 回调存在性与调用栈位置。集合值只记录数量，不保留来源名称、附件内容或用户数据。尚待真机捕获每个具体菜单项的实际 node identity 与 leaf callback 目标。
+
+## 3. 用量提示：已确认和未确认内容
+
+已确认：
+- `pt3` 是序列化 descriptor，包含 `hasSeenSoftLimitModal`、`userMessageCount`、`hasUserLoggedInBefore`、`hasAcceptedNoAuthDisclosure` 等字段名；这本身不是额度计算器或额度恢复入口。
+- `os3` 注册 `no_auth_rate_limit_count`，默认值 10；这是一个配置项，不能直接解释为当前账号剩余消息额度。
+- `pk51` 枚举字符串为 `VoiceIntegratedUxOff`、`VoiceIntegratedUxLoading`、`SendEnabled`、`SendDisabled`、`Stop`。当前交叉引用证据不足以把它连接到文本 Composer；不作为文本发送 Hook 入口。
+- QuickJS 的 `FirstRateLimitContent` 对 `upgrade`、`dismiss`、`close` 分发动作，属于 first-rate-limit NUX 展示路径。
+
+DEX 字符串池还出现 `RateLimitBottomSheetRenderer`、`ComposerRateLimitBottomSheetImpl`、`UsageLimitsContent`、`UsageLimitsScreen`。字符串存在不等于已确定其类/方法签名；本轮没有把这些字符串直接当作通用 quota 状态写入点。
+
+当前模块仅在明确识别的本地 UI 渲染路径中抑制/归一化展示，并将识别到的文案本地呈现为“用量充足”。它不修改账号额度、服务端响应或 HTTP 429 判定。
+
+## 4. DSH-GPT 最新 UI 与控制台接入
+
+- 保留当前 Material 3 底部导航：概览 / API / 工具 / Hook。
+- 聊天内 DSH 浮动入口打开现有 MainActivity，并深链到 Hook 页的“ChatGPT 状态”分区。
+- Hook 控制台新增 ChatGPT 状态分区，将发送/Composer、＋菜单、用量提示事件分组展示。
+- 精确 DEX 检查支持 `com.openai.*`、`defpackage.*` 和单个混淆短类名；同一命名策略已贯通 UI、API、Provider、DEX 引擎和 Hook 规则解析器，避免发现结果无法保存为观察规则。
+- 原始动态 Hook 总开关仍只控制动态规则，不会被误写成关闭/开启全部内置 Hook。
+
+## 5. 本轮代码改动
+
+- 将浮动入口、发送/Composer 探针、附件菜单探针、额度 UI 观察器和 Valdi 探针接入最新主线 `MainModule`。
+- 增加“ChatGPT 状态”控制台分区和浮动入口深链。
+- 扩充 Valdi 菜单属性观察，包含 `onSelect` / `onHold` 回调和来源/条目集合数量。
+- 精确类检查已从 UI 贯通到 HookConfigParser；测试覆盖混淆类名允许与无关命名空间拒绝。
+- 不修改真实服务端配额状态；菜单项仍遵循原始 capability 和 callback。
+
+## 6. 剩余验收
+
+1. 在目标设备上打开 ChatGPT，分别触发可输入、空输入、发送中、提交失败、账号达到真实额度等状态，读取原始与覆盖后的事件序列。
+2. 点击 plus，逐个触发 camera/photo/file/library/voice/location 等实际项目；核对 node identity、enabled、callback 与 ComposerMenuView session/identity/host dispatch。
+3. 对比用量提示实际渲染类和当前 DEX hook 命中；确认没有误拦普通对话内容。
+4. Release CI 全绿后再进行 Redmi 22081212C / LSPosed 真机验收。CI 通过不等于真机运行已验证。
+
+## 7. 当前证据等级
+
+- **已确认静态业务链：** Composer submitEnabled / parent+child submit validation；AttachmentPlugin canPick/busy 条件；ComposerMenuView session/identity/host 校验；first-rate-limit NUX 动作。
+- **已确认 DEX/序列化线索：** pt3、os3、pk51、RateLimit/UsageLimits 字符串。
+- **待运行时确认：** 每个 plus 菜单 leaf callback、真实动态 quota renderer 入口、目标设备实际发送/菜单/用量事件。

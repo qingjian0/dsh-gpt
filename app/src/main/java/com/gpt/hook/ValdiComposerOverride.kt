@@ -304,6 +304,13 @@ internal object ValdiComposerOverride {
         val replacement = readProperty(composer, "replacement")
         val onSubmit = readProperty(composer, "onSubmit")
         val onPress = readProperty(primary, "onPress")
+        val submitOwner = if (readProperty(composer, "submitEnabled").found) composer else root
+        val submitOwnerName = when (submitOwner) {
+            is Map<*, *> -> "map"
+            null -> "none"
+            else -> findField(submitOwner.javaClass, "submitEnabled")?.declaringClass?.name
+                ?: submitOwner.javaClass.name
+        }
 
         fun state(value: PropertyValue): String = when {
             !value.found -> "missing"
@@ -323,6 +330,11 @@ internal object ValdiComposerOverride {
         val signature = "root=" + root.javaClass.name.take(72) +
             ";id=" + System.identityHashCode(root) +
             ";composer=" + composerProperty.found +
+            ";composerType=" + (composer?.javaClass?.name?.take(72) ?: "none") +
+            ";composerId=" + System.identityHashCode(composer) +
+            ";primaryType=" + (primary?.javaClass?.name?.take(72) ?: "none") +
+            ";primaryId=" + System.identityHashCode(primary) +
+            ";submitOwner=" + submitOwnerName.take(72) +
             ";submit=" + state(submit) +
             ";loading=" + state(loading) +
             ";touch=" + state(touchEnabled) +

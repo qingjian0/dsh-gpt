@@ -63,6 +63,7 @@ internal object ValdiComposerOverride {
         hookNativeBridgeModel(framework, bridge, events)
         hookRootModelGetter(framework, classLoader, events)
         hookNativeBridgeComponentFunction(framework, bridge, events)
+        hookNativeBridgeCallbackDispatch(framework, bridge, events)
         hookValdiViewClick(framework, events)
 
         hookExact(
@@ -581,6 +582,49 @@ internal object ValdiComposerOverride {
             ModuleLogger.i("Valdi named component-function dispatch observer installed")
         }.onFailure {
             ModuleLogger.w("Valdi component-function observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * NativeBridge.performCallback(long) executes a generic Valdi DispatchFunction
+     * handle. Observe invocation/completion without exposing the opaque handle.
+     * This is a distinct boundary from named callJSFunction dispatch.
+     */
+    private fun hookNativeBridgeCallbackDispatch(
+        framework: XposedInterface,
+        bridge: Class<*>,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val method = bridge.declaredMethods.firstOrNull {
+                it.name == "performCallback" &&
+                    it.parameterTypes.contentEquals(arrayOf(Long::class.javaPrimitiveType))
+            } ?: error("NativeBridge.performCallback(long) not found")
+            framework.hook(method).setId("dsh.hook.valdi.generic-callback-dispatch").intercept { chain ->
+                val caller = captureCallSite()
+                try {
+                    val result = chain.proceed()
+                    events.recordSystemEvent(
+                        "builtin.valdi-native-callback-dispatch",
+                        bridge.name,
+                        "performCallback",
+                        "handle=present;completed=true;caller=" + caller
+                    )
+                    result
+                } catch (failure: Throwable) {
+                    events.recordSystemEvent(
+                        "builtin.valdi-native-callback-dispatch",
+                        bridge.name,
+                        "performCallback",
+                        "handle=present;completed=false;error=" +
+                            failure.javaClass.simpleName.take(72) + ";caller=" + caller
+                    )
+                    throw failure
+                }
+            }
+            ModuleLogger.i("Valdi generic callback dispatch observer installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi generic callback observer unavailable: " + it.javaClass.simpleName)
         }
     }
 

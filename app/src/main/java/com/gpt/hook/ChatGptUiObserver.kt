@@ -21,14 +21,14 @@ internal object ChatGptUiObserver {
     fun scanActivity(activity: Activity, events: EventBuffer) {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
         val decor = activity.window?.decorView ?: return
-        SendControlOverride.scanAndRestore(decor, events)
+        SendControlOverride.scanAndObserve(decor, events)
         AttachmentMenuOverride.scanAndRestore(decor, events)
     }
 
     fun installDialogHook(framework: XposedInterface, events: EventBuffer) {
         runCatching {
             val method = Dialog::class.java.getDeclaredMethod("show")
-            framework.hook(method).setId("dsh.hook.quota-dialog.non-modal").intercept { chain ->
+            framework.hook(method).setId("dsh.hook.quota-dialog.observe").intercept { chain ->
                 val dialog = chain.getThisObject() as? Dialog
                 val isTarget = dialog != null &&
                     runCatching { dialog.context.packageName == TARGET_PACKAGE }.getOrDefault(false)

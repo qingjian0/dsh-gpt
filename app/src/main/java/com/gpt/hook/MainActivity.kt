@@ -43,6 +43,7 @@ import com.gpt.hook.diagnostics.ExactDexClassNamePolicy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -322,6 +323,19 @@ private fun DshApp(
         }
     }
 
+    suspend fun refreshHookState() {
+        val status = backend.get("/v1/hook/status")
+        val events = backend.get("/v1/hook/events")
+        val dump = backend.get("/v1/request-dump")
+        state = state.copy(
+            hook = if (status.code in 200..299) JSONObjectOrEmpty(status.body)
+                else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${status.code}"),
+            events = if (events.code in 200..299) extractArray(events.body, "events", "data") else JSONArray(),
+            requestDump = if (dump.code in 200..299) JSONObjectOrEmpty(dump.body)
+                else JSONObject().put("available", false).put("error", "HTTP ${dump.code}")
+        )
+    }
+
     suspend fun loadTools() {
         val result = backend.get("/v1/mcp/tools")
         if (result.code !in 200..299) {
@@ -372,6 +386,15 @@ private fun DshApp(
                 resources = extractArray(resources.body, "resources", "data")
             )
         } catch (_: Exception) {
+        }
+    }
+
+    LaunchedEffect(currentTab, endpoint, relayConfig.apiKey) {
+        if (currentTab == 3) {
+            while (true) {
+                runCatching { refreshHookState() }
+                delay(2_500L)
+            }
         }
     }
 
@@ -659,14 +682,7 @@ private fun DshApp(
                     onRefresh = {
                         scope.launch {
                             try {
-                                val result = backend.get("/v1/hook/status")
-                                val eventResult = backend.get("/v1/hook/events")
-                                val dumpResult = backend.get("/v1/request-dump")
-                                state = state.copy(
-                                    hook = if (result.code in 200..299) JSONObjectOrEmpty(result.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${result.code}"),
-                                    events = extractArray(eventResult.body, "events", "data"),
-                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}")
-                                )
+                                refreshHookState()
                                 notify("Hook 状态已更新")
                             } catch (e: Exception) {
                                 notify(readableError(e))

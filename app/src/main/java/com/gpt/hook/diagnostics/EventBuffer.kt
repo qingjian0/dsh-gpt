@@ -27,7 +27,7 @@ class EventBuffer(
 
     fun record(rule: HookRule, signature: String, elapsedNanos: Long, error: Throwable?) {
         val event = Event(sequence.incrementAndGet(), rule.id, rule.className, rule.methodName,
-            signature.take(256), elapsedNanos.coerceAtLeast(0), error?.javaClass?.name?.take(120))
+            signature.take(768), elapsedNanos.coerceAtLeast(0), error?.javaClass?.name?.take(120))
         append(event)
     }
 

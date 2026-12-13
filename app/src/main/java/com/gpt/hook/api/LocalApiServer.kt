@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import com.gpt.hook.ObservationProvider
+import com.gpt.hook.diagnostics.ExactDexClassNamePolicy
 import com.gpt.hook.diagnostics.HookConfigParser
 import org.json.JSONArray
 import org.json.JSONObject
@@ -382,8 +383,8 @@ class LocalApiServer(private val context: Context, @Volatile var cfg: RelayConfi
             val cursor = request.optInt("cursor", 0)
             require(!requireExactClass || className != null) { "className is required for exact inspection" }
             require(prefix.startsWith("com.openai.") && prefix.length <= 180) { "prefix must be within com.openai.*" }
-            require(className == null || (className.startsWith("com.openai.") && className.length <= 240)) {
-                "className must be within com.openai.*"
+            require(className == null || ExactDexClassNamePolicy.allows(className)) {
+                "className must be a valid exact DEX class name"
             }
             require(limit in 1..500 && cursor >= 0) { "invalid discovery page bounds" }
             val requestId = request.optString("requestId")

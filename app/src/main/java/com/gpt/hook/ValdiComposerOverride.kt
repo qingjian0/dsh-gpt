@@ -1,10 +1,13 @@
 package com.gpt.hook
 
+import android.view.View
 import io.github.libxposed.api.XposedInterface
 import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -21,6 +24,8 @@ internal object ValdiComposerOverride {
     private val observedModels = ConcurrentHashMap<String, String>()
     private val observedAttributes = ConcurrentHashMap<String, String>()
     private val contextMetadata = ConcurrentHashMap<Long, String>()
+    private val nodeIdentities = ConcurrentHashMap<Long, String>()
+    private val viewsByNode = Collections.synchronizedMap(WeakHashMap<View, Long>())
     private val interactionAttributes = setOf(
         "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
         "touchenabled", "interactionenabled", "userinteractionenabled",
@@ -57,6 +62,8 @@ internal object ValdiComposerOverride {
 
         hookNativeBridgeModel(framework, bridge, events)
         hookRootModelGetter(framework, classLoader, events)
+        hookNativeBridgeComponentFunction(framework, bridge, events)
+        hookValdiViewClick(framework, events)
 
         hookExact(
             framework, bridge, "setValueForAttribute",
@@ -534,6 +541,9 @@ internal object ValdiComposerOverride {
         val identity = StringBuilder(128)
         val view = invokeStatic(bridge, "getViewNodeBackingView", nodeId)
         if (view != null) {
+            synchronized(viewsByNode) {
+                viewsByNode[view as? View ?: return@runCatching identity.toString()] = nodeId
+            }
             append(identity, view.javaClass.name)
             append(identity, invokeNoArg(view, "getContentDescription"))
             val tag = invokeNoArg(view, "getTag")
@@ -549,7 +559,12 @@ internal object ValdiComposerOverride {
             }
         }
         append(identity, invokeStatic(bridge, "getViewClassName", nodeId))
-        return identity.toString()
+        val resolved = identity.toString()
+        if (resolved.isNotBlank()) {
+            nodeIdentities[nodeId] = resolved
+            if (nodeIdentities.size > 1024) nodeIdentities.keys.take(256).forEach { nodeIdentities.remove(it) }
+        }
+        return resolved
     }
 
     /**
@@ -592,6 +607,102 @@ internal object ValdiComposerOverride {
             )
         }
         return true
+    }
+
+    /**
+     * NativeBridge.callJSFunction is the Java/JNI entry that invokes a named
+     * component function inside a Valdi context. Observe only menu/composer-like
+     * function names; never inspect or retain its Object[] arguments.
+     */
+    private fun hookNativeBridgeComponentFunction(
+        framework: XposedInterface,
+        bridge: Class<*>,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val method = bridge.declaredMethods.firstOrNull {
+                it.name == "callJSFunction" && it.parameterTypes.contentEquals(
+                    arrayOf(
+                        Long::class.javaPrimitiveType,
+                        Long::class.javaPrimitiveType,
+                        String::class.java,
+                        Array<Any>::class.java
+                    )
+                )
+            } ?: error("NativeBridge.callJSFunction(long,long,String,Object[]) not found")
+            framework.hook(method).setId("dsh.hook.valdi.component-function-dispatch").intercept { chain ->
+                val args = chain.getArgs()
+                val functionName = args.getOrNull(2) as? String
+                if (!functionName.isNullOrBlank() &&
+                    containsAny(functionName.lowercase(), "select", "attachment", "composer", "submit", "press", "menu", "tap")) {
+                    events.recordSystemEvent(
+                        "builtin.valdi-component-function-dispatch",
+                        bridge.name,
+                        functionName.take(96),
+                        "runtime=present;context=present;parameterCount=" +
+                            ((args.getOrNull(3) as? Array<*>)?.size ?: 0)
+                    )
+                }
+                chain.proceed()
+            }
+            ModuleLogger.i("Valdi named component-function dispatch observer installed")
+        }.onFailure {
+            ModuleLogger.w("Valdi component-function observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Observe the Android view click boundary for identified Valdi nodes.
+     * A successful performClick/callOnClick result proves that Android accepted
+     * the click path; it does not by itself prove that the JS business callback
+     * completed. Link it to previously observed callback bindings by node ID.
+     */
+    private fun hookValdiViewClick(framework: XposedInterface, events: EventBuffer) {
+        listOf("performClick", "callOnClick").forEach { methodName ->
+            runCatching {
+                val method = View::class.java.getDeclaredMethod(methodName)
+                framework.hook(method).setId("dsh.hook.valdi.view-$methodName").intercept { chain ->
+                    val view = chain.getThisObject() as? View
+                    val nodeId = view?.let { candidate ->
+                        synchronized(viewsByNode) { viewsByNode[candidate] }
+                    } ?: 0L
+                    val identity = if (nodeId != 0L) nodeIdentities[nodeId].orEmpty()
+                        else view?.let(::describeView).orEmpty()
+                    val target = classify(identity)
+                    val result = chain.proceed() as? Boolean ?: false
+                    if (view != null && target != Target.NONE) {
+                        val callbacks = listOf("onselect", "onhold", "onlongpress", "onpress", "ontap")
+                            .mapNotNull { key ->
+                                observedAttributes["$nodeId|$key"]?.let { observed ->
+                                    key + "=" + observed.substringAfter(";value=", "observed")
+                                        .substringBefore(';').take(96)
+                                }
+                            }.joinToString(",")
+                        val item = menuActionMarker(identity)
+                        events.recordSystemEvent(
+                            if (target == Target.MENU) "builtin.valdi-menu-view-click" else "builtin.valdi-send-view-click",
+                            if (nodeId != 0L) "ValdiViewNode" else view.javaClass.name,
+                            methodName,
+                            "node=$nodeId;item=$item;handled=$result;callbacks=$callbacks"
+                        )
+                    }
+                    result
+                }
+            }.onFailure {
+                ModuleLogger.w("Valdi View.$methodName click observer unavailable: ${it.javaClass.simpleName}")
+            }
+        }
+    }
+
+    private fun describeView(view: View): String {
+        val identity = StringBuilder(96)
+        append(identity, view.javaClass.name)
+        append(identity, runCatching { view.contentDescription }.getOrNull())
+        append(identity, runCatching { view.tag as? String }.getOrNull())
+        append(identity, runCatching {
+            if (view.id == View.NO_ID) null else view.resources.getResourceEntryName(view.id)
+        }.getOrNull())
+        return identity.toString()
     }
 
     private fun classify(raw: String): Target {

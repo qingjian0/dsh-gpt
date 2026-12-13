@@ -1998,7 +1998,7 @@ private fun HookPage(
             val stateEvents = eventItems.filter { event ->
                 val id = event.optString("ruleId", event.optString("rule_id"))
                 id.startsWith("builtin.") &&
-                    (id.contains("send") || id.contains("composer") || id.contains("attachment") || id.contains("quota"))
+                    (id.contains("send") || id.contains("composer") || id.contains("attachment") || id.contains("menu") || id.contains("component-function") || id.contains("quota"))
             }
             item {
                 CardBlock {
@@ -2007,8 +2007,13 @@ private fun HookPage(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Metric("探针事件", stateEvents.size.toString())
                         Metric("发送", stateEvents.count { it.optString("ruleId").contains("send") || it.optString("ruleId").contains("composer") }.toString())
-                        Metric("＋菜单", stateEvents.count { it.optString("ruleId").contains("attachment") }.toString())
+                        Metric("＋菜单", stateEvents.count { it.optString("ruleId").contains("attachment") || it.optString("ruleId").contains("menu") }.toString()),
                         Metric("用量", stateEvents.count { it.optString("ruleId").contains("quota") }.toString())
+                    }
+                    if (stateEvents.any { it.optString("ruleId").contains("component-function") }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Metric("组件派发", stateEvents.count { it.optString("ruleId").contains("component-function") }.toString())
+                        }
                     }
                 }
             }
@@ -2025,7 +2030,8 @@ private fun HookPage(
                     val owner = event.optString("className", event.optString("class", "未知组件"))
                     val method = event.optString("methodName", event.optString("method", id))
                     val detail = event.optString("signature", event.optString("detail", ""))
-                    CardBlock {
+                                id.contains("attachment") || id.contains("menu") -> "＋菜单"
+                                id.contains("component-function") -> "组件派发"
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(method, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             StatusPill(when {

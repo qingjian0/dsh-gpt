@@ -423,7 +423,10 @@ internal object ValdiComposerOverride {
             value.javaClass.isArray -> "array:size=" + runCatching { java.lang.reflect.Array.getLength(value) }.getOrDefault(-1)
             else -> "object:" + value.javaClass.name.take(72)
         }
-        val labelIdentity = if (target == Target.MENU && keyName in quotaTextAttributes)\n            identity + "|" + (value as? CharSequence)?.toString()?.take(80).orEmpty()\n        else identity\n        val item = menuActionMarker(labelIdentity)
+        val labelIdentity = if (target == Target.MENU && keyName in quotaTextAttributes)
+            identity + "|" + (value as? CharSequence)?.toString()?.take(80).orEmpty()
+        else identity
+        val item = menuActionMarker(labelIdentity)
         val callSite = if (keyName in dispatchAttributes) captureCallSite() else ""
         val signature = "target=" + target.name +
             ";item=" + item +

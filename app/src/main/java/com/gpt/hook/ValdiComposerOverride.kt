@@ -11,11 +11,11 @@ import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Direct Valdi native-attribute overrides for ChatGPT 1.2026.335.
+ * Read-only Valdi native-attribute probes for ChatGPT 1.2026.335.
  *
  * The composer and attachment menu are Valdi/QuickJS components. This hook
  * operates at the NativeBridge attribute boundary, below their JS renderers.
- * It normalizes interaction booleans on identified nodes, but never fabricates
+ * It observes interaction booleans and callback bindings without mutating
  * callback objects, visibility, loading state, or server-side quota state.
  */
 internal object ValdiComposerOverride {
@@ -160,8 +160,8 @@ internal object ValdiComposerOverride {
 
     /**
      * Root model methods and Object signatures are confirmed in the 1.2026.335
-     * DEX map. Patch only the named composer.submitEnabled boolean before Valdi
-     * receives the model; unrelated booleans and submit callbacks are untouched.
+     * DEX map. Observe the named composer.submitEnabled value before Valdi
+     * receives the model; no business-state fields or callbacks are rewritten.
      */
     private fun hookRootModel(
         framework: XposedInterface,
@@ -282,7 +282,7 @@ internal object ValdiComposerOverride {
     }
 
     /**
-     * Read-only snapshot captured before the local send-state override.
+     * Read-only snapshot of the original ChatGPT composer state.
      * Only named Boolean/callback capability fields are inspected; message
      * text, prompt values, attachments and request data are never traversed.
      */
@@ -395,31 +395,9 @@ internal object ValdiComposerOverride {
         val target = classify(identity)
         if (target == Target.NONE) return false
         observeInteractionAttribute(target, identity, nodeId, name, args[valueIndex], events)
-        // Attachment actions have independent capability/callback availability.
-        // Observe them without changing enabled, visibility, loading or callbacks.
-        if (target != Target.SEND) return false
-
-        val desired: Boolean = when {
-            name.equals("disabled", true) || name.equals("accessibilityStateDisabled", true) -> false
-            name.equals("enabled", true) || name.equals("buttonEnabled", true) ||
-                name.equals("touchEnabled", true) || name.equals("interactionEnabled", true) ||
-                name.equals("userInteractionEnabled", true) || name.equals("clickable", true) -> true
-            else -> return false
-        }
-        if (args[valueIndex] == desired) return false
-        args[valueIndex] = desired
-
-        val key = "${target.name}|$nodeId|$name|$desired"
-        if (reported.add(key)) {
-            events.recordSystemEvent(
-                if (target == Target.SEND) "builtin.valdi-send-attribute-override"
-                else "builtin.valdi-attachment-attribute-override",
-                "com.snapchat.client.valdi.NativeBridge",
-                name,
-                "node=$nodeId;value=$desired"
-            )
-        }
-        return true
+        // Send and attachment controls are observation-only. Their enabled state
+        // is produced by ChatGPT's component model, not rewritten by this module.
+        return false
     }
 
     private fun observeInteractionAttribute(

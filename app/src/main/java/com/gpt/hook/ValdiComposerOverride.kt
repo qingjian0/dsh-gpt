@@ -36,6 +36,9 @@ internal object ValdiComposerOverride {
         "clickable", "visibility", "visible", "loading", "busy",
         "canpick", "ispicking", "picking", "isbusy", "browsingrecentphotos", "isloading",
         "sources", "entries", "items", "identity", "session", "host",
+        // ComposerMenuContentView item state: capture capability/selection metadata
+        // without retaining item titles, accessibility copy, IDs, or disabled reasons.
+        "id", "title", "label", "accessibilitylabel", "selected", "disabledreason",
         "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress",
         "onselect", "onhold", "onlongpress"
     )

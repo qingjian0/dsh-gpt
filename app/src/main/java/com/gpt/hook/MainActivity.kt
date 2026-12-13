@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.gpt.hook.api.ApiService
 import com.gpt.hook.api.RelayConfig
+import com.gpt.hook.diagnostics.ExactDexClassNamePolicy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -2081,7 +2082,7 @@ private fun HookPage(
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                     Text("精确检查混淆类", fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(value = exactClassName, onValueChange = { exactClassName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("类全名，如 lk51 / defpackage.f2g1") })
-                    Button(onClick = { onDiscover(JSONObject().put("className", exactClassName.trim()).put("limit", 100).put("cursor", 0)) }, enabled = exactClassName.isNotBlank() && exactClassName.length <= 240, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("检查指定类") }
+                    Button(onClick = { onDiscover(JSONObject().put("className", exactClassName.trim()).put("limit", 100).put("cursor", 0)) }, enabled = ExactDexClassNamePolicy.allows(exactClassName.trim()), modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("检查指定类") }
                 }
             }
             item {
@@ -2273,14 +2274,14 @@ private fun HookPage(
                     OutlinedTextField(value = editClass, onValueChange = { editClass = it }, label = { Text("类名") }, singleLine = true)
                     OutlinedTextField(value = editMethod, onValueChange = { editMethod = it }, label = { Text("方法名") }, singleLine = true)
                     OutlinedTextField(value = editParameters, onValueChange = { editParameters = it }, label = { Text("参数类型 JSON 数组") }, minLines = 2)
-                    Text("仅允许 observe / dump 观察模式；目标类必须位于 com.openai.*。", color = Muted, fontSize = 11.sp)
+                    Text("类名支持 com.openai.*、defpackage.* 和单个混淆短类名；优先使用 observe / dump 观察模式。", color = Muted, fontSize = 11.sp)
                     editorError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     try {
-                        require(editClass.startsWith("com.openai.") && editClass.length <= 240) { "类名必须位于 com.openai.*" }
+                        require(ExactDexClassNamePolicy.allows(editClass.trim())) { "类名格式或目标命名空间无效" }
                         require(editMethod.isNotBlank()) { "方法名不能为空" }
                         val args = JSONArray(editParameters)
                         val next = JSONObject(editingRule?.toString() ?: "{}")

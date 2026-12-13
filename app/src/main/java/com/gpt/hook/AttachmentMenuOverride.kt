@@ -102,11 +102,13 @@ internal object AttachmentMenuOverride {
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean ?: false
                 val marker = view?.let(::identifyView)
+                // Read the resulting state after the original setter has run.
+                val result = chain.proceed()
                 if (view != null && marker != null) {
                     reportViewState(view, marker, events, methodName, requested)
                 }
                 // A click listener does not prove that this item is currently available.
-                chain.proceed()
+                result
             }
         }.onFailure {
             ModuleLogger.w("Attachment menu View.$methodName hook unavailable")

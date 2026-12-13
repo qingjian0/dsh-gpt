@@ -13,7 +13,7 @@ import kotlin.jvm.functions.Function0
 /** Read-only probes for ChatGPT's send control; business state is never overridden. */
 object SendControlOverride {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
-    private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
+    private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, String>())
     private val reportedComposeStates = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val sendMarkers = listOf("send_button", "composer_send", "sendbutton", "send_message", "发送", "发送消息")
 
@@ -83,7 +83,7 @@ object SendControlOverride {
             framework.hook(method).setId("dsh.hook.send-control.observe.$methodName").intercept { chain ->
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean
-                if (view != null && requested == false && isSendControl(view)) {
+                if (view != null && isSendControl(view)) {
                     recordView(view, events, methodName, requested)
                 }
                 chain.proceed()
@@ -91,10 +91,10 @@ object SendControlOverride {
         }.onFailure { ModuleLogger.w("Send View.$methodName observer unavailable") }
     }
 
-    fun scanAndRestore(root: View, events: EventBuffer) {
+    fun scanAndObserve(root: View, events: EventBuffer) {
         if (isSendControl(root)) recordView(root, events, "hierarchy_scan", null)
         if (root is android.view.ViewGroup) {
-            for (index in 0 until root.childCount) scanAndRestore(root.getChildAt(index), events)
+            for (index in 0 until root.childCount) scanAndObserve(root.getChildAt(index), events)
         }
     }
 

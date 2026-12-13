@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
                     initialKey = prefs.getString("api_key", "") ?: "",
                     initialRelayConfig = relayConfig,
                     initialTab = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) 3 else 0,
+                    initialHookSection = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) "ChatGPT 状态" else "总览",
                     onConfigChange = { url, key ->
                         prefs.edit()
                             .putString("base_url", url)
@@ -261,6 +262,7 @@ private fun DshApp(
     initialKey: String,
     initialRelayConfig: RelayConfig,
     initialTab: Int,
+    initialHookSection: String,
     onConfigChange: (String, String) -> Unit,
     onRelayConfigChange: (RelayConfig) -> Unit,
     dark: Boolean,
@@ -627,6 +629,7 @@ private fun DshApp(
                 3 -> HookPage(
                     hook = state.hook,
                     events = state.events,
+                    initialSection = initialHookSection,
                     requestDump = state.requestDump,
                     onSetDumpEnabled = { enabled ->
                         scope.launch {
@@ -1846,6 +1849,7 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
 private fun HookPage(
     hook: JSONObject,
     events: JSONArray,
+    initialSection: String,
     requestDump: JSONObject,
     onSetDumpEnabled: (Boolean) -> Unit,
     onClearDump: () -> Unit,
@@ -1854,7 +1858,7 @@ private fun HookPage(
     onSetEnabled: (Boolean) -> Unit,
     onDiscover: (JSONObject) -> Unit
 ) {
-    var section by remember { mutableStateOf("总览") }
+    var section by remember(initialSection) { mutableStateOf(initialSection) }
     var search by remember { mutableStateOf("") }
     var prefix by remember { mutableStateOf("com.openai.") }
     var exactClassName by remember { mutableStateOf("") }

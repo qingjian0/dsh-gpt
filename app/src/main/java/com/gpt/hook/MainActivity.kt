@@ -2025,7 +2025,8 @@ private fun HookPage(
                         }.toString())
                     }
                     val dispatchCount = stateEvents.count {
-                        it.optString("ruleId", it.optString("rule_id")).contains("component-function")
+                        val id = it.optString("ruleId", it.optString("rule_id"))
+                        id.contains("component-function") || id.contains("callback")
                     }
                     if (dispatchCount > 0) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

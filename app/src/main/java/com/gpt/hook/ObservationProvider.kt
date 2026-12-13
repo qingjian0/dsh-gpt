@@ -9,6 +9,7 @@ import android.os.Bundle
 import com.gpt.hook.diagnostics.DiscoveryTask
 import com.gpt.hook.diagnostics.DiscoveryTaskStatus
 import com.gpt.hook.diagnostics.HookConfigParser
+import com.gpt.hook.diagnostics.ExactDexClassNamePolicy
 import org.json.JSONObject
 
 /**
@@ -157,7 +158,7 @@ class ObservationProvider : ContentProvider() {
                 val prefix = request.optString("prefix", DEFAULT_PREFIX)
                 require(prefix.startsWith(DEFAULT_PREFIX) && prefix.length <= 180) { "Invalid discovery prefix" }
                 val className = request.optString("className", "")
-                require(className.isEmpty() || (className.startsWith(DEFAULT_PREFIX) && className.length <= 240)) {
+                require(className.isEmpty() || ExactDexClassNamePolicy.allows(className)) {
                     "Invalid discovery class name"
                 }
                 val limit = request.optInt("limit", 100)

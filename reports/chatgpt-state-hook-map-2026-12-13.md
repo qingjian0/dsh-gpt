@@ -157,3 +157,21 @@ Visible menu labels are reduced immediately to a fixed category (`camera`, `phot
 - `View.setEnabled/setClickable` 的发送与附件菜单观察器现在先执行原始 setter，再采集实际 View 状态；`requested` 参数仍作为对照字段保留。
 - 这些改动只提高状态采样和点击关联准确度，不改变 ChatGPT 原始 capability、callback 或发送行为。
 - 最新代码 head：`edae4302f404067504b867f5857fb6dc9beae4b1`。Release CI 已触发，最终结果待 Actions 完成；真机仍待验收。
+
+
+## 11. 同步 callback 来源关联与 Composer 对象身份采样
+
+本轮在 `ValdiComposerOverride` 增加两项只读诊断：
+
+1. `View.performClick/callOnClick` 执行原始点击回调期间，在线程局部上下文中暂存当前 node ID、目标类型、菜单类别和触发方法。
+2. 该调用范围内若进入 `NativeBridge.performCallback(long)` 或 `callJSFunction(...)`，事件附带 `originNode/originTarget/originItem/originVia`，关联标记为 `same_thread_click_scope`。上下文在点击方法退出或抛出异常时恢复/清理，嵌套点击保留外层上下文。
+
+判读边界：
+- 同一线程点击作用域内观察到 callback dispatch，才记为同步来源关联。
+- `origin=none` 表示本次 dispatch 不在被观察到的同步点击作用域内；不能据此判定 callback 没有来源。
+- 异步派发、队列切换或线程切换不会被强行归因，仍需通过运行时调用栈与状态转移进一步确认。
+- 不读取 callback handle 数值、JS 参数数组、消息文本或附件内容。
+
+Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型及 identity hash，并记录 submitEnabled 所在对象/字段声明类线索。这样可以比较连续 `setViewModel` 更新中对象是被替换还是复用；该采样仍是模型交接边界，不是 QuickJS 内部的写入点，也不等于已定位最终 producer。
+
+本轮变更尚待最新 CI 和目标设备运行时事件验证。

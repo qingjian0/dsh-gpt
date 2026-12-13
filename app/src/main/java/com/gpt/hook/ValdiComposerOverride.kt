@@ -25,6 +25,7 @@ internal object ValdiComposerOverride {
     private val observedAttributes = ConcurrentHashMap<String, String>()
     private val contextMetadata = ConcurrentHashMap<Long, String>()
     private val nodeIdentities = ConcurrentHashMap<Long, String>()
+    private val nodeMenuItems = ConcurrentHashMap<Long, String>()
     private val viewsByNode = Collections.synchronizedMap(WeakHashMap<View, Long>())
     private val interactionAttributes = setOf(
         "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
@@ -393,9 +394,25 @@ internal object ValdiComposerOverride {
         if (attributeKey !in interactionAttributes && attributeKey !in quotaTextAttributes) return false
         val identity = resolveViewIdentity(bridge, nodeId)
         if (observeQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
-        val target = classify(identity)
+
+        // Learn only a coarse menu-item category from visible labels. Never retain
+        // the original label text; reuse the category for later callback attributes.
+        if (attributeKey in quotaTextAttributes) {
+            val label = (args[valueIndex] as? CharSequence)?.toString().orEmpty()
+            val item = menuActionMarker(identity + "|" + label)
+            if (item != "unclassified") {
+                nodeMenuItems[nodeId] = item
+                if (nodeMenuItems.size > 1024) {
+                    nodeMenuItems.keys.take(256).forEach { nodeMenuItems.remove(it) }
+                }
+            }
+        }
+        val item = nodeMenuItems[nodeId]
+        val targetIdentity = if (item != null) identity + "|" + item else identity
+        val target = if (item != null && classify(identity) == Target.NONE) Target.MENU
+            else classify(targetIdentity)
         if (target == Target.NONE) return false
-        observeInteractionAttribute(target, identity, nodeId, name, args[valueIndex], events)
+        observeInteractionAttribute(target, targetIdentity, nodeId, name, args[valueIndex], events)
         // Send and attachment controls are observation-only. Their enabled state
         // is produced by ChatGPT's component model, not rewritten by this module.
         return false
@@ -424,10 +441,7 @@ internal object ValdiComposerOverride {
             value.javaClass.isArray -> "array:size=" + runCatching { java.lang.reflect.Array.getLength(value) }.getOrDefault(-1)
             else -> "object:" + value.javaClass.name.take(72)
         }
-        val labelIdentity = if (target == Target.MENU && keyName in quotaTextAttributes)
-            identity + "|" + (value as? CharSequence)?.toString()?.take(80).orEmpty()
-        else identity
-        val item = menuActionMarker(labelIdentity)
+        val item = menuActionMarker(identity)
         val callSite = if (keyName in dispatchAttributes) captureCallSite() else ""
         val signature = "target=" + target.name +
             ";item=" + item +

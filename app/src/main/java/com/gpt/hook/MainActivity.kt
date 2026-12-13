@@ -1998,21 +1998,38 @@ private fun HookPage(
             val stateEvents = eventItems.filter { event ->
                 val id = event.optString("ruleId", event.optString("rule_id"))
                 id.startsWith("builtin.") &&
-                    (id.contains("send") || id.contains("composer") || id.contains("attachment") || id.contains("menu") || id.contains("component-function") || id.contains("quota"))
+                    (id.contains("send") || id.contains("composer") ||
+                        id.contains("attachment") || id.contains("menu") ||
+                        id.contains("component-function") || id.contains("quota"))
             }
             item {
                 CardBlock {
                     Text("ChatGPT 交互状态", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("发送按钮、Composer、＋菜单项目和用量提示分别记录。这里只展示目标进程实际回报，不从 UI 外观推断功能状态。", color = Muted, fontSize = 12.sp)
+                    Text(
+                        "发送按钮、Composer、＋菜单项目、原生点击派发和用量提示分别记录。这里只展示目标进程实际回报，不从 UI 外观推断功能状态。",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Metric("探针事件", stateEvents.size.toString())
-                        Metric("发送", stateEvents.count { it.optString("ruleId").contains("send") || it.optString("ruleId").contains("composer") }.toString())
-                        Metric("＋菜单", stateEvents.count { it.optString("ruleId").contains("attachment") || it.optString("ruleId").contains("menu") }.toString()),
-                        Metric("用量", stateEvents.count { it.optString("ruleId").contains("quota") }.toString())
+                        Metric("发送", stateEvents.count {
+                            val id = it.optString("ruleId", it.optString("rule_id"))
+                            id.contains("send") || id.contains("composer")
+                        }.toString())
+                        Metric("＋菜单", stateEvents.count {
+                            val id = it.optString("ruleId", it.optString("rule_id"))
+                            id.contains("attachment") || id.contains("menu")
+                        }.toString())
+                        Metric("用量", stateEvents.count {
+                            it.optString("ruleId", it.optString("rule_id")).contains("quota")
+                        }.toString())
                     }
-                    if (stateEvents.any { it.optString("ruleId").contains("component-function") }) {
+                    val dispatchCount = stateEvents.count {
+                        it.optString("ruleId", it.optString("rule_id")).contains("component-function")
+                    }
+                    if (dispatchCount > 0) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Metric("组件派发", stateEvents.count { it.optString("ruleId").contains("component-function") }.toString())
+                            Metric("组件派发", dispatchCount.toString())
                         }
                     }
                 }
@@ -2021,7 +2038,11 @@ private fun HookPage(
                 item {
                     CardBlock {
                         Text("尚无状态事件")
-                        Text("打开 ChatGPT，输入内容、展开＋菜单或触发用量提示，再刷新 Hook 状态。", color = Muted, fontSize = 12.sp)
+                        Text(
+                            "打开 ChatGPT，输入内容、展开＋菜单或触发用量提示；本页会自动刷新并读取新事件。",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             } else {
@@ -2030,13 +2051,13 @@ private fun HookPage(
                     val owner = event.optString("className", event.optString("class", "未知组件"))
                     val method = event.optString("methodName", event.optString("method", id))
                     val detail = event.optString("signature", event.optString("detail", ""))
-                                id.contains("attachment") || id.contains("menu") -> "＋菜单"
-                                id.contains("component-function") -> "组件派发"
+                    CardBlock {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(method, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             StatusPill(when {
                                 id.contains("quota") -> "用量"
-                                id.contains("attachment") -> "＋菜单"
+                                id.contains("attachment") || id.contains("menu") -> "＋菜单"
+                                id.contains("component-function") -> "组件派发"
                                 else -> "发送 / Composer"
                             })
                         }
@@ -2049,7 +2070,11 @@ private fun HookPage(
             item {
                 CardBlock {
                     Text("判读规则", fontWeight = FontWeight.SemiBold)
-                    Text("发送状态与 onSubmit、inputSession / replacement 校验分开观察；＋菜单逐项记录 enabled、busy 和 callback；用量提示单独记录展示事件。没有事件代表尚未采集，不代表功能正常。", color = Muted, fontSize = 12.sp)
+                    Text(
+                        "回调绑定、命名组件函数调用和 Android 点击处理是不同事件；点击 handled 不等于业务动作完成。发送状态与 onSubmit、inputSession / replacement 校验分开观察；＋菜单逐项记录 enabled、busy 和 callback；用量提示单独记录展示事件。",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
                 }
             }
         }

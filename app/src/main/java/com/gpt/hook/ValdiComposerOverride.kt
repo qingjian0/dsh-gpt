@@ -344,13 +344,47 @@ internal object ValdiComposerOverride {
             ";replacement=" + state(replacement) +
             ";onSubmit=" + callback(onSubmit) +
             ";onPress=" + callback(onPress)
-        val key = System.identityHashCode(root).toString() + "|" + source
-        if (observedModels.put(key, signature) != signature) {
+        // Prefer the stable Valdi component context over root-model identity.
+        // The root object is frequently replaced during render; keeping it in the key
+        // would lose the before/after relationship needed to locate state producers.
+        val contextKey = Regex("ctx=[^;]+;component=[^;]+;module=[^;]+;bundle=[^;]+")
+            .find(source)?.value
+            ?.takeUnless { it.startsWith("ctx=0;component=?") }
+        val key = contextKey ?: (root.javaClass.name + "|" + System.identityHashCode(root) + "|" +
+            source.substringBefore(";site="))
+        val previous = observedModels.put(key, signature)
+        if (previous != signature) {
+            fun fields(value: String?): Map<String, String> =
+                value.orEmpty().split(';').mapNotNull { part ->
+                    val separator = part.indexOf('=')
+                    if (separator <= 0) null
+                    else part.substring(0, separator) to part.substring(separator + 1)
+                }.toMap()
+
+            val before = fields(previous)
+            val after = fields(signature)
+            val changed = (before.keys + after.keys)
+                .filter { before[it] != after[it] }
+                .sorted()
+            val transition = when {
+                previous == null -> "initial"
+                changed.isEmpty() -> "unchanged"
+                else -> "changed"
+            }
+            val rootReplaced = previous != null && before["id"] != after["id"]
+            val composerReplaced = previous != null && before["composerId"] != after["composerId"]
+            val primaryReplaced = previous != null && before["primaryId"] != after["primaryId"]
+            val detail = signature +
+                ";transition=" + transition +
+                ";changedFields=" + changed.joinToString(",").take(240) +
+                ";rootReplaced=" + rootReplaced +
+                ";composerReplaced=" + composerReplaced +
+                ";primaryReplaced=" + primaryReplaced
             events.recordSystemEvent(
                 "builtin.valdi-composer-model-observed",
                 root.javaClass.name,
                 source,
-                signature
+                detail
             )
         }
         if (observedModels.size > 512) {

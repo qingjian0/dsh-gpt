@@ -2000,7 +2000,7 @@ private fun HookPage(
                 id.startsWith("builtin.") &&
                     (id.contains("send") || id.contains("composer") ||
                         id.contains("attachment") || id.contains("menu") ||
-                        id.contains("component-function") || id.contains("quota"))
+                        id.contains("component-function") || id.contains("callback") || id.contains("quota"))
             }
             item {
                 CardBlock {
@@ -2029,7 +2029,7 @@ private fun HookPage(
                     }
                     if (dispatchCount > 0) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Metric("组件派发", dispatchCount.toString())
+                            Metric("组件 / 回调派发", dispatchCount.toString())
                         }
                     }
                 }
@@ -2057,7 +2057,7 @@ private fun HookPage(
                             StatusPill(when {
                                 id.contains("quota") -> "用量"
                                 id.contains("attachment") || id.contains("menu") -> "＋菜单"
-                                id.contains("component-function") -> "组件派发"
+                                id.contains("component-function") || id.contains("callback") -> "组件 / 回调派发"
                                 else -> "发送 / Composer"
                             })
                         }

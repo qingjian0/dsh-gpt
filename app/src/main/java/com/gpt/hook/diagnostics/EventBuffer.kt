@@ -27,13 +27,13 @@ class EventBuffer(
 
     fun record(rule: HookRule, signature: String, elapsedNanos: Long, error: Throwable?) {
         val event = Event(sequence.incrementAndGet(), rule.id, rule.className, rule.methodName,
-            signature.take(768), elapsedNanos.coerceAtLeast(0), error?.javaClass?.name?.take(120))
+            signature.take(256), elapsedNanos.coerceAtLeast(0), error?.javaClass?.name?.take(120))
         append(event)
     }
 
     /** Record a built-in UI Hook event without retaining a View or user content. */
     fun recordSystemEvent(ruleId: String, className: String, methodName: String, signature: String) {
-        append(Event(sequence.incrementAndGet(), ruleId.take(64), className.take(240), methodName.take(128), signature.take(256), 0L, null))
+        append(Event(sequence.incrementAndGet(), ruleId.take(64), className.take(240), methodName.take(128), signature.take(768), 0L, null))
     }
 
     /** Store only a class name and fixed watcher signature; never retain Class or ClassLoader. */

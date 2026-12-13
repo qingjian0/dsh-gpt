@@ -401,13 +401,15 @@ internal object ValdiComposerOverride {
             val label = (args[valueIndex] as? CharSequence)?.toString().orEmpty()
             val item = menuActionMarker(identity + "|" + label)
             if (item != "unclassified") {
-                nodeMenuItems[nodeId] = item
+                nodeMenuItems[nodeId] = identity.hashCode().toString() + "|" + item
                 if (nodeMenuItems.size > 1024) {
                     nodeMenuItems.keys.take(256).forEach { nodeMenuItems.remove(it) }
                 }
             }
         }
-        val item = nodeMenuItems[nodeId]
+        val cachedItem = nodeMenuItems[nodeId]
+            ?.takeIf { it.substringBefore("|") == identity.hashCode().toString() }
+        val item = cachedItem?.substringAfter("|")
         val targetIdentity = if (item != null) identity + "|" + item else identity
         val target = if (item != null && classify(identity) == Target.NONE) Target.MENU
             else classify(targetIdentity)

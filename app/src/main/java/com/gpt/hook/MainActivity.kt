@@ -1857,6 +1857,7 @@ private fun HookPage(
     var section by remember { mutableStateOf("总览") }
     var search by remember { mutableStateOf("") }
     var prefix by remember { mutableStateOf("com.openai.") }
+    var exactClassName by remember { mutableStateOf("") }
     var showEditor by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<JSONObject?>(null) }
     var editClass by remember { mutableStateOf("") }
@@ -2020,6 +2021,10 @@ private fun HookPage(
                     Text("提交目标进程扫描任务；结果可能受 DEX 数量、类数量、耗时和响应预算限制。", color = Muted, fontSize = 12.sp)
                     OutlinedTextField(value = prefix, onValueChange = { prefix = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("类名前缀") })
                     Button(onClick = { onDiscover(JSONObject().put("prefix", prefix.trim()).put("limit", 100).put("cursor", 0)) }, enabled = prefix.startsWith("com.openai.") && prefix.length <= 180, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("开始扫描") }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text("精确检查混淆类", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(value = exactClassName, onValueChange = { exactClassName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("类全名，如 lk51 / defpackage.f2g1") })
+                    Button(onClick = { onDiscover(JSONObject().put("className", exactClassName.trim()).put("limit", 100).put("cursor", 0)) }, enabled = exactClassName.isNotBlank() && exactClassName.length <= 240, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("检查指定类") }
                 }
             }
             item {

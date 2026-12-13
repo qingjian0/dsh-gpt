@@ -175,3 +175,20 @@ Visible menu labels are reduced immediately to a fixed category (`camera`, `phot
 Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型及 identity hash，并记录 submitEnabled 所在对象/字段声明类线索。这样可以比较连续 `setViewModel` 更新中对象是被替换还是复用；该采样仍是模型交接边界，不是 QuickJS 内部的写入点，也不等于已定位最终 producer。
 
 本轮变更尚待最新 CI 和目标设备运行时事件验证。
+
+
+## 12. Composer 状态快照跨对象关联
+
+此前 Composer 快照使用 `root identity + source` 作为 Map key。由于 Valdi 在重渲染中可能替换 root ViewModel，这种 key 会把同一组件前后的模型拆成独立记录，难以观察替换前后的状态差异。
+
+现改为优先使用 `ctx + component + module + bundle` 作为稳定上下文 key；上下文元数据不可用时才回退到 root class / identity / source。新增 `ComposerSnapshotDiff` 纯逻辑组件，比较前后快照并给出：
+
+- `transition`：`initial / changed / unchanged`。
+- `changedFields`：变化字段名，不包含用户输入内容。
+- `rootReplaced / composerReplaced / primaryReplaced`：对应对象 identity 是否变化。
+
+新增 JVM 单元测试覆盖不同 Valdi setter 对同一上下文的关联、缺失上下文回退、状态变化与对象替换分离、初始/相同快照判定。
+
+系统探针事件的签名保留上限提高到 768 字符，确保完整 Composer 状态差异可进入 EventBuffer；动态规则事件仍保持 256 字符上限，避免扩大其他 Hook 事件体。
+
+这些信息能把状态变化定位到 Valdi model handoff 的组件上下文和对象更新层级，但仍不能单凭快照证明 `submitEnabled` 是在哪个 QuickJS 函数中计算或写入。下阶段继续向上追踪该字段的生产者，并用真机连续状态序列确认。

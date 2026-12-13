@@ -25,7 +25,10 @@ internal object ValdiComposerOverride {
         "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
         "touchenabled", "interactionenabled", "userinteractionenabled",
         "clickable", "visibility", "visible", "loading", "busy",
-        "ontap", "onpress", "onnativepress"
+        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress"
+    )
+    private val dispatchAttributes = setOf(
+        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress"
     )
     private val quotaTextAttributes = setOf(
         "text", "label", "title", "subtitle", "description", "accessibilitylabel"
@@ -178,7 +181,7 @@ internal object ValdiComposerOverride {
                         contextMetadata.keys.take(64).forEach { contextMetadata.remove(it) }
                     }
                 }
-                val source = className + "." + methodName + ";" + metadata
+                val source = className + "." + methodName + ";" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
                     observeComposerModel(model, source, events)
                     if (forceComposerSubmitEnabled(model)) {
@@ -218,7 +221,7 @@ internal object ValdiComposerOverride {
                     val context = chain.getThisObject()
                     val contextId = (invokeNoArg(context, "getContextId") as? Number)?.toLong() ?: 0L
                     val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
-                    val source = "ValdiContext.getViewModel;" + metadata
+                    val source = "ValdiContext.getViewModel;" + metadata + ";site=" + captureCallSite()
                     if (isComposerModel(result, source)) {
                         observeComposerModel(result, source, events)
                     }
@@ -251,7 +254,7 @@ internal object ValdiComposerOverride {
                 val model = args.getOrNull(1)
                 val contextId = number(args.getOrNull(0))
                 val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
-                val source = "NativeBridge.setViewModel;" + metadata
+                val source = "NativeBridge.setViewModel;" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
                     observeComposerModel(model, source, events)
                     if (forceComposerSubmitEnabled(model)) {
@@ -484,11 +487,13 @@ internal object ValdiComposerOverride {
             else -> "object:" + value.javaClass.name.take(72)
         }
         val item = menuActionMarker(identity)
+        val callSite = if (keyName in dispatchAttributes) captureCallSite() else ""
         val signature = "target=" + target.name +
             ";item=" + item +
             ";node=" + nodeId +
             ";identity=" + identity.substringBefore('|').take(72) +
-            ";value=" + valueState
+            ";value=" + valueState +
+            (if (callSite.isNotEmpty()) ";site=" + callSite else "")
         val key = nodeId.toString() + "|" + keyName
         if (observedAttributes.put(key, signature) != signature) {
             events.recordSystemEvent(
@@ -631,6 +636,29 @@ internal object ValdiComposerOverride {
         }.getOrNull()
 
     private fun number(value: Any?): Long = (value as? Number)?.toLong() ?: 0L
+
+    /**
+     * Keep obfuscated/default-package DEX frames: many ChatGPT call sites are
+     * short R8 class names rather than com.openai.*. Exclude framework, Valdi,
+     * and this module so the event points at the app-side producer/dispatcher.
+     */
+    private fun captureCallSite(): String = Thread.currentThread().stackTrace
+        .asSequence()
+        .filterNot { frame ->
+            val name = frame.className
+            name.startsWith("java.") || name.startsWith("javax.") ||
+                name.startsWith("android.") || name.startsWith("androidx.") ||
+                name.startsWith("dalvik.") || name.startsWith("libcore.") ||
+                name.startsWith("kotlin.") || name.startsWith("kotlinx.") ||
+                name.startsWith("org.jetbrains.") ||
+                name.startsWith("com.gpt.hook.") ||
+                name.startsWith("io.github.libxposed.") ||
+                name.startsWith("com.snap.valdi.") ||
+                name.startsWith("com.snapchat.client.valdi.")
+        }
+        .take(5)
+        .joinToString(">") { it.className + "." + it.methodName }
+        .take(180)
 
     private enum class Target { NONE, SEND, MENU }
 }

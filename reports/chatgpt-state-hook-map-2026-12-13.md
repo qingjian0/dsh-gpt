@@ -136,3 +136,11 @@ None of these alone proves that a menu item's business action completed. The fin
 
 
 最新补充：Valdi quota 文本属性已从“用量充足”改写逻辑改为只读分类事件；发送 View 的事件缓冲按状态快照变化记录，而不是每个 View 只记录首次状态。
+
+## Generic Valdi callback boundary
+
+The branch observes both dispatch mechanisms separately:
+- `NativeBridge.callJSFunction(long,long,String,Object[])`: named component-function dispatch, filtered to composer/menu-related names.
+- `NativeBridge.performCallback(long)`: generic Valdi `DispatchFunction` handle execution, recording normal completion or exception plus the app-side callsite. The opaque handle and callback arguments are not recorded.
+
+A successful `performCallback` observation proves that the generic dispatch boundary returned normally; it does not by itself identify which menu item was selected. Correlation to a specific leaf item still requires matching the captured app-side callsite and preceding node/callback binding observations on-device.

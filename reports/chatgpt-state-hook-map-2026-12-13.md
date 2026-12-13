@@ -149,3 +149,11 @@ A successful `performCallback` observation proves that the generic dispatch boun
 ## Menu callback correlation refinement
 
 Visible menu labels are reduced immediately to a fixed category (`camera`, `photo`, `file`, `voice`, `location`, `library`, `attachment`). Only that category is retained by node ID and reused when later `onSelect` / `onHold` / `onLongPress` bindings or dispatch boundaries are observed. Original label text is not retained in the event or category map. This improves correlation for nodes whose native backing View has only a generic class name.
+
+## 10. 2026-12-13 点击关联与状态采样精度修正
+
+- `ValdiComposerOverride` 的 `nodeMenuItems` 类别缓存现在会在 `performClick/callOnClick` 观察点重新关联到节点身份；只有缓存的 identity hash 与当前 `nodeIdentities[nodeId]` 匹配时才复用类别，降低 Valdi node ID 回收后的跨菜单项串联。
+- 关联后的类别参与 `Target.MENU` 分类和点击事件输出；此前只读取通用 backing View 类名时，缺少类别的节点可能被归入 `Target.NONE`，丢失点击事件。
+- `View.setEnabled/setClickable` 的发送与附件菜单观察器现在先执行原始 setter，再采集实际 View 状态；`requested` 参数仍作为对照字段保留。
+- 这些改动只提高状态采样和点击关联准确度，不改变 ChatGPT 原始 capability、callback 或发送行为。
+- 最新代码 head：`edae4302f404067504b867f5857fb6dc9beae4b1`。Release CI 已触发，最终结果待 Actions 完成；真机仍待验收。

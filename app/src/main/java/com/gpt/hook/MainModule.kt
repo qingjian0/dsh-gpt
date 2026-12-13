@@ -1,5 +1,6 @@
 package com.gpt.hook
 
+import android.app.Activity
 import android.app.Application
 import android.app.Instrumentation
 import android.content.Context
@@ -67,6 +68,12 @@ class MainModule : XposedModule() {
         if (param.packageName != TARGET_PACKAGE) return
         ModuleLogger.i("target package ready; package=${param.packageName}; classLoader=${param.classLoader.javaClass.name}")
         installContextBootstrap()
+        installFloatingEntryHook()
+        ChatGptUiObserver.installDialogHook(this, eventBuffer)
+        ChatGptUiObserver.installComposeRateLimitHooks(this, param.classLoader, eventBuffer)
+        SendControlOverride.install(this, param.classLoader, eventBuffer)
+        AttachmentMenuOverride.install(this, param.classLoader, eventBuffer)
+        ValdiComposerOverride.install(this, param.classLoader, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)
         activeRuntime = hookRuntime
@@ -99,6 +106,30 @@ class MainModule : XposedModule() {
         configListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "hook_config") applyCurrentConfig()
         }.also { prefs.registerOnSharedPreferenceChangeListener(it) }
+    }
+
+    private fun installFloatingEntryHook() {
+        try {
+            val callback = Instrumentation::class.java.getDeclaredMethod(
+                "callActivityOnResume", Activity::class.java
+            )
+            this.hook(callback).setId("dsh.hook.floating-entry").intercept { chain ->
+                val result = chain.proceed()
+                val activity = chain.getArg(0) as? Activity
+                if (activity?.packageName == TARGET_PACKAGE && !activity.isFinishing && !activity.isDestroyed) {
+                    activity.window?.decorView?.post {
+                        runCatching { HookOverlayEntry.attach(activity) }
+                            .onFailure { ModuleLogger.w("floating Hook entry attach failed") }
+                        runCatching { ChatGptUiObserver.scanActivity(activity, eventBuffer) }
+                            .onFailure { ModuleLogger.w("ChatGPT UI state scan failed") }
+                    }
+                }
+                result
+            }
+            ModuleLogger.i("floating Hook entry lifecycle observer installed")
+        } catch (t: Throwable) {
+            ModuleLogger.w("floating Hook entry install failed: ${t.javaClass.simpleName}")
+        }
     }
 
     private fun installContextBootstrap() {

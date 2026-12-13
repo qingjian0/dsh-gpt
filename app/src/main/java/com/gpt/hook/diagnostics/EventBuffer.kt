@@ -31,6 +31,11 @@ class EventBuffer(
         append(event)
     }
 
+    /** Record a built-in UI Hook event without retaining a View or user content. */
+    fun recordSystemEvent(ruleId: String, className: String, methodName: String, signature: String) {
+        append(Event(sequence.incrementAndGet(), ruleId.take(64), className.take(240), methodName.take(128), signature.take(256), 0L, null))
+    }
+
     /** Store only a class name and fixed watcher signature; never retain Class or ClassLoader. */
     fun recordClassLoaded(className: String, elapsedNanos: Long) {
         if (!className.startsWith("com.openai.") || className.length > 240) return

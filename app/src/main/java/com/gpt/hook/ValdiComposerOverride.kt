@@ -517,7 +517,7 @@ internal object ValdiComposerOverride {
      * responses and account quota state are never modified.
      */
     /** Observe quota-related copy without changing the displayed text. */
-    private fun rewriteQuotaStatusText(
+    private fun observeQuotaStatusText(
         identity: String,
         attribute: String,
         args: MutableList<Any?>,

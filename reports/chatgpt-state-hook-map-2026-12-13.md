@@ -192,3 +192,26 @@ Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型�
 系统探针事件的签名保留上限提高到 768 字符，确保完整 Composer 状态差异可进入 EventBuffer；动态规则事件仍保持 256 字符上限，避免扩大其他 Hook 事件体。
 
 这些信息能把状态变化定位到 Valdi model handoff 的组件上下文和对象更新层级，但仍不能单凭快照证明 `submitEnabled` 是在哪个 QuickJS 函数中计算或写入。下阶段继续向上追踪该字段的生产者，并用真机连续状态序列确认。
+
+
+## 13. APK QuickJS / DEX 交叉验证与附件菜单选择链
+
+目标样本 `ChatGPT_1.2026.335.apks` 中共有 10 个 DEX 和 114 个 `.valdimodule`。Valdi 归档解压后，目标 JS 文件为 QuickJS 预编译字节码，而不是明文 JavaScript。
+
+已按 APK 所使用的 Snapchat/Valdi vendored QuickJS 版本解析关键模块；不能直接套用未修改的上游 opcode 表。尤其 `get_field` / `put_field` 指令包含 TSN 属性缓存字段，`JS_PropCache_tsn` 为 28 字节结构。
+
+对全部 Valdi `.js` Atom 表的精确扫描仅在以下两个文件发现 `submitEnabled`：
+- `oai_conversation/src/composer/MessageComposerView.js`：在组件更新/渲染模型中读取 `viewModel.submitEnabled`，并复制为新的 render-model 字段；同时根据输入文本 trim 后长度计算 `hasInput`。这证明该处是状态消费/传播点，不是生产点。
+- `oai_conversation/src/components/ConversationView.js`：提交处理器从 `viewModel.composer.submitEnabled` 读取门槛；满足后才执行 `prepareForResponse()` 并调用 `composer.onSubmit(...)`。
+
+对 APK 10 个 DEX 的 `const-string` 交叉检索未发现 `submitEnabled` 明文字段常量。因此原始生产逻辑不在这两个 Valdi 文件里，也没有以该明文常量形式出现在 DEX；下一步沿 NativeBridge / TSN ViewModel 对象创建与注入继续定位。该结果不排除 R8 混淆字段、生成桥接表或非字符串常量映射。
+
+附件菜单字节码确认的业务链：
+1. `ComposerAttachmentPlugin` 构造附件菜单 section：`enabled = state.canPick && !state.busy`；`hold` 仅在 `canPick && !busy && pickRecentPhotos != null` 时创建。
+2. `ComposerAttachmentMenuView` 从 `sources` 生成条目；选择回调先按条目 ID 查找来源，要求匹配存在、条目 enabled 且来源在 sources 集合中，之后调用 `onSelect(source)`。
+3. `ComposerMenuContentView` 的分发处理还检查根 phase、当前 entries、dispatching 状态及具体条目 `enabled`；通过后置 `dispatching`，调用 `section.select(item)`，并按 `closeDisposition` 决定返回 Composer 或关闭菜单。
+4. `NativeMenu` / `NativeContextMenu` 另有 `disabled`、menu session、generation 和 callback 检查；系统原生菜单分发与 Web/Valdi 菜单不是同一条状态链。
+
+本轮 DSH-GPT Valdi 探针新增记录菜单项 `id/title/label/accessibilityLabel/selected/disabledReason` 的存在及状态类型。文本值只记为 `text`，不会把真实标题、无障碍文案或禁用原因写入事件；条目仍按原始 capability 与 callback 执行。
+
+当前结论：菜单的状态门槛与选择分发已达到可定点观察粒度；`submitEnabled` 的底层 producer 尚未定位。不能把观察点成功、点击边界返回或 generic callback 返回等同于某个业务动作完成。

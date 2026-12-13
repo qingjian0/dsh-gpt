@@ -195,17 +195,8 @@ internal object ValdiComposerOverride {
                 val source = className + "." + methodName + ";" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
                     observeComposerModel(model, source, events)
-                    if (forceComposerSubmitEnabled(model)) {
-                        events.recordSystemEvent(
-                            "builtin.valdi-submit-enabled-model-override",
-                            className,
-                            methodName,
-                            "composer.submitEnabled=true"
-                        )
-                        chain.proceed(args.toTypedArray())
-                    } else {
-                        chain.proceed()
-                    }
+                    // Observe the original submitEnabled value; never rewrite the business gate.
+                    chain.proceed()
                 } else {
                     chain.proceed()
                 }
@@ -268,17 +259,8 @@ internal object ValdiComposerOverride {
                 val source = "NativeBridge.setViewModel;" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
                     observeComposerModel(model, source, events)
-                    if (forceComposerSubmitEnabled(model)) {
-                        events.recordSystemEvent(
-                            "builtin.valdi-submit-enabled-native-bridge",
-                            bridge.name,
-                            "setViewModel",
-                            "composer.submitEnabled=true"
-                        )
-                        chain.proceed(args.toTypedArray())
-                    } else {
-                        chain.proceed()
-                    }
+                    // Observe the original submitEnabled value; never rewrite the business gate.
+                    chain.proceed()
                 } else {
                     chain.proceed()
                 }
@@ -375,47 +357,9 @@ internal object ValdiComposerOverride {
         }.getOrElse { PropertyValue(true, null) }
     }
 
-    private fun forceComposerSubmitEnabled(root: Any): Boolean {
-        if (root is Map<*, *>) {
-            val mutableRoot = root as? MutableMap<Any?, Any?>
-            val composer = root["composer"]
-            val changed = forceBooleanProperty(composer, "submitEnabled", true)
-            val rootChanged = if (mutableRoot != null && mutableRoot.containsKey("submitEnabled") &&
-                mutableRoot["submitEnabled"] == false) {
-                mutableRoot["submitEnabled"] = true
-                true
-            } else false
-            return changed || rootChanged
-        }
 
-        val composer = readNamedField(root, "composer")
-        val changed = forceBooleanProperty(composer, "submitEnabled", true)
-        val rootChanged = forceBooleanProperty(root, "submitEnabled", true)
-        return changed || rootChanged
-    }
 
-    private fun forceBooleanProperty(receiver: Any?, name: String, desired: Boolean): Boolean {
-        if (receiver == null) return false
-        if (receiver is MutableMap<*, *>) {
-            @Suppress("UNCHECKED_CAST")
-            val map = receiver as MutableMap<Any?, Any?>
-            if (map.containsKey(name) && map[name] is Boolean && map[name] != desired) {
-                map[name] = desired
-                return true
-            }
-            return false
-        }
-        val field = findField(receiver.javaClass, name) ?: return false
-        if (field.type != Boolean::class.javaPrimitiveType && field.type != Boolean::class.javaObjectType) return false
-        return runCatching {
-            field.isAccessible = true
-            if (field.get(receiver) == desired) false
-            else {
-                field.set(receiver, desired)
-                true
-            }
-        }.getOrDefault(false)
-    }
+
 
     private fun readNamedField(receiver: Any, name: String): Any? {
         val field = findField(receiver.javaClass, name) ?: return null

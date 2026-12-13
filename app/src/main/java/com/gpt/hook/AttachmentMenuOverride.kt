@@ -113,12 +113,12 @@ internal object AttachmentMenuOverride {
         }
     }
 
-    fun scanAndRestore(root: View, events: EventBuffer) {
+    fun scanAndObserve(root: View, events: EventBuffer) {
         identifyView(root)?.let { marker ->
             reportViewState(root, marker, events, "hierarchy_scan", null)
         }
         if (root is ViewGroup) {
-            for (index in 0 until root.childCount) scanAndRestore(root.getChildAt(index), events)
+            for (index in 0 until root.childCount) scanAndObserve(root.getChildAt(index), events)
         }
     }
 

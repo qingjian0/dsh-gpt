@@ -56,7 +56,7 @@ ConversationView.viewModel.composer
 
 因此菜单项不可用至少有 `canPick`、`busy`、来源列表及回调存在性几类独立状态；不能把所有项目强制设为 enabled，也不能只根据 callback 非空认定可用。
 
-本分支的 Valdi 探针现观察 `enabled / disabled / canPick / busy / sources / entries / items / identity / session / host`，并单独观察 `onSelect / onHold / onLongPress / onPress` 回调存在性与调用栈位置。集合值只记录数量，不保留来源名称、附件内容或用户数据。尚待真机捕获每个具体菜单项的实际 node identity 与 leaf callback 目标。
+本分支的 Valdi 探针现观察 `enabled / disabled / canPick / busy / sources / entries / items / identity / session / host`，并单独观察 `onSelect / onHold / onLongPress / onPress` 回调存在性与调用栈位置。菜单节点的 `text / label / title / accessibilityLabel` 仅用于归类 camera/photo/file/voice/location/library 等项目，事件只写类别，不保存原始文案；集合值只记录数量，不保留来源名称、附件内容或用户数据。尚待真机捕获每个具体菜单项的实际 node identity 与 leaf callback 目标。
 
 ## 3. 用量提示：已确认和未确认内容
 
@@ -133,3 +133,6 @@ None of these alone proves that a menu item's business action completed. The fin
 静态复核发现旧实现存在两个过度改写点：Valdi ViewModel 注入时无条件把 `composer.submitEnabled` 设为 true；`lk51` / Compose clickable 与 Android View 层也强制启用发送控件。由于 `submitEnabled` 参与输入有效性及提交校验，这种改写可能使空输入或失效 input-session 进入不一致状态。现已移除这些写入，保留原始状态采集。
 
 同时，旧额度观察器会 dismiss Dialog 并跳过两个 Compose rate-limit renderer。现改为只观察、继续原始渲染，避免 UI 隐藏被误认为额度恢复。变更已推送到 `feat/chatgpt-state-hooks-latest-ui`，等待 CI 验证；真机运行行为仍待验收。
+
+
+最新补充：Valdi quota 文本属性已从“用量充足”改写逻辑改为只读分类事件；发送 View 的事件缓冲按状态快照变化记录，而不是每个 View 只记录首次状态。

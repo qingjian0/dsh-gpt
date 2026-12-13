@@ -35,7 +35,7 @@ ConversationView.viewModel.composer
 
 结论：按钮灰态与点击后的提交是同一状态链，但并非单一布尔值。仅修改 Android View 的 enabled/clickable 不会重建已经被 QuickJS 移除的回调，也不会自动满足 `inputSession`、`replacement`、generation 和动作身份检查。
 
-当前模块在 Valdi 根 ViewModel / NativeBridge 交接处观察 Composer，并只对明确命名的 `composer.submitEnabled` Boolean 做本地覆盖；同时记录 `primaryAction.loading`、`disabled`、`touchEnabled`、`replacement`、`onSubmit` / `onPress` 是否存在。覆盖命中不能替代真机上实际发送成功的验收。
+当前模块在 Valdi 根 ViewModel / NativeBridge 交接处只读观察 Composer，并记录 `primaryAction.loading`、`disabled`、`touchEnabled`、`replacement`、`onSubmit` / `onPress` 是否存在。发送按钮的 Compose 构造参数、clickable enabled 参数和 Android View 状态也只观察、不改写。原因：`submitEnabled` 同时参与空输入、输入会话、动作身份与最终提交校验；无条件设为 true 会破坏业务门槛，不能作为通用修复。
 
 ## 2. “＋”附件菜单：已确认的能力条件和 dispatch 边界
 
@@ -68,7 +68,7 @@ ConversationView.viewModel.composer
 
 DEX 字符串池还出现 `RateLimitBottomSheetRenderer`、`ComposerRateLimitBottomSheetImpl`、`UsageLimitsContent`、`UsageLimitsScreen`。字符串存在不等于已确定其类/方法签名；本轮没有把这些字符串直接当作通用 quota 状态写入点。
 
-当前模块仅在明确识别的本地 UI 渲染路径中抑制/归一化展示，并将识别到的文案本地呈现为“用量充足”。它不修改账号额度、服务端响应或 HTTP 429 判定。
+当前模块对识别到的 Android Dialog 和 Compose rate-limit sheet 只记录观察事件，保留原始提示展示；不再 dismiss Dialog，也不跳过 Compose renderer。这样能保留真实额度反馈，避免把客户端隐藏提示误报为额度恢复。模块不修改账号额度、服务端响应或 HTTP 429 判定。
 
 ## 4. DSH-GPT 最新 UI 与控制台接入
 
@@ -88,9 +88,9 @@ DEX 字符串池还出现 `RateLimitBottomSheetRenderer`、`ComposerRateLimitBot
 
 ## 6. 剩余验收
 
-1. 在目标设备上打开 ChatGPT，分别触发可输入、空输入、发送中、提交失败、账号达到真实额度等状态，读取原始与覆盖后的事件序列。
+1. 在目标设备上打开 ChatGPT，分别触发可输入、空输入、发送中、提交失败、账号达到真实额度等状态，读取原始状态观察事件；当前分支不再覆盖 `submitEnabled`。
 2. 点击 plus，逐个触发 camera/photo/file/library/voice/location 等实际项目；核对 node identity、enabled、callback 与 ComposerMenuView session/identity/host dispatch。
-3. 对比用量提示实际渲染类和当前 DEX hook 命中；确认没有误拦普通对话内容。
+3. 对比用量提示实际渲染类和当前 DEX hook 命中；确认 Dialog / Compose 原始提示仍正常显示，且只记录真实 rate-limit 事件。
 4. Release CI 全绿后再进行 Redmi 22081212C / LSPosed 真机验收。CI 通过不等于真机运行已验证。
 
 ## 7. 当前证据等级
@@ -126,3 +126,10 @@ Event meanings are deliberately separate:
 None of these alone proves that a menu item's business action completed. The final acceptance path remains a real device capture correlating node identity, current menu session/host, click event, any named component-function call and the resulting composer/attachment state transition.
 
 **Version boundary:** public Valdi implementation is used to interpret the target APK's matching JNI declarations. It is not proof that the packaged runtime is identical to that public commit.
+
+
+## 9. 2026-12-13 修正：状态探针改为只读
+
+静态复核发现旧实现存在两个过度改写点：Valdi ViewModel 注入时无条件把 `composer.submitEnabled` 设为 true；`lk51` / Compose clickable 与 Android View 层也强制启用发送控件。由于 `submitEnabled` 参与输入有效性及提交校验，这种改写可能使空输入或失效 input-session 进入不一致状态。现已移除这些写入，保留原始状态采集。
+
+同时，旧额度观察器会 dismiss Dialog 并跳过两个 Compose rate-limit renderer。现改为只观察、继续原始渲染，避免 UI 隐藏被误认为额度恢复。变更已推送到 `feat/chatgpt-state-hooks-latest-ui`，等待 CI 验证；真机运行行为仍待验收。

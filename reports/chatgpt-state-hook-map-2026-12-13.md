@@ -144,3 +144,8 @@ The branch observes both dispatch mechanisms separately:
 - `NativeBridge.performCallback(long)`: generic Valdi `DispatchFunction` handle execution, recording normal completion or exception plus the app-side callsite. The opaque handle and callback arguments are not recorded.
 
 A successful `performCallback` observation proves that the generic dispatch boundary returned normally; it does not by itself identify which menu item was selected. Correlation to a specific leaf item still requires matching the captured app-side callsite and preceding node/callback binding observations on-device.
+
+
+## Menu callback correlation refinement
+
+Visible menu labels are reduced immediately to a fixed category (`camera`, `photo`, `file`, `voice`, `location`, `library`, `attachment`). Only that category is retained by node ID and reused when later `onSelect` / `onHold` / `onLongPress` bindings or dispatch boundaries are observed. Original label text is not retained in the event or category map. This improves correlation for nodes whose native backing View has only a generic class name.

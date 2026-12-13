@@ -445,7 +445,7 @@ internal object ValdiComposerOverride {
             value.javaClass.isArray -> "array:size=" + runCatching { java.lang.reflect.Array.getLength(value) }.getOrDefault(-1)
             else -> "object:" + value.javaClass.name.take(72)
         }
-        val item = menuActionMarker(identity)
+        val labelIdentity = if (target == Target.MENU && keyName in quotaTextAttributes)\n            identity + "|" + (value as? CharSequence)?.toString()?.take(80).orEmpty()\n        else identity\n        val item = menuActionMarker(labelIdentity)
         val callSite = if (keyName in dispatchAttributes) captureCallSite() else ""
         val signature = "target=" + target.name +
             ";item=" + item +
@@ -518,6 +518,7 @@ internal object ValdiComposerOverride {
      * attributes with explicit quota/limit wording are changed; request
      * responses and account quota state are never modified.
      */
+    /** Observe quota-related copy without changing the displayed text. */
     private fun rewriteQuotaStatusText(
         identity: String,
         attribute: String,
@@ -526,9 +527,7 @@ internal object ValdiComposerOverride {
         events: EventBuffer,
         nodeId: Long
     ): Boolean {
-        if (attribute.lowercase() !in quotaTextAttributes) {
-            return false
-        }
+        if (attribute.lowercase() !in quotaTextAttributes) return false
         val current = args.getOrNull(valueIndex) as? String ?: return false
         val targetNode = containsAny(
             identity.lowercase(),
@@ -536,23 +535,30 @@ internal object ValdiComposerOverride {
             "message_limit", "conversationlimit", "conversation_limit",
             "planlimit", "plan_limit", "remainingmessages"
         )
-        val quotaCopy = containsAny(current.lowercase(),
+        val value = current.lowercase()
+        val quotaCopy = containsAny(
+            value,
             "usage limit", "message limit", "rate limit", "messages remaining",
             "resets in", "reset at", "limit reached", "usage remaining",
-            "使用限制", "用量限制", "额度不足", "达到上限", "剩余消息", "重置时间")
+            "使用限制", "用量限制", "额度不足", "达到上限", "剩余消息", "重置时间"
+        )
         if (!targetNode && !quotaCopy) return false
-        if (current == "用量充足") return false
-        args[valueIndex] = "用量充足"
-        val key = "quota-text|$nodeId|$attribute"
+        val category = when {
+            containsAny(value, "message limit", "messages remaining", "剩余消息") -> "message_limit"
+            containsAny(value, "rate limit", "rate_limit", "重置时间", "resets in", "reset at") -> "rate_limit_or_reset"
+            containsAny(value, "usage", "用量", "额度") -> "usage_limit"
+            else -> "quota_component"
+        }
+        val key = "quota-text|$nodeId|$attribute|$category"
         if (reported.add(key)) {
             events.recordSystemEvent(
-                "builtin.valdi-quota-status-text-override",
+                "builtin.valdi-quota-status-text-observed",
                 "com.snapchat.client.valdi.NativeBridge",
                 attribute,
-                "node=$nodeId;display=用量充足"
+                "node=$nodeId;category=$category;display=original"
             )
         }
-        return true
+        return false
     }
 
     /**

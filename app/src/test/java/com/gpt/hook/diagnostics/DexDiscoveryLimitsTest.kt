@@ -55,4 +55,22 @@ class DexDiscoveryLimitsTest {
         assertFalse(ExactDexClassNamePolicy.allows("a".repeat(241)))
     }
 
+    @Test
+    fun parserAcceptsDiscoveredObfuscatedClassNames() {
+        val parsed = HookConfigParser.parse(
+            """{"schemaVersion":1,"targetPackage":"com.openai.chatgpt","rules":[{"id":"observe-pk51","className":"pk51","methodName":"values","parameterTypes":[],"enabled":true,"sampleEvery":1,"mode":"observe"}]}"""
+        )
+        assertEquals("pk51", parsed.rules.single().className)
+        assertEquals("values", parsed.rules.single().methodName)
+    }
+
+    @Test
+    fun parserRejectsUnscopedDottedClassNames() {
+        assertThrows(IllegalArgumentException::class.java) {
+            HookConfigParser.parse(
+                """{"schemaVersion":1,"targetPackage":"com.openai.chatgpt","rules":[{"id":"bad","className":"unrelated.package.Target","methodName":"run","mode":"observe"}]}"""
+            )
+        }
+    }
+
 }

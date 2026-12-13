@@ -1940,7 +1940,7 @@ private fun HookPage(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("总览", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
+                listOf("总览", "内置 Hook", "ChatGPT 状态", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
                     FilterChip(selected = section == name, onClick = { section = name }, label = { Text(name, fontSize = 10.sp) })
                 }
             }

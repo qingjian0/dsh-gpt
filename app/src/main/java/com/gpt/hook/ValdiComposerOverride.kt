@@ -661,7 +661,18 @@ internal object ValdiComposerOverride {
                     } ?: 0L
                     val identity = if (nodeId != 0L) nodeIdentities[nodeId].orEmpty()
                         else view?.let(::describeView).orEmpty()
-                    val target = classify(identity)
+                    // Reattach the category learned from this node's visible label.
+                    // The identity hash prevents a recycled node ID from inheriting
+                    // a previous menu item's category.
+                    val cachedMenuItem = if (nodeId != 0L) {
+                        nodeMenuItems[nodeId]
+                            ?.takeIf { it.substringBefore("|") == identity.hashCode().toString() }
+                            ?.substringAfter("|")
+                    } else null
+                    val correlatedIdentity = if (cachedMenuItem != null) {
+                        identity + "|" + cachedMenuItem
+                    } else identity
+                    val target = classify(correlatedIdentity)
                     val result = chain.proceed() as? Boolean ?: false
                     if (view != null && target != Target.NONE) {
                         val callbacks = listOf("onselect", "onhold", "onlongpress", "onpress", "ontap")
@@ -671,7 +682,7 @@ internal object ValdiComposerOverride {
                                         .substringBefore(';').take(96)
                                 }
                             }.joinToString(",")
-                        val item = menuActionMarker(identity)
+                        val item = cachedMenuItem ?: menuActionMarker(correlatedIdentity)
                         events.recordSystemEvent(
                             if (target == Target.MENU) "builtin.valdi-menu-view-click" else "builtin.valdi-send-view-click",
                             if (nodeId != 0L) "ValdiViewNode" else view.javaClass.name,

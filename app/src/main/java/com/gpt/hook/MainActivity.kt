@@ -1973,6 +1973,59 @@ private fun HookPage(
             }
             item { CardBlock { Text("状态边界", fontWeight = FontWeight.SemiBold); Text("需要目标进程逐项上报安装成功、类未找到、方法未匹配或安装失败，才能显示真实运行状态。当前页面不推测安装结果。", color = Muted, fontSize = 12.sp) } }
         }
+        if (section == "ChatGPT 状态") {
+            val stateEvents = eventItems.filter { event ->
+                val id = event.optString("ruleId", event.optString("rule_id"))
+                id.startsWith("builtin.") &&
+                    (id.contains("send") || id.contains("composer") || id.contains("attachment") || id.contains("quota"))
+            }
+            item {
+                CardBlock {
+                    Text("ChatGPT 交互状态", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("发送按钮、Composer、＋菜单项目和用量提示分别记录。这里只展示目标进程实际回报，不从 UI 外观推断功能状态。", color = Muted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Metric("探针事件", stateEvents.size.toString())
+                        Metric("发送", stateEvents.count { it.optString("ruleId").contains("send") || it.optString("ruleId").contains("composer") }.toString())
+                        Metric("＋菜单", stateEvents.count { it.optString("ruleId").contains("attachment") }.toString())
+                        Metric("用量", stateEvents.count { it.optString("ruleId").contains("quota") }.toString())
+                    }
+                }
+            }
+            if (stateEvents.isEmpty()) {
+                item {
+                    CardBlock {
+                        Text("尚无状态事件")
+                        Text("打开 ChatGPT，输入内容、展开＋菜单或触发用量提示，再刷新 Hook 状态。", color = Muted, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                items(stateEvents.takeLast(100).reversed()) { event ->
+                    val id = event.optString("ruleId", event.optString("rule_id"))
+                    val owner = event.optString("className", event.optString("class", "未知组件"))
+                    val method = event.optString("methodName", event.optString("method", id))
+                    val detail = event.optString("signature", event.optString("detail", ""))
+                    CardBlock {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(method, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            StatusPill(when {
+                                id.contains("quota") -> "用量"
+                                id.contains("attachment") -> "＋菜单"
+                                else -> "发送 / Composer"
+                            })
+                        }
+                        Text(owner, color = Muted, fontSize = 11.sp)
+                        StatusValue("探针", id)
+                        if (detail.isNotBlank()) Text(detail, color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+            item {
+                CardBlock {
+                    Text("判读规则", fontWeight = FontWeight.SemiBold)
+                    Text("发送状态与 onSubmit、inputSession / replacement 校验分开观察；＋菜单逐项记录 enabled、busy 和 callback；用量提示单独记录展示事件。没有事件代表尚未采集，不代表功能正常。", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
         if (section == "动态 Hook") {
             item { Row(verticalAlignment = Alignment.CenterVertically) { Text("动态规则 · ${ruleItems.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f)); TextButton(onClick = { beginEdit() }) { Icon(Icons.Outlined.Add, null); Text("新增") } } }
             item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("搜索类名、方法名或规则 ID") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }) }

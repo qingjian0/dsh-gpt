@@ -25,6 +25,7 @@ internal object ValdiComposerOverride {
         "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
         "touchenabled", "interactionenabled", "userinteractionenabled",
         "clickable", "visibility", "visible", "loading", "busy",
+        "canpick", "ispicking", "picking", "isbusy", "browsingrecentphotos", "isloading",
         "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress"
     )
     private val dispatchAttributes = setOf(
@@ -497,7 +498,7 @@ internal object ValdiComposerOverride {
         val key = nodeId.toString() + "|" + keyName
         if (observedAttributes.put(key, signature) != signature) {
             events.recordSystemEvent(
-                "builtin.valdi-interaction-state-observed",
+                if (target == Target.SEND) "builtin.valdi-send-state-observed" else "builtin.attachment-menu-state-observed",
                 "ValdiNode@" + nodeId,
                 attribute,
                 signature

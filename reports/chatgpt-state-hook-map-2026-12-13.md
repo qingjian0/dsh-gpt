@@ -98,3 +98,31 @@ DEX 字符串池还出现 `RateLimitBottomSheetRenderer`、`ComposerRateLimitBot
 - **已确认静态业务链：** Composer submitEnabled / parent+child submit validation；AttachmentPlugin canPick/busy 条件；ComposerMenuView session/identity/host 校验；first-rate-limit NUX 动作。
 - **已确认 DEX/序列化线索：** pt3、os3、pk51、RateLimit/UsageLimits 字符串。
 - **待运行时确认：** 每个 plus 菜单 leaf callback、真实动态 quota renderer 入口、目标设备实际发送/菜单/用量事件。
+
+
+## 8. Valdi callback dispatch boundary (new DEX cross-check)
+
+Target APK `classes2.dex` declares the following native bridge methods in `com.snapchat.client.valdi.NativeBridge`:
+
+- `callJSFunction(long runtimeHandle, long contextHandle, String functionName, Object[] parameters)`
+- `performCallback(long callbackHandle)`
+- `discardCallback(long callbackHandle)`
+
+The public Valdi source at snapshot `100c2a5c65c5a1cd95e934e7b5b0bbb49a07e439` clarifies the method roles:
+
+- `callJSFunction` resolves both runtime and context, then calls `runtime->getJavaScriptRuntime()->callComponentFunction(context->getContextId(), functionName, parameters)`. This is a named component-function call, not a generic proof that a particular item-level `onSelect` callback has fired.
+- `performCallback` treats the long argument as a native `DispatchFunction*`, takes ownership with `unique_ptr`, and invokes it. The public Android `MainThreadDispatcher` forwards main-thread callback handles to this method. It is a generic dispatch boundary; a callback handle alone does not identify the originating menu item or JS closure.
+- `ValdiFunctionNative.perform` is a separate callback-object implementation in the public source. The current target DEX source report does not establish that this exact implementation class exists under the same name in ChatGPT's packaged runtime.
+
+The branch now adds two narrower observation points:
+1. `NativeBridge.callJSFunction`: records only calls whose function name contains menu/composer/select/press/tap/submit markers; it never reads or stores the argument array.
+2. Android `View.performClick` and `View.callOnClick`: maps a Valdi view node to its backing Android `View` when an eligible Valdi attribute is observed, then records the handled result plus callback-binding metadata for that same node.
+
+Event meanings are deliberately separate:
+- `builtin.valdi-component-function-dispatch`: named component function was entered through the Valdi bridge.
+- `builtin.valdi-menu-view-click` / `builtin.valdi-send-view-click`: Android view click method returned its handled Boolean.
+- `builtin.attachment-menu-state-observed`: callback/property was observed during binding/update.
+
+None of these alone proves that a menu item's business action completed. The final acceptance path remains a real device capture correlating node identity, current menu session/host, click event, any named component-function call and the resulting composer/attachment state transition.
+
+**Version boundary:** public Valdi implementation is used to interpret the target APK's matching JNI declarations. It is not proof that the packaged runtime is identical to that public commit.

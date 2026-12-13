@@ -27,6 +27,8 @@ internal object ValdiComposerOverride {
     private val nodeIdentities = ConcurrentHashMap<Long, String>()
     private val nodeMenuItems = ConcurrentHashMap<Long, String>()
     private val viewsByNode = Collections.synchronizedMap(WeakHashMap<View, Long>())
+    // Correlates a synchronous Valdi callback dispatch with the View click that entered it.
+    private val activeClick = ThreadLocal<ActiveClick?>()
     private val interactionAttributes = setOf(
         "disabled", "accessibilitystatedisabled", "enabled", "buttonenabled",
         "touchenabled", "interactionenabled", "userinteractionenabled",
@@ -559,6 +561,12 @@ internal object ValdiComposerOverride {
         return false
     }
 
+    private fun activeClickContext(): String {
+        val origin = activeClick.get() ?: return "origin=none"
+        return "origin=node:${origin.nodeId};originTarget=${origin.target.name.lowercase()};" +
+            "originItem=${origin.item};originVia=${origin.method};originCorrelation=same_thread_click_scope"
+    }
+
     /**
      * NativeBridge.callJSFunction is the Java/JNI entry that invokes a named
      * component function inside a Valdi context. Observe only menu/composer-like
@@ -590,7 +598,7 @@ internal object ValdiComposerOverride {
                         bridge.name,
                         functionName.take(96),
                         "runtime=present;context=present;parameterCount=" +
-                            ((args.getOrNull(3) as? Array<*>)?.size ?: 0)
+                            ((args.getOrNull(3) as? Array<*>)?.size ?: 0) + ";" + activeClickContext()
                     )
                 }
                 chain.proceed()
@@ -618,13 +626,14 @@ internal object ValdiComposerOverride {
             } ?: error("NativeBridge.performCallback(long) not found")
             framework.hook(method).setId("dsh.hook.valdi.generic-callback-dispatch").intercept { chain ->
                 val caller = captureCallSite()
+                val clickContext = activeClickContext()
                 try {
                     val result = chain.proceed()
                     events.recordSystemEvent(
                         "builtin.valdi-native-callback-dispatch",
                         bridge.name,
                         "performCallback",
-                        "handle=present;completed=true;caller=" + caller
+                        "handle=present;completed=true;caller=" + caller + ";" + clickContext
                     )
                     result
                 } catch (failure: Throwable) {
@@ -633,7 +642,7 @@ internal object ValdiComposerOverride {
                         bridge.name,
                         "performCallback",
                         "handle=present;completed=false;error=" +
-                            failure.javaClass.simpleName.take(72) + ";caller=" + caller
+                            failure.javaClass.simpleName.take(72) + ";caller=" + caller + ";" + clickContext
                     )
                     throw failure
                 }
@@ -673,7 +682,16 @@ internal object ValdiComposerOverride {
                         identity + "|" + cachedMenuItem
                     } else identity
                     val target = classify(correlatedIdentity)
-                    val result = chain.proceed() as? Boolean ?: false
+                    val item = cachedMenuItem ?: menuActionMarker(correlatedIdentity)
+                    val previousClick = activeClick.get()
+                    if (view != null && target != Target.NONE) {
+                        activeClick.set(ActiveClick(nodeId, target, item, methodName))
+                    }
+                    val result = try {
+                        chain.proceed() as? Boolean ?: false
+                    } finally {
+                        if (previousClick == null) activeClick.remove() else activeClick.set(previousClick)
+                    }
                     if (view != null && target != Target.NONE) {
                         val callbacks = listOf("onselect", "onhold", "onlongpress", "onpress", "ontap")
                             .mapNotNull { key ->
@@ -682,7 +700,6 @@ internal object ValdiComposerOverride {
                                         .substringBefore(';').take(96)
                                 }
                             }.joinToString(",")
-                        val item = cachedMenuItem ?: menuActionMarker(correlatedIdentity)
                         events.recordSystemEvent(
                             if (target == Target.MENU) "builtin.valdi-menu-view-click" else "builtin.valdi-send-view-click",
                             if (nodeId != 0L) "ValdiViewNode" else view.javaClass.name,
@@ -784,4 +801,10 @@ internal object ValdiComposerOverride {
         .take(180)
 
     private enum class Target { NONE, SEND, MENU }
+    private data class ActiveClick(
+        val nodeId: Long,
+        val target: Target,
+        val item: String,
+        val method: String
+    )
 }

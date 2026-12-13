@@ -391,7 +391,7 @@ internal object ValdiComposerOverride {
         val attributeKey = name.lowercase()
         if (attributeKey !in interactionAttributes && attributeKey !in quotaTextAttributes) return false
         val identity = resolveViewIdentity(bridge, nodeId)
-        if (rewriteQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
+        if (observeQuotaStatusText(identity, name, args, valueIndex, events, nodeId)) return true
         val target = classify(identity)
         if (target == Target.NONE) return false
         observeInteractionAttribute(target, identity, nodeId, name, args[valueIndex], events)

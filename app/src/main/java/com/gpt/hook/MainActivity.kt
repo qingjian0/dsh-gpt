@@ -51,11 +51,11 @@ import java.net.URL
 import java.util.Locale
 import kotlin.math.max
 
-private val Green = Color(0xFF10A37F)
-private val Ink = Color(0xFF0D0D0D)
+private val Green = Color(0xFF007AFF)
+private val Ink = Color(0xFF1C1C1E)
 private val Muted = Color(0xFF8E8E93)
-private val SurfaceLight = Color(0xFFF7F7F8)
-private val DarkSurface = Color(0xFF303030)
+private val SurfaceLight = Color(0xFFF2F2F7)
+private val DarkSurface = Color(0xFF1C1C1E)
 
 class MainActivity : ComponentActivity() {
 
@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     baseUrl = prefs.getString("base_url", "http://127.0.0.1:8766") ?: "",
                     initialKey = prefs.getString("api_key", "") ?: "",
                     initialRelayConfig = relayConfig,
+                    initialTab = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) 3 else 0,
                     onConfigChange = { url, key ->
                         prefs.edit()
                             .putString("base_url", url)
@@ -106,16 +107,16 @@ private fun DshTheme(
     val scheme = if (dark) {
         darkColorScheme(
             primary = Green,
-            background = Color(0xFF212121),
-            surface = Color(0xFF2B2B2B),
+            background = Color(0xFF000000),
+            surface = DarkSurface,
             onBackground = Color.White,
             onSurface = Color.White,
-            surfaceVariant = Color(0xFF383838)
+            surfaceVariant = Color(0xFF2C2C2E)
         )
     } else {
         lightColorScheme(
             primary = Green,
-            background = Color.White,
+            background = SurfaceLight,
             surface = Color.White,
             onBackground = Ink,
             onSurface = Ink,
@@ -247,6 +248,8 @@ private data class AppState(
     val events: JSONArray = JSONArray(),
     val requestDump: JSONObject = JSONObject(),
     val usage: JSONObject = JSONObject(),
+    val limits: JSONObject = JSONObject(),
+    val modelRouting: JSONObject = JSONObject(),
     val latency: List<LatencyPoint> = emptyList(),
     val history: List<ToolCallRecord> = emptyList(),
     val loading: Boolean = false,
@@ -259,6 +262,7 @@ private fun DshApp(
     baseUrl: String,
     initialKey: String,
     initialRelayConfig: RelayConfig,
+    initialTab: Int,
     onConfigChange: (String, String) -> Unit,
     onRelayConfigChange: (RelayConfig) -> Unit,
     dark: Boolean,
@@ -267,7 +271,7 @@ private fun DshApp(
     var endpoint by remember { mutableStateOf(baseUrl) }
     var apiKey by remember { mutableStateOf(initialKey) }
     var relayConfig by remember { mutableStateOf(initialRelayConfig) }
-    var currentTab by remember { mutableIntStateOf(0) }
+    var currentTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var state by remember { mutableStateOf(AppState()) }
     var configExpanded by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -296,16 +300,22 @@ private fun DshApp(
             val health = backend.get("/health")
             val models = backend.get("/v1/models")
             val hook = backend.get("/v1/hook/status")
+            val events = backend.get("/v1/hook/events")
             val requestDump = backend.get("/v1/request-dump")
             val usage = backend.get("/v1/usage")
+            val limits = backend.get("/v1/chatgpt/limits")
+            val modelRouting = backend.get("/v1/hook/model-routing")
 
             state = state.copy(
                 online = health.code in 200..299,
                 health = JSONObjectOrEmpty(health.body),
                 models = if (models.code in 200..299) extractArray(models.body, "data", "models") else JSONArray(),
                 hook = if (hook.code in 200..299) JSONObjectOrEmpty(hook.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${hook.code}"),
+                events = if (events.code in 200..299) extractArray(events.body, "events", "data") else JSONArray(),
                 requestDump = if (requestDump.code in 200..299) JSONObjectOrEmpty(requestDump.body) else JSONObject().put("available", false).put("error", "HTTP ${requestDump.code}"),
                 usage = JSONObjectOrEmpty(usage.body),
+                limits = JSONObjectOrEmpty(limits.body),
+                modelRouting = JSONObjectOrEmpty(modelRouting.body),
                 loading = false
             )
         } catch (e: Exception) {
@@ -624,6 +634,8 @@ private fun DshApp(
 
                 3 -> HookPage(
                     hook = state.hook,
+                    limits = state.limits,
+                    modelRouting = state.modelRouting,
                     events = state.events,
                     requestDump = state.requestDump,
                     onSetDumpEnabled = { enabled ->
@@ -656,14 +668,30 @@ private fun DshApp(
                                 val result = backend.get("/v1/hook/status")
                                 val eventResult = backend.get("/v1/hook/events")
                                 val dumpResult = backend.get("/v1/request-dump")
+                                val limitsResult = backend.get("/v1/chatgpt/limits")
+                                val modelRoutingResult = backend.get("/v1/hook/model-routing")
                                 state = state.copy(
                                     hook = if (result.code in 200..299) JSONObjectOrEmpty(result.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${result.code}"),
                                     events = extractArray(eventResult.body, "events", "data"),
-                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}")
+                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}"),
+                                    limits = JSONObjectOrEmpty(limitsResult.body),
+                                    modelRouting = JSONObjectOrEmpty(modelRoutingResult.body)
                                 )
                                 notify("Hook 状态已更新")
                             } catch (e: Exception) {
                                 notify(readableError(e))
+                            }
+                        }
+                    },
+                    onSetModelRoute = { route ->
+                        scope.launch {
+                            try {
+                                val result = backend.put("/v1/hook/model-routing", route)
+                                if (result.code !in 200..299) throw Exception(JSONObjectOrEmpty(result.body).optString("error", "模型路由设置失败"))
+                                state = state.copy(modelRouting = JSONObjectOrEmpty(result.body).put("catalog", state.modelRouting.optJSONObject("catalog") ?: JSONObject()))
+                                notify(if (route.optBoolean("enabled", false)) "模型路由已启用" else "已恢复 ChatGPT 原生模型选择")
+                            } catch (e: Exception) {
+                                notify(e.message ?: "模型路由设置失败")
                             }
                         }
                     },
@@ -1843,11 +1871,14 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
 @Composable
 private fun HookPage(
     hook: JSONObject,
+    limits: JSONObject,
+    modelRouting: JSONObject,
     events: JSONArray,
     requestDump: JSONObject,
     onSetDumpEnabled: (Boolean) -> Unit,
     onClearDump: () -> Unit,
     onRefresh: () -> Unit,
+    onSetModelRoute: (JSONObject) -> Unit,
     onSaveRule: (JSONObject) -> Unit,
     onSetEnabled: (Boolean) -> Unit,
     onDiscover: (JSONObject) -> Unit
@@ -1877,7 +1908,7 @@ private fun HookPage(
     val ruleItems = (0 until rules.length()).mapNotNull { rules.optJSONObject(it) }
     val eventItems = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
     val filteredRules = ruleItems.filter { search.isBlank() || it.optString("className").contains(search, true) || it.optString("methodName").contains(search, true) || it.optString("id").contains(search, true) }
-    val filteredEvents = eventItems.filter { search.isBlank() || it.optString("class").contains(search, true) || it.optString("method").contains(search, true) || it.optString("ruleId").contains(search, true) }
+    val filteredEvents = eventItems.filter { search.isBlank() || it.optString("class", it.optString("className")).contains(search, true) || it.optString("method", it.optString("methodName")).contains(search, true) || it.optString("ruleId").contains(search, true) }
     val task = hook.optJSONObject("discoveryTask") ?: JSONObject()
     val discoveryResult = hook.optJSONObject("discoveryResult") ?: JSONObject()
     val applyReport = hook.optJSONObject("lastApplyReport") ?: JSONObject()
@@ -1900,7 +1931,16 @@ private fun HookPage(
         showEditor = true
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val catalog = modelRouting.optJSONObject("catalog") ?: JSONObject()
+    val route = modelRouting.optJSONObject("route") ?: JSONObject()
+    val options = catalog.optJSONArray("options") ?: JSONArray()
+    val routeEnabled = route.optBoolean("enabled", false)
+    var selectedModelSlug by remember(modelRouting.toString()) {
+        mutableStateOf(route.optString("modelSlug").ifBlank { catalog.optString("selectedModelSlug") })
+    }
+    var modelMenuExpanded by remember { mutableStateOf(false) }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1938,8 +1978,121 @@ private fun HookPage(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("总览", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
+                listOf("总览", "模型路由", "用量限制", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
                     FilterChip(selected = section == name, onClick = { section = name }, label = { Text(name, fontSize = 10.sp) })
+                }
+            }
+        }
+        if (section == "用量限制") {
+            item {
+                val limitState = limits.optString("state", "unknown")
+                val resetAt = limits.optLong("resetsAtMs", 0L)
+                val resetText = if (resetAt > 0L) {
+                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+                        .format(java.util.Date(resetAt))
+                } else "暂无重置时间"
+                CardBlock {
+                    Text("ChatGPT 官方发送额度", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    StatusPill(when (limitState) {
+                        "available" -> "当前可发送"
+                        "blocked" -> "官方限制中"
+                        else -> "状态未知"
+                    })
+                    StatusValue("发送状态", when (limitState) {
+                        "available" -> "服务端未报告 send 限制"
+                        "blocked" -> "服务端报告 send 被限制"
+                        else -> limits.optString("error", "无法读取账号额度状态")
+                    })
+                    StatusValue("重置时间", resetText)
+                    if (limitState == "blocked") StatusValue("预计剩余", limits.optLong("secondsUntilReset", 0L).toString() + " 秒")
+                    StatusValue("检查时间", limits.optLong("checkedAtMs", 0L).toString())
+                    Text("此状态来自 ChatGPT conversation/init 的 blocked_features。客户端按钮可交互不代表服务端额度已恢复。", color = Muted, fontSize = 11.sp)
+                    TextButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, null); Text("重新检查") }
+                }
+            }
+        }
+        if (section == "模型路由") {
+            item {
+                CardBlock {
+                    Text("ChatGPT 原生模型路由", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (routeEnabled) "DSH 模型覆盖已启用" else "跟随 ChatGPT 原生选择", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        StatusPill(if (routeEnabled) "已启用" else "原生")
+                    }
+                    StatusValue("模型目录", if (options.length() > 0) "已读取账号可用模型 · ${options.length()} 项" else "等待 ChatGPT 模型选择器数据")
+                    StatusValue("当前原生模型", catalog.optString("selectedModelSlug").ifBlank { "尚未读取" })
+                    StatusValue("当前覆盖模型", if (routeEnabled) route.optString("modelSlug") else "未覆盖")
+                    if (options.length() > 0) {
+                        Box {
+                            OutlinedButton(onClick = { modelMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(selectedModelSlug.ifBlank { "选择模型" }, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+                                Icon(Icons.Outlined.ExpandMore, null)
+                            }
+                            DropdownMenu(expanded = modelMenuExpanded, onDismissRequest = { modelMenuExpanded = false }) {
+                                for (index in 0 until options.length()) {
+                                    val option = options.optJSONObject(index) ?: continue
+                                    val slug = option.optString("modelSlug")
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(slug, fontWeight = FontWeight.SemiBold)
+                                                val effort = option.optString("thinkingEffortSlug")
+                                                if (effort.isNotBlank()) Text("Thinking · $effort", color = Muted, fontSize = 11.sp)
+                                            }
+                                        },
+                                        leadingIcon = { RadioButton(selected = selectedModelSlug == slug, onClick = null) },
+                                        onClick = { selectedModelSlug = slug; modelMenuExpanded = false }
+                                    )
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                onSetModelRoute(JSONObject().put("enabled", true).put("context", "Chat").put("modelSlug", selectedModelSlug))
+                            },
+                            enabled = targetOnline && selectedModelSlug.isNotBlank() && (0 until options.length()).any { options.optJSONObject(it)?.optString("modelSlug") == selectedModelSlug },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("应用模型路由") }
+                        TextButton(onClick = { onSetModelRoute(JSONObject().put("enabled", false).put("context", "Chat")) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("恢复 ChatGPT 原生模型选择")
+                        }
+                    } else {
+                        Text("请打开 ChatGPT 的模型选择器一次。Hook 会从当前账号实际显示的候选项中读取 modelSlug；不会自行编造或添加账号无权使用的模型。", color = Muted, fontSize = 12.sp)
+                    }
+                    Text("路由 Hook 作用于 Chat 请求的 model_request_override_model_slug；Work / Tpp 上下文不受影响。", color = Muted, fontSize = 11.sp)
+                }
+            }
+            item {
+                CardBlock {
+                    Text("模型路由逆向诊断", fontWeight = FontWeight.SemiBold)
+                    Text("当前静态目标版本：ChatGPT 1.2026.335。模型目录来自 Luzn0 / Li0o0；请求覆盖字段由 Lfta1 经 Lexl1.i 序列化。", color = Muted, fontSize = 11.sp)
+                    Button(
+                        onClick = { onDiscover(JSONObject().put("prefix", "com.openai.").put("limit", 500).put("cursor", 0)) },
+                        enabled = targetOnline,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Icon(Icons.Outlined.Search, null); Text("扫描当前运行版本") }
+                    if (!targetOnline) Text("请先打开 ChatGPT 并保持目标进程运行。", color = Muted, fontSize = 11.sp)
+                }
+            }
+            val modelClasses = discoveryResult.optJSONArray("classes") ?: JSONArray()
+            val modelCandidates = (0 until modelClasses.length()).mapNotNull { index -> modelClasses.optJSONObject(index) }
+                .filter { item ->
+                    val name = item.optString("className").lowercase()
+                    listOf("model", "composer", "conversation", "message", "picker", "selection").any { token -> name.contains(token) }
+                }.take(16)
+            if (modelCandidates.isEmpty()) item {
+                CardBlock {
+                    Text("尚无模型路由候选类", fontWeight = FontWeight.SemiBold)
+                    Text("执行扫描后，这里会列出模型选择相关类及其方法签名。仅发现类名不代表已找到真实切换入口。", color = Muted, fontSize = 12.sp)
+                }
+            } else items(modelCandidates) { candidate ->
+                CardBlock {
+                    Text(candidate.optString("className"), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    val methods = candidate.optJSONArray("methods") ?: JSONArray()
+                    val fields = candidate.optJSONArray("fields") ?: JSONArray()
+                    Text("方法 ${methods.length()} · 字段 ${fields.length()}", color = Muted, fontSize = 11.sp)
+                    for (i in 0 until minOf(methods.length(), 12)) Text(methods.optString(i), color = Muted, fontSize = 10.sp)
+                    for (i in 0 until minOf(fields.length(), 8)) Text(fields.optString(i), color = Muted, fontSize = 10.sp)
                 }
             }
         }
@@ -2125,11 +2278,14 @@ private fun HookPage(
             if (filteredEvents.isEmpty()) item { CardBlock { Text("暂无匹配事件"); Text("事件仅包含规则、类 / 方法元数据、耗时和异常，不包含参数和凭证。", color = Muted, fontSize = 12.sp) } }
             else items(filteredEvents.takeLast(100).reversed()) { event ->
                 CardBlock {
-                    Text(event.optString("method", "未知方法"), fontWeight = FontWeight.SemiBold)
-                    Text(event.optString("class", "未知类"), color = Muted, fontSize = 11.sp)
+                    Text(event.optString("method", event.optString("methodName", "未知方法")), fontWeight = FontWeight.SemiBold)
+                    Text(event.optString("class", event.optString("className", "未知类")), color = Muted, fontSize = 11.sp)
                     StatusValue("规则", event.optString("ruleId", event.optString("rule_id", "—")))
+                    if (event.has("signature")) Text(event.optString("signature"), color = Muted, fontSize = 10.sp)
                     StatusValue("耗时", "${event.optLong("elapsedMs", event.optLong("durationMs", 0L))} ms")
                     StatusValue("异常", event.optString("exception", "无"))
+                    if (event.has("elapsedNanos")) StatusValue("耗时", event.optLong("elapsedNanos").toString() + " ns")
+                    if (event.has("sequence")) StatusValue("序号", event.optLong("sequence").toString())
                     StatusValue("时间", event.optString("timestamp", "—"))
                 }
             }
@@ -2254,14 +2410,14 @@ private fun CardBlock(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column(
-            Modifier.padding(17.dp),
+            Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

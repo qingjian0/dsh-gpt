@@ -83,10 +83,11 @@ object SendControlOverride {
             framework.hook(method).setId("dsh.hook.send-control.observe.$methodName").intercept { chain ->
                 val view = chain.getThisObject() as? View
                 val requested = chain.getArg(0) as? Boolean
+                val result = chain.proceed()
                 if (view != null && isSendControl(view)) {
                     recordView(view, events, methodName, requested)
                 }
-                chain.proceed()
+                result
             }
         }.onFailure { ModuleLogger.w("Send View.$methodName observer unavailable") }
     }

@@ -26,10 +26,13 @@ internal object ValdiComposerOverride {
         "touchenabled", "interactionenabled", "userinteractionenabled",
         "clickable", "visibility", "visible", "loading", "busy",
         "canpick", "ispicking", "picking", "isbusy", "browsingrecentphotos", "isloading",
-        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress"
+        "sources", "entries", "items", "identity", "session", "host",
+        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress",
+        "onselect", "onhold", "onlongpress"
     )
     private val dispatchAttributes = setOf(
-        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress"
+        "submitenabled", "onsubmit", "ontap", "onpress", "onnativepress",
+        "onselect", "onhold", "onlongpress"
     )
     private val quotaTextAttributes = setOf(
         "text", "label", "title", "subtitle", "description", "accessibilitylabel"
@@ -479,12 +482,16 @@ internal object ValdiComposerOverride {
         val keyName = attribute.lowercase()
         if (keyName !in interactionAttributes) return
 
-        val valueState = when (value) {
-            null -> "null"
-            is Boolean -> value.toString()
-            is Number -> value.toString()
-            is Enum<*> -> "enum:" + value.javaClass.simpleName + ":" + value.name
-            is CharSequence -> "text"
+        val valueState = when {
+            value == null -> if (keyName in dispatchAttributes) "callback=null" else "null"
+            keyName in dispatchAttributes -> "callback=present:" + value.javaClass.name.take(72)
+            value is Boolean -> value.toString()
+            value is Number -> value.toString()
+            value is Enum<*> -> "enum:" + value.javaClass.simpleName + ":" + value.name
+            value is CharSequence -> "text"
+            value is Collection<*> -> "collection:size=" + value.size
+            value is Map<*, *> -> "map:size=" + value.size
+            value.javaClass.isArray -> "array:size=" + runCatching { java.lang.reflect.Array.getLength(value) }.getOrDefault(-1)
             else -> "object:" + value.javaClass.name.take(72)
         }
         val item = menuActionMarker(identity)

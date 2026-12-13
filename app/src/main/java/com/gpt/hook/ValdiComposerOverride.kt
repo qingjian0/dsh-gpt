@@ -541,8 +541,10 @@ internal object ValdiComposerOverride {
         val identity = StringBuilder(128)
         val view = invokeStatic(bridge, "getViewNodeBackingView", nodeId)
         if (view != null) {
-            synchronized(viewsByNode) {
-                viewsByNode[view as? View ?: return@runCatching identity.toString()] = nodeId
+            (view as? View)?.let { backingView ->
+                synchronized(viewsByNode) {
+                    viewsByNode[backingView] = nodeId
+                }
             }
             append(identity, view.javaClass.name)
             append(identity, invokeNoArg(view, "getContentDescription"))

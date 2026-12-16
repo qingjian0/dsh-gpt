@@ -269,3 +269,10 @@ Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型�
 4. `0x0100C633` 是 Valdi archive packet magic；`0x0100C634` 是预编译 JS 模块包装标记。二者都不是 QuickJS 版本号。字节码读取仍需与 APK 所带 QuickJS runtime 的具体构建匹配。
 
 限制：本次解析证明了模块文件和符号存在，但尚未恢复 QuickJS bytecode 的完整控制流；不能据此断言某个字段由哪条表达式写入，也没有替代真机动态状态序列。
+
+
+## 14. 命名 callback 观察范围扩展
+
+`NativeBridge.callJSFunction(long,long,String,Object[])` 原本已记录与 Composer 相关的命名分发；结合 APK 字节码符号表，本轮把观察关键词扩展到 `hold/pick/camera/photo/file/capture/paste`，覆盖 `onHold`、`pickRecentPhotos`、`pickFiles`、相机采集和粘贴附件等候选业务分发名称。
+
+事件仍只记录函数名、参数数量和同步点击上下文，不序列化参数值；`performCallback(long)` 仍单独记录调用位置和同步点击来源。这样既能观察具名 JS 分发，也保留通用 callback 句柄路径，两者不混为一谈。

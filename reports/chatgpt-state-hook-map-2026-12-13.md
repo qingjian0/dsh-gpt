@@ -241,3 +241,31 @@ Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型�
 6. `ComposerMenuView.js` 负责点击/长按打开菜单、hold session、presentation host、owner 校验与内容挂载；`ComposerMenuContentView.js` 负责条目 `enabled/disabledReason/selected/onPress` 及关闭 disposition。菜单打开状态与条目业务能力需分别处理。
 
 本次解析只恢复了模块目录、符号字符串和 QuickJS bytecode 容器边界；尚未反汇编 QuickJS bytecode 为控制流/源码，也没有声称已得到 `submitEnabled` 的最终赋值函数。后续按 `MessageComposerView.setViewModel` 调用参数反查 DEX/Native bridge，并对附件 `onSelect -> AttachmentDraftController` 做逐项 callback 对照。
+
+
+## 13. ChatGPT 1.2026.335 APK 字节码符号表静态取证
+
+样本：`ChatGPT_1.2026.335.apks`，从 `base.apk/assets/*.valdimodule` 提取模块。模块经 Zstandard 解压后，按公开 Valdi Archive/Packet 格式解析目录；每个 JS 文件内容以 `0x0100C634` 预编译模块标记开头，后续为 QuickJS bytecode。当前证据来自 bytecode 中可见的模块路径、导入路径、函数名和字符串常量，不把字符串表等同于完整反编译源码。
+
+### 发送按钮与 Composer
+
+- `oai_conversation/src/components/ConversationView.js`：存在 `submitEnabled`、`onSubmit`、`submit`、`prepareForResponse`、`primaryAction`、`submitMenu`、`preparedSubmitMenu`、`onSelect` 等符号。
+- `oai_conversation/src/composer/MessageComposerView.js`：存在 `resolvePrimaryAction`、`renderAction`、`renderActionButton`、`submit`、`inputMountGeneration`、`pendingSubmission`、`inputSession`、`submitEnabled`、`primaryAction`、`submitAction`、`menuBinding` 等符号。
+- 两者共同构成当前最强的静态追踪路径：`ConversationView.submitEnabled/onSubmit` → Composer viewModel 交接 → `MessageComposerView.resolvePrimaryAction/renderActionButton/submit`。仍需结合字节码控制流或运行时事件确定哪个函数写入状态，以及点击时哪些 gate 返回。
+
+### ＋菜单与附件
+
+- `oai_conversation/src/composer/menu/ComposerMenuView.js`：存在 `renderButton`、`open`、`openHold`、`close`、`isCurrent`、`session`、`holdSession`、`supportsComposerMenuHold`、`onHold`、`onPress`、`onTouchStart`、`onTouchEnd` 等符号。
+- `oai_conversation/src/composer/attachment/ComposerAttachmentPlugin.js`：存在 `createAttachmentMenuSection`、`isVisible`、`imagePaste`、`sources`、`canPick`、`busy`、`enabled`、`onSelect`、`pickRecentPhotos`、`hold` 等符号。
+- `oai_conversation/src/composer/attachment/ComposerAttachmentMenuView.js`：菜单项明确包含 Camera / Photos / Files，且包含 `enabled`、`disabledReason`、`selected`、`onSelect`。
+- `oai_attachments/src/AttachmentDraftController.js`：存在 `pickRecentPhotos`、`pick`、`paste`、`beginSelection`、`cancelAcquisition`、`capture`、`consume`、`accept`、`getCapabilities`、`select`、`complete` 等动作符号，可作为菜单 callback 的业务动作终点候选。
+- `native_menu/src/NativeContextMenu.js` 与 `AndroidNativeContextMenu.js`：存在 `actions`、`enabled`、`onSelect`、`handleSelection`、`onLongPress`、`generation` 等符号，说明 Native Menu session/action 也是独立分发层，不能把 Valdi Composer 菜单和 Android 原生上下文菜单混为一谈。
+
+### 对 Hook 设计的直接影响
+
+1. 发送按钮优先记录 `ConversationView` 的 `submitEnabled/onSubmit` 与 `MessageComposerView` 的 `resolvePrimaryAction/renderActionButton/submit` 状态交接，重点关联 `inputMountGeneration`、`inputSession`、`pendingSubmission` 和 `primaryAction` identity。
+2. ＋菜单优先记录 `ComposerMenuView` 的 `session/holdSession/isCurrent` 与 `ComposerAttachmentPlugin` 的 `canPick/busy/sources/onSelect`，并把选中动作与 `AttachmentDraftController` 的业务入口对应。
+3. Camera / Photos / Files 三个菜单项已在静态符号表中确认；下一步应验证各自 callback 是否落到 `capture`、`pickRecentPhotos`、`pickFiles` 等实际业务方法，不对所有菜单项统一强制设为 enabled。
+4. `0x0100C633` 是 Valdi archive packet magic；`0x0100C634` 是预编译 JS 模块包装标记。二者都不是 QuickJS 版本号。字节码读取仍需与 APK 所带 QuickJS runtime 的具体构建匹配。
+
+限制：本次解析证明了模块文件和符号存在，但尚未恢复 QuickJS bytecode 的完整控制流；不能据此断言某个字段由哪条表达式写入，也没有替代真机动态状态序列。

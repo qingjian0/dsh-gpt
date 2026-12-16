@@ -621,7 +621,7 @@ internal object ValdiComposerOverride {
                 val args = chain.getArgs()
                 val functionName = args.getOrNull(2) as? String
                 if (!functionName.isNullOrBlank() &&
-                    containsAny(functionName.lowercase(), "select", "attachment", "composer", "submit", "press", "menu", "tap")) {
+                    containsAny(functionName.lowercase(), "select", "attachment", "composer", "submit", "press", "menu", "tap", "hold", "pick", "camera", "photo", "file", "capture", "paste")) {
                     events.recordSystemEvent(
                         "builtin.valdi-component-function-dispatch",
                         bridge.name,

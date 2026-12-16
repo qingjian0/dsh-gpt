@@ -215,3 +215,29 @@ Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型�
 本轮 DSH-GPT Valdi 探针新增记录菜单项 `id/title/label/accessibilityLabel/selected/disabledReason` 的存在及状态类型。文本值只记为 `text`，不会把真实标题、无障碍文案或禁用原因写入事件；条目仍按原始 capability 与 callback 执行。
 
 当前结论：菜单的状态门槛与选择分发已达到可定点观察粒度；`submitEnabled` 的底层 producer 尚未定位。不能把观察点成功、点击边界返回或 generic callback 返回等同于某个业务动作完成。
+
+## 13. ChatGPT 1.2026.335 Valdi 模块容器与 Composer 字节码静态映射
+
+已按公开 Valdi Runtime 的容器格式解析目标 APK 中的 `.valdimodule`：Zstandard 单帧压缩；解压后为 Valdi packet（magic `0x0100C633` + payload length）；packet 内是逐项归档记录，文件名长度/内容长度使用 32-bit 字段，高位表示 4-byte padding。每个 JS 文件以 `0x0100C634` 标识 QuickJS 预编译模块，后续为 QuickJS bytecode。
+
+目标 `oai_conversation.valdimodule` 中直接包含：
+
+- `src/composer/MessageComposerView.js`
+- `src/components/ConversationView.js`
+- `src/composer/menu/ComposerMenuView.js`
+- `src/composer/menu/ComposerMenuContentView.js`
+- `src/composer/attachment/ComposerAttachmentPlugin.js`
+- `src/composer/attachment/ComposerAttachmentMenuView.js`
+- `src/composer/attachment/ComposerAttachmentAcquisitionView.js`
+- `src/composer/attachment/ComposerAttachmentTrayView.js`
+
+静态字节码字符串与模块表映射结果：
+
+1. `submitEnabled` 在 `MessageComposerView.js` 与 `ConversationView.js` 两个模块中出现。`ConversationView` 同时引用 `primaryAction`、`onSubmit`、`submit`；`MessageComposerView` 同时引用 `hasInput`、`submitEnabled`、`primaryAction`、`pendingSubmission`、`inputSession`、`inputMountGeneration`、`acceptsInput`、`isCurrent`、`resolvePrimaryAction`、`submitAction`、`submitInsertion`、`validatePlugins`。
+2. `MessageComposerView` 不只是一个 Android View 状态：它有独立的输入会话/挂载代次/当前性校验、插件 host 和 pending submission 状态。强制打开按钮而不满足这些 gate，可能只改变外观而不能完成有效提交。
+3. 在本次扫描到的 APK 所有 `.valdimodule` 文件中，`submitEnabled` 只出现在上述两个消费模块；未在其他已扫描 Valdi JS 模块发现同名生产点。状态很可能由宿主侧 ViewModel/Presenter 或桥接层注入，下一步应转向 DEX/Native Bridge 查找 `MessageComposerView` 的 `setViewModel` 参数生产者，而不是继续在 JS 模块里搜索同名 setter。
+4. `ComposerAttachmentPlugin.js` 消费 `sources`、`canPick`、`busy`、`enabled`、`onSelect`、`pickRecentPhotos`。附件菜单视图枚举 `Camera / Photos / Files`，根据 `sources` 筛选项目，并携带 `enabled`、`disabledReason`、`selected`、`onSelect`；因此可见项目和最终选择回调是两层状态，修改 enabled 不能替代 callback/host 能力。
+5. `AttachmentDraftController.js` 提供 `pickRecentPhotos`、`pick`、`paste`、`beginSelection`、`cancelAcquisition`、`remove`、`capture`、`consume`、`adopt` 等动作，并通过 RecentPhotoPicker / EmbeddedMediaPicker / FilePickerPolicy 实现相机、照片、文件选择。此处是菜单类别到 acquisition 行为的下一层映射入口。
+6. `ComposerMenuView.js` 负责点击/长按打开菜单、hold session、presentation host、owner 校验与内容挂载；`ComposerMenuContentView.js` 负责条目 `enabled/disabledReason/selected/onPress` 及关闭 disposition。菜单打开状态与条目业务能力需分别处理。
+
+本次解析只恢复了模块目录、符号字符串和 QuickJS bytecode 容器边界；尚未反汇编 QuickJS bytecode 为控制流/源码，也没有声称已得到 `submitEnabled` 的最终赋值函数。后续按 `MessageComposerView.setViewModel` 调用参数反查 DEX/Native bridge，并对附件 `onSelect -> AttachmentDraftController` 做逐项 callback 对照。

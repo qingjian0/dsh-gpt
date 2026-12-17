@@ -36,8 +36,8 @@ object SendControlOverride {
             } ?: error("ChatGPT send lambda constructor signature not found")
             framework.hook(constructor).setId("dsh.hook.compose-send-button.observe").intercept { chain ->
                 val args = chain.getArgs()
-                recordCompose(events, target.name, "constructor.enabled",
-                    args.getOrNull(1) as? Boolean, "lk51 constructor")
+                recordCompose(events, target.name, "constructor.arg1",
+                    null, "argIndex=1;argValue=${args.getOrNull(1) as? Boolean ?: "unknown"};semantic=unverified;lk51 constructor")
                 chain.proceed()
             }
         }.onFailure { ModuleLogger.w("Compose send-button observer unavailable: ${it.javaClass.simpleName}") }

@@ -34,14 +34,32 @@ object SendControlOverride {
                     types[5].name == "wtp0" && types[6] == String::class.java &&
                     types[9] == Boolean::class.javaPrimitiveType
             } ?: error("ChatGPT send lambda constructor signature not found")
+            val parameterTypes = constructor.parameterTypes
             framework.hook(constructor).setId("dsh.hook.compose-send-button.observe").intercept { chain ->
                 val args = chain.getArgs()
-                recordCompose(events, target.name, "constructor.arg1",
-                    null, "argIndex=1;argValue=${args.getOrNull(1) as? Boolean ?: "unknown"};semantic=unverified;lk51 constructor")
+                val booleanArgs = booleanArgumentSignature(parameterTypes, args)
+                recordCompose(
+                    events,
+                    target.name,
+                    "constructor.boolean-args",
+                    null,
+                    "booleanArgs=$booleanArgs;semantic=unverified;parameterCount=${parameterTypes.size}"
+                )
                 chain.proceed()
             }
         }.onFailure { ModuleLogger.w("Compose send-button observer unavailable: ${it.javaClass.simpleName}") }
     }
+
+    /** Records every primitive-boolean constructor argument without assigning semantics. */
+    internal fun booleanArgumentSignature(
+        parameterTypes: Array<Class<*>>,
+        arguments: Array<out Any?>
+    ): String = parameterTypes.indices
+        .filter { parameterTypes[it] == Boolean::class.javaPrimitiveType }
+        .joinToString(",") { index ->
+            val value = arguments.getOrNull(index) as? Boolean
+            "$index=${value?.toString() ?: "unknown"}"
+        }
 
     private fun hookComposeSendClickable(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         runCatching {
@@ -107,7 +125,7 @@ object SendControlOverride {
     }
 
     private fun recordCompose(events: EventBuffer, className: String, method: String, enabled: Boolean?, extra: String) {
-        val signature = "enabled=${enabled ?: "unknown"};${extra}"
+        val signature = "enabled=${enabled ?: "unknown"};$extra"
         val key = "$className|$method|$signature"
         if (reportedComposeStates.add(key)) {
             events.recordSystemEvent("builtin.send-control-compose-state-observed", className, method, signature)

@@ -37,7 +37,7 @@ object SendControlOverride {
             val parameterTypes = constructor.parameterTypes
             framework.hook(constructor).setId("dsh.hook.compose-send-button.observe").intercept { chain ->
                 val args = chain.getArgs()
-                val booleanArgs = booleanArgumentSignature(parameterTypes, args)
+                val booleanArgs = booleanArgumentSignature(parameterTypes, args.toTypedArray())
                 recordCompose(
                     events,
                     target.name,

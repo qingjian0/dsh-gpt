@@ -202,9 +202,13 @@ internal object ValdiComposerOverride {
                 }
                 val source = className + "." + methodName + ";" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
-                    observeComposerModel(model, source, events)
-                    // Observe the original submitEnabled value; never rewrite the business gate.
-                    chain.proceed()
+                    // Capture both sides of the Valdi model hand-off. The post snapshot
+                    // detects synchronous normalization/mutation performed by the setter;
+                    // it does not claim to observe later asynchronous producer updates.
+                    observeComposerModel(model, source + ";phase=before", events)
+                    val result = chain.proceed()
+                    observeComposerModel(model, source + ";phase=after", events)
+                    result
                 } else {
                     chain.proceed()
                 }
@@ -266,9 +270,12 @@ internal object ValdiComposerOverride {
                 val metadata = contextMetadata[contextId] ?: "ctx=" + contextId + ";component=?"
                 val source = "NativeBridge.setViewModel;" + metadata + ";site=" + captureCallSite()
                 if (model != null && isComposerModel(model, source)) {
-                    observeComposerModel(model, source, events)
-                    // Observe the original submitEnabled value; never rewrite the business gate.
-                    chain.proceed()
+                    // Sample the exact object before and after JNI hand-off. This separates
+                    // mutations made synchronously by setViewModel from upstream model creation.
+                    observeComposerModel(model, source + ";phase=before", events)
+                    val result = chain.proceed()
+                    observeComposerModel(model, source + ";phase=after", events)
+                    result
                 } else {
                     chain.proceed()
                 }

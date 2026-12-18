@@ -163,12 +163,13 @@ object SendControlOverride {
             framework.hook(method)
                 .setId("dsh.hook.conversation-composer-guard-observe")
                 .intercept { chain ->
-                    val result = chain.proceed() as? Boolean
+                    val original = chain.proceed()
+                    val result = original as? Boolean
                     val detail = "result=${result ?: "unknown"};parameterTypes=Ljvp0,Ljvp0" +
                         ";caller=" + appCallSite() +
                         ";semantic=candidate_guard_not_final_enabled"
                     recordConversationState(events, target.name, "w.guard-result", detail)
-                    result
+                    original
                 }
             ModuleLogger.i("Conversation Composer candidate guard observer installed")
         }.onFailure {
@@ -194,13 +195,14 @@ object SendControlOverride {
                 .setId("dsh.hook.conversation-composer-model-predicate-observe")
                 .intercept { chain ->
                     val model = chain.getArg(0)
-                    val result = chain.proceed() as? Boolean
+                    val original = chain.proceed()
+                    val result = original as? Boolean
                     val detail = "result=${result ?: "unknown"};modelType=${model?.javaClass?.name ?: "none"}" +
                         ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
                         ";caller=" + appCallSite() +
                         ";semantic=model_predicate_not_final_enabled"
                     recordConversationState(events, target.name, "s.model-predicate", detail)
-                    result
+                    original
                 }
             ModuleLogger.i("Conversation Composer model-predicate observer installed")
         }.onFailure {

@@ -97,15 +97,15 @@ internal object ChatGptUiObserver {
             val modelClass = classLoader.loadClass("t2f1")
             val creditsClass = classLoader.loadClass("b1f1")
             val usageClass = classLoader.loadClass("eu8")
-            val expectedTypes = arrayOf(
+            val expectedTypes = arrayOf<Class<*>>(
                 modelClass,
-                Int::class.javaPrimitiveType,
-                Boolean::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType!!,
+                Boolean::class.javaPrimitiveType!!,
                 List::class.java,
                 String::class.java,
                 creditsClass,
                 usageClass,
-                Int::class.javaPrimitiveType
+                Int::class.javaPrimitiveType!!
             )
             val method = modelClass.declaredMethods.firstOrNull {
                 it.name == "c" && it.returnType == modelClass &&
@@ -127,14 +127,15 @@ internal object ChatGptUiObserver {
             if (receiver == null) return null
             var type: Class<*>? = receiver.javaClass
             while (type != null && type != Any::class.java) {
-                val candidate = runCatching { type.getDeclaredField(name) }.getOrNull()
+                val current = type
+                val candidate = runCatching { current.getDeclaredField(name) }.getOrNull()
                 if (candidate != null) {
                     return runCatching {
                         candidate.isAccessible = true
                         candidate.get(receiver)
                     }.getOrNull()
                 }
-                type = type.superclass
+                type = current.superclass
             }
             return null
         }

@@ -10,13 +10,14 @@ import com.gpt.hook.diagnostics.EventBuffer
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /** Observes Android dialogs and Compose quota sheets without retaining their text. */
 internal object ChatGptUiObserver {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedDialogs = Collections.synchronizedMap(WeakHashMap<Dialog, Boolean>())
-    private val lastComposeQuotaEventAt = AtomicLong(0L)
+    private val lastComposeQuotaEventAt = ConcurrentHashMap<String, AtomicLong>()
 
     fun scanActivity(activity: Activity, events: EventBuffer) {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
@@ -54,12 +55,20 @@ internal object ChatGptUiObserver {
         hookComposeMethod(
             framework, classLoader, events,
             className = "ne", methodName = "g", parameterCount = 9,
+            category = "rate_limit_renderer",
             hookId = "dsh.hook.compose.rate-limit.renderer"
         )
         hookComposeMethod(
             framework, classLoader, events,
-            className = "bxn1", methodName = "A", parameterCount = 9,
+            className = "sun", methodName = "b", parameterCount = 7,
+            category = "composer_rate_limit_bottom_sheet",
             hookId = "dsh.hook.compose.rate-limit.impl"
+        )
+        hookComposeMethod(
+            framework, classLoader, events,
+            className = "o2f1", methodName = "i", parameterCount = 3,
+            category = "usage_limits_screen",
+            hookId = "dsh.hook.compose.usage-limits.screen"
         )
     }
 
@@ -70,6 +79,7 @@ internal object ChatGptUiObserver {
         className: String,
         methodName: String,
         parameterCount: Int,
+        category: String,
         hookId: String
     ) {
         runCatching {
@@ -84,13 +94,14 @@ internal object ChatGptUiObserver {
 
             framework.hook(method).setId(hookId).intercept { chain ->
                 val now = System.currentTimeMillis()
-                val previous = lastComposeQuotaEventAt.get()
-                if (now - previous > 2500L && lastComposeQuotaEventAt.compareAndSet(previous, now)) {
+                val throttle = lastComposeQuotaEventAt.computeIfAbsent(category) { AtomicLong(0L) }
+                val previous = throttle.get()
+                if (now - previous > 2500L && throttle.compareAndSet(previous, now)) {
                     events.recordSystemEvent(
                         "builtin.quota-compose-sheet-observed",
                         type.name,
                         methodName,
-                        "category=rate_limit_bottom_sheet;presentation=non_modal"
+                        "category=$category;presentation=compose"
                     )
                 }
                 // Observe the renderer entry and preserve its original UI behavior.

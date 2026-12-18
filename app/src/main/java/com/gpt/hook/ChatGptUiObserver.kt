@@ -70,6 +70,13 @@ internal object ChatGptUiObserver {
             category = "usage_limits_screen",
             hookId = "dsh.hook.compose.usage-limits.screen"
         )
+        hookComposeMethod(
+            framework, classLoader, events,
+            className = "o2f1", methodName = "h", parameterCount = 6,
+            category = "usage_limits_content",
+            hookId = "dsh.hook.compose.usage-limits.content",
+            parameterTypeNames = listOf("t2f1", "kotlin.jvm.functions.Function1", "tep0", "p6s", "int", "int")
+        )
     }
 
     private fun hookComposeMethod(
@@ -80,7 +87,8 @@ internal object ChatGptUiObserver {
         methodName: String,
         parameterCount: Int,
         category: String,
-        hookId: String
+        hookId: String,
+        parameterTypeNames: List<String>? = null
     ) {
         runCatching {
             val type = classLoader.loadClass(className)
@@ -88,8 +96,12 @@ internal object ChatGptUiObserver {
                 val parameters = candidate.parameterTypes
                 candidate.name == methodName &&
                     parameters.size == parameterCount &&
-                    parameters.lastOrNull() == Int::class.javaPrimitiveType &&
-                    parameters.getOrNull(parameterCount - 2)?.name == "p6s"
+                    if (parameterTypeNames != null) {
+                        parameters.map { it.name } == parameterTypeNames
+                    } else {
+                        parameters.lastOrNull() == Int::class.javaPrimitiveType &&
+                            parameters.getOrNull(parameterCount - 2)?.name == "p6s"
+                    }
             } ?: error("Compose quota entry point not found: $className.$methodName")
 
             framework.hook(method).setId(hookId).intercept { chain ->

@@ -12,12 +12,14 @@ import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /** Observes Android dialogs and Compose quota sheets without retaining their text. */
 internal object ChatGptUiObserver {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedDialogs = Collections.synchronizedMap(WeakHashMap<Dialog, Boolean>())
     private val lastComposeQuotaEventAt = ConcurrentHashMap<String, AtomicLong>()
+    private val lastQuotaModelSignature = AtomicReference("")
 
     fun scanActivity(activity: Activity, events: EventBuffer) {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
@@ -77,6 +79,104 @@ internal object ChatGptUiObserver {
             hookId = "dsh.hook.compose.usage-limits.content",
             parameterTypeNames = listOf("t2f1", "kotlin.jvm.functions.Function1", "tep0", "p6s", "int", "int")
         )
+        hookUsageLimitsModel(framework, classLoader, events)
+    }
+
+    /**
+     * DEX-confirmed UsageLimits model update point:
+     * t2f1.c(t2f1,int,boolean,List,String,b1f1,eu8,int): t2f1.
+     * This is the generated model-copy path used by the screen state holder.
+     * Record scalar/shape metadata only; never retain raw labels or row contents.
+     */
+    private fun hookUsageLimitsModel(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val modelClass = classLoader.loadClass("t2f1")
+            val creditsClass = classLoader.loadClass("b1f1")
+            val usageClass = classLoader.loadClass("eu8")
+            val expectedTypes = arrayOf(
+                modelClass,
+                Int::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+                List::class.java,
+                String::class.java,
+                creditsClass,
+                usageClass,
+                Int::class.javaPrimitiveType
+            )
+            val method = modelClass.declaredMethods.firstOrNull {
+                it.name == "c" && it.returnType == modelClass &&
+                    it.parameterTypes.contentEquals(expectedTypes)
+            } ?: error("UsageLimits model copy method t2f1.c exact descriptor not found")
+            framework.hook(method).setId("dsh.hook.usage-limits.model-copy").intercept { chain ->
+                val result = chain.proceed()
+                if (result != null) observeUsageLimitsModel(result, events)
+                result
+            }
+            ModuleLogger.i("UsageLimits model-copy observer installed")
+        }.onFailure {
+            ModuleLogger.w("UsageLimits model-copy observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun observeUsageLimitsModel(model: Any, events: EventBuffer) {
+        fun field(receiver: Any?, name: String): Any? {
+            if (receiver == null) return null
+            var type: Class<*>? = receiver.javaClass
+            while (type != null && type != Any::class.java) {
+                val candidate = runCatching { type.getDeclaredField(name) }.getOrNull()
+                if (candidate != null) {
+                    return runCatching {
+                        candidate.isAccessible = true
+                        candidate.get(receiver)
+                    }.getOrNull()
+                }
+                type = type.superclass
+            }
+            return null
+        }
+        fun size(value: Any?): Int = when (value) {
+            is Collection<*> -> value.size
+            is Map<*, *> -> value.size
+            else -> -1
+        }
+        fun label(value: Any?): String = when ((value as? String)?.trim()?.lowercase(Locale.ROOT)) {
+            "credits" -> "credits"
+            "active" -> "active"
+            null, "" -> "empty"
+            else -> "other"
+        }
+        val credits = field(model, "n")
+        val usage = field(model, "o")
+        val title = field(model, "m")
+        val signature = "model.i=${field(model, "i")};model.j=${field(model, "j")};" +
+            "model.k=${field(model, "k")};model.rows=${size(field(model, "l"))};title=${label(title)};" +
+            "credits.i=${field(credits, "i")};credits.rows=${size(field(credits, "j"))};" +
+            "credits.m=${field(credits, "m")};usage.i=${field(usage, "i")};" +
+            "usage.label=${label(field(usage, "j"))};usage.k=${field(usage, "k")};" +
+            "usage.m=${field(usage, "m")}"
+        if (lastQuotaModelSignature.getAndSet(signature) != signature) {
+            val caller = Thread.currentThread().stackTrace.asSequence()
+                .filterNot {
+                    val name = it.className
+                    name.startsWith("java.") || name.startsWith("javax.") ||
+                        name.startsWith("android.") || name.startsWith("androidx.") ||
+                        name.startsWith("kotlin.") || name.startsWith("kotlinx.") ||
+                        name.startsWith("com.gpt.hook.") || name.startsWith("io.github.libxposed.")
+                }
+                .take(5)
+                .joinToString(">") { it.className + "." + it.methodName }
+                .take(180)
+            events.recordSystemEvent(
+                "builtin.usage-limits-model-state-observed",
+                model.javaClass.name,
+                "copy",
+                signature + ";caller=" + caller
+            )
+        }
     }
 
     private fun hookComposeMethod(

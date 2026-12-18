@@ -13,14 +13,13 @@ import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 
 /** Observes Android dialogs and Compose quota sheets without retaining their text. */
 internal object ChatGptUiObserver {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedDialogs = Collections.synchronizedMap(WeakHashMap<Dialog, Boolean>())
     private val lastComposeQuotaEventAt = ConcurrentHashMap<String, AtomicLong>()
-    private val lastQuotaModelSignature = AtomicReference("")
+    private val lastQuotaModelSignatures = ConcurrentHashMap<String, String>()
 
     fun scanActivity(activity: Activity, events: EventBuffer) {
         if (activity.packageName != TARGET_PACKAGE || activity.isFinishing || activity.isDestroyed) return
@@ -160,24 +159,30 @@ internal object ChatGptUiObserver {
             "credits.m=${field(credits, "m")};usage.i=${field(usage, "i")};" +
             "usage.label=${label(field(usage, "j"))};usage.k=${field(usage, "k")};" +
             "usage.m=${field(usage, "m")}"
-        if (lastQuotaModelSignature.getAndSet(signature) != signature) {
-            val caller = Thread.currentThread().stackTrace.asSequence()
-                .filterNot {
-                    val name = it.className
-                    name.startsWith("java.") || name.startsWith("javax.") ||
-                        name.startsWith("android.") || name.startsWith("androidx.") ||
-                        name.startsWith("kotlin.") || name.startsWith("kotlinx.") ||
-                        name.startsWith("com.gpt.hook.") || name.startsWith("io.github.libxposed.")
-                }
-                .take(5)
-                .joinToString(">") { it.className + "." + it.methodName }
-                .take(180)
+        val caller = Thread.currentThread().stackTrace.asSequence()
+            .filterNot {
+                val name = it.className
+                name.startsWith("java.") || name.startsWith("javax.") ||
+                    name.startsWith("android.") || name.startsWith("androidx.") ||
+                    name.startsWith("kotlin.") || name.startsWith("kotlinx.") ||
+                    name.startsWith("com.gpt.hook.") || name.startsWith("io.github.libxposed.")
+            }
+            .take(5)
+            .joinToString(">") { it.className + "." + it.methodName }
+            .take(180)
+        // Deduplicate per producer callsite, not globally: two independent
+        // UsageLimits presenters can legitimately expose identical snapshots.
+        val key = model.javaClass.name + "|" + caller
+        if (lastQuotaModelSignatures.put(key, signature) != signature) {
             events.recordSystemEvent(
                 "builtin.usage-limits-model-state-observed",
                 model.javaClass.name,
                 "copy",
                 signature + ";caller=" + caller
             )
+        }
+        if (lastQuotaModelSignatures.size > 128) {
+            lastQuotaModelSignatures.keys.take(32).forEach { lastQuotaModelSignatures.remove(it) }
         }
     }
 

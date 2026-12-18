@@ -127,7 +127,7 @@ object SendControlOverride {
                     val args = chain.getArgs()
                     val model = args.getOrNull(1)
                     val inputState = args.getOrNull(3)
-                    val detail = "booleanArgs=" + booleanArgumentSignature(types, args) +
+                    val detail = "booleanArgs=" + booleanArgumentSignature(types, args.toTypedArray()) +
                         ";modelType=" + (model?.javaClass?.name ?: "none") +
                         ";modelId=" + (model?.let { System.identityHashCode(it) } ?: 0) +
                         ";inputStateType=" + (inputState?.javaClass?.name ?: "none") +
@@ -216,6 +216,10 @@ object SendControlOverride {
     ) {
         val key = "$className|$method|$detail"
         if (reportedConversationStates.add(key)) {
+            if (reportedConversationStates.size > 512) {
+                reportedConversationStates.iterator().asSequence().take(64)
+                    .forEach { reportedConversationStates.remove(it) }
+            }
             events.recordSystemEvent(
                 "builtin.conversation-composer-native-state-observed",
                 className,

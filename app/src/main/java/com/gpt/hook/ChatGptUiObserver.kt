@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import io.github.libxposed.api.XposedInterface
 import com.gpt.hook.diagnostics.EventBuffer
+import com.gpt.hook.diagnostics.ModuleLogger
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap

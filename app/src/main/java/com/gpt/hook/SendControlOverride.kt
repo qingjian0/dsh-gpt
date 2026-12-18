@@ -15,6 +15,7 @@ object SendControlOverride {
     private const val TARGET_PACKAGE = "com.openai.chatgpt"
     private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, String>())
     private val reportedComposeStates = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val reportedConversationStates = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val sendMarkers = listOf("send_button", "composer_send", "sendbutton", "send_message", "发送", "发送消息")
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -22,6 +23,9 @@ object SendControlOverride {
         hookBooleanSetter(framework, events, "setClickable")
         hookComposeSendButton(framework, classLoader, events)
         hookComposeSendClickable(framework, classLoader, events)
+        hookConversationComposerLayout(framework, classLoader, events)
+        hookConversationComposerGuard(framework, classLoader, events)
+        hookConversationComposerModelPredicate(framework, classLoader, events)
     }
 
     private fun hookComposeSendButton(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -94,6 +98,146 @@ object SendControlOverride {
             }
         }.onFailure { ModuleLogger.w("Compose send clickable observer unavailable: ${it.javaClass.simpleName}") }
     }
+
+
+    /**
+     * ChatGPT 1.2026.335 DEX: Lcjh0.f is the ComposerLayout renderer.
+     * It receives the conversation Composer model (Lnws) and input state
+     * (Lsq3). Record primitive Boolean positions and object identities only;
+     * the Boolean meanings are intentionally left unmapped.
+     */
+    private fun hookConversationComposerLayout(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val target = classLoader.loadClass("Lcjh0")
+            val method = target.declaredMethods.firstOrNull { candidate ->
+                val types = candidate.parameterTypes
+                candidate.name == "f" && candidate.returnType == Void.TYPE &&
+                    types.size == 37 && types[0] == Boolean::class.javaPrimitiveType &&
+                    types[1].name == "Lnws" && types[2] == String::class.java &&
+                    types[3].name == "Lsq3"
+            } ?: error("Conversation ComposerLayout signature not found")
+            val types = method.parameterTypes
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-layout-observe")
+                .intercept { chain ->
+                    val args = chain.getArgs()
+                    val model = args.getOrNull(1)
+                    val inputState = args.getOrNull(3)
+                    val detail = "booleanArgs=" + booleanArgumentSignature(types, args) +
+                        ";modelType=" + (model?.javaClass?.name ?: "none") +
+                        ";modelId=" + (model?.let { System.identityHashCode(it) } ?: 0) +
+                        ";inputStateType=" + (inputState?.javaClass?.name ?: "none") +
+                        ";inputStateId=" + (inputState?.let { System.identityHashCode(it) } ?: 0) +
+                        ";semantic=unmapped"
+                    recordConversationState(events, target.name, "ComposerLayout.boolean-args", detail)
+                    chain.proceed()
+                }
+            ModuleLogger.i("Conversation ComposerLayout observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation ComposerLayout observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * DEX cross-reference: Lcrs.w(Ljvp0,Ljvp0) is called from Lxps.invoke,
+     * whose callback path also emits the direct_send event. Observe the
+     * combined guard result without interpreting it as the final send state.
+     */
+    private fun hookConversationComposerGuard(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val target = classLoader.loadClass("Lcrs")
+            val method = target.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "w" &&
+                    candidate.parameterTypes.size == 2 &&
+                    candidate.parameterTypes.all { it.name == "Ljvp0" } &&
+                    candidate.returnType == Boolean::class.javaPrimitiveType
+            } ?: error("Conversation Composer guard signature not found")
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-guard-observe")
+                .intercept { chain ->
+                    val result = chain.proceed() as? Boolean
+                    val detail = "result=${result ?: "unknown"};parameterTypes=Ljvp0,Ljvp0" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=candidate_guard_not_final_enabled"
+                    recordConversationState(events, target.name, "w.guard-result", detail)
+                    result
+                }
+            ModuleLogger.i("Conversation Composer candidate guard observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation Composer guard observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /** Separates the Lnws model-side predicate from the combined guard above. */
+    private fun hookConversationComposerModelPredicate(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val target = classLoader.loadClass("Lcrs")
+            val method = target.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "s" &&
+                    candidate.parameterTypes.size == 1 &&
+                    candidate.parameterTypes[0].name == "Lnws" &&
+                    candidate.returnType == Boolean::class.javaPrimitiveType
+            } ?: error("Conversation Composer model predicate signature not found")
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-model-predicate-observe")
+                .intercept { chain ->
+                    val model = chain.getArg(0)
+                    val result = chain.proceed() as? Boolean
+                    val detail = "result=${result ?: "unknown"};modelType=${model?.javaClass?.name ?: "none"}" +
+                        ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=model_predicate_not_final_enabled"
+                    recordConversationState(events, target.name, "s.model-predicate", detail)
+                    result
+                }
+            ModuleLogger.i("Conversation Composer model-predicate observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation Composer model-predicate observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun recordConversationState(
+        events: EventBuffer,
+        className: String,
+        method: String,
+        detail: String
+    ) {
+        val key = "$className|$method|$detail"
+        if (reportedConversationStates.add(key)) {
+            events.recordSystemEvent(
+                "builtin.conversation-composer-native-state-observed",
+                className,
+                method,
+                detail
+            )
+        }
+    }
+
+    private fun appCallSite(): String = Thread.currentThread().stackTrace
+        .asSequence()
+        .filterNot { frame ->
+            val name = frame.className
+            name.startsWith("java.") || name.startsWith("javax.") ||
+                name.startsWith("android.") || name.startsWith("androidx.") ||
+                name.startsWith("dalvik.") || name.startsWith("kotlin.") ||
+                name.startsWith("kotlinx.") || name.startsWith("com.gpt.hook.") ||
+                name.startsWith("io.github.libxposed.")
+        }
+        .take(5)
+        .joinToString(">") { it.className + "." + it.methodName }
+        .take(180)
 
     private fun hookBooleanSetter(framework: XposedInterface, events: EventBuffer, methodName: String) {
         runCatching {

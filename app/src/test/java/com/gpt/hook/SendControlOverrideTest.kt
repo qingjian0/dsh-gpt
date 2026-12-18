@@ -6,7 +6,7 @@ import org.junit.Test
 class SendControlOverrideTest {
     @Test
     fun capturesEveryPrimitiveBooleanArgumentWithoutAssigningMeaning() {
-        val types = arrayOf(
+        val types = arrayOf<Class<*>>(
             String::class.java,
             Boolean::class.javaPrimitiveType!!,
             Int::class.javaPrimitiveType!!,
@@ -18,7 +18,7 @@ class SendControlOverrideTest {
 
     @Test
     fun reportsMissingBooleanArgumentAsUnknown() {
-        val types = arrayOf(Boolean::class.javaPrimitiveType!!, String::class.java)
+        val types = arrayOf<Class<*>>(Boolean::class.javaPrimitiveType!!, String::class.java)
         val args = arrayOf<Any?>()
         assertEquals("0=unknown", SendControlOverride.booleanArgumentSignature(types, args))
     }
@@ -27,7 +27,7 @@ class SendControlOverrideTest {
     fun returnsEmptySignatureWhenConstructorHasNoBooleanArguments() {
         assertEquals(
             "",
-            SendControlOverride.booleanArgumentSignature(arrayOf(String::class.java), arrayOf<Any?>("ignored"))
+            SendControlOverride.booleanArgumentSignature(arrayOf<Class<*>>(String::class.java), arrayOf<Any?>("ignored"))
         )
     }
 }

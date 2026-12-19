@@ -5,6 +5,7 @@ import com.gpt.hook.diagnostics.EventBuffer
 import com.gpt.hook.diagnostics.ModuleLogger
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -20,12 +21,47 @@ internal object FilePickerOverride {
     private val requestSequence = AtomicLong()
     private val completionRequests = Collections.synchronizedMap(IdentityHashMap<Any, Long>())
     private val sessionRequests = Collections.synchronizedMap(IdentityHashMap<Any, Long>())
+    private val observedSessionStates = ConcurrentHashMap<Int, Int>()
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
+        hookProviderFactory(framework, classLoader, events)
         hookServiceAdapters(framework, classLoader, events)
         hookCompletionAdapter(framework, classLoader, events)
         hookEmbeddedSession(framework, classLoader, events)
         hookRecentSession(framework, classLoader, events)
+    }
+
+    /** Observes the generated Native Module factory's concrete FilePickerService result. */
+    private fun hookProviderFactory(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("me90")
+            val serviceType = classLoader.loadClass("com.openai.valdi.filepicker.FilePickerService")
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == "createFilePickerService" &&
+                    it.parameterTypes.isEmpty() &&
+                    it.returnType == serviceType
+            } ?: error("me90.createFilePickerService() not found")
+            framework.hook(method)
+                .setId("dsh.hook.file-picker.provider-factory")
+                .intercept { chain ->
+                    val result = chain.proceed()
+                    events.recordSystemEvent(
+                        "builtin.file-picker-provider-factory",
+                        owner.name,
+                        method.name,
+                        "resultType=${result?.javaClass?.name ?: "none"}" +
+                            ";resultId=${result?.let { System.identityHashCode(it) } ?: 0}"
+                    )
+                    result
+                }
+            ModuleLogger.i("File picker provider-factory observer installed")
+        }.onFailure {
+            ModuleLogger.w("File picker provider-factory observer unavailable: ${it.javaClass.simpleName}")
+        }
     }
 
     private fun hookServiceAdapters(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -262,15 +298,19 @@ internal object FilePickerOverride {
                     val result = chain.proceed()
                     val receiver = chain.getThisObject()
                     val requestId = lookup(sessionRequests, receiver, remove = false)
-                    events.recordSystemEvent(
-                        eventName,
-                        owner.name,
-                        "getState",
-                        "requestId=${requestId ?: "untracked"}" +
-                            ";sessionId=${System.identityHashCode(receiver)}" +
-                            ";stateType=${result?.javaClass?.name ?: "none"}" +
-                            ";stateId=${result?.let { System.identityHashCode(it) } ?: 0}"
-                    )
+                    val sessionId = System.identityHashCode(receiver)
+                    val stateId = result?.let { System.identityHashCode(it) } ?: 0
+                    if (shouldRecordState(sessionId, stateId)) {
+                        events.recordSystemEvent(
+                            eventName,
+                            owner.name,
+                            "getState",
+                            "requestId=${requestId ?: "untracked"}" +
+                                ";sessionId=$sessionId" +
+                                ";stateType=${result?.javaClass?.name ?: "none"}" +
+                                ";stateId=$stateId"
+                        )
+                    }
                     result
                 }
             ModuleLogger.i("File picker session-state observer installed: $className")
@@ -290,6 +330,15 @@ internal object FilePickerOverride {
             ";maxFileBytes=${maxFile ?: "unknown"}" +
             ";maxFiles=${maxFiles ?: "unknown"}" +
             ";maxTotalBytes=${maxTotal ?: "unknown"}"
+    }
+
+    /** Deduplicates repeated render-time getState() calls by session/observable identity. */
+    private fun shouldRecordState(sessionId: Int, stateId: Int): Boolean {
+        val previous = observedSessionStates.put(sessionId, stateId)
+        if (observedSessionStates.size > MAX_TRACKED) {
+            observedSessionStates.keys.firstOrNull { it != sessionId }?.let(observedSessionStates::remove)
+        }
+        return previous != stateId
     }
 
     private fun readField(instance: Any?, name: String): Any? {

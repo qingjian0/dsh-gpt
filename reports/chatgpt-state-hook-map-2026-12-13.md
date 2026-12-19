@@ -445,7 +445,7 @@ AndroidX 官方 `ComponentActivity` 源码显示，其 `onActivityResult(int,int
 - `Lne90.pickFiles(options, completion)` 通过其 Function2 字段调用服务回调；`createEmbeddedPicker` 与 `createRecentPhotoPicker` 分别返回对应 Session 类型。
 - `Lle90.onFiles(list)` 只把 List 交给 Function1；`Lle90.onFailure(failure)` 只把 failure 交给 Function1。这是比 Android Activity 返回更靠近附件结果消费端的完成回调边界。
 - `Lda70` 的会话操作分别转发到自身 Function0 字段；`Lrd01.select` 转发 String 参数到 Function1。选择标识本身不是必要诊断字段，不应写入事件。
-- `Lme90.createFilePickerService()` 创建 `Lp33`。`Lp33.getCapabilities()` 在 DEX 中返回 camera/files/photos 均为 false；`getEmbeddedCapabilities()` 返回 camera/photos 均为 false。其 `pickFiles` 会将任务切换到主线程执行；缺少可用 Android Activity 时，内部回调会发出 `FilePickerFailure`，错误文本为环境状态提示，不应收集任意失败 message。
+- `Lme90.createFilePickerService()` 创建 `Lp33`。`Lp33.getCapabilities()` 在 DEX 中构造 camera/files/photos 均为 false 的能力对象；`getEmbeddedCapabilities()` 构造 camera/photos 均为 false 的对象。`Lp33.pickFiles` 创建 `Lo33`，其构造函数将分发字段固定为 0；`Lo33.invoke()` 的 packed-switch case 0 直接构造 `FilePickerFailure("No active Android Activity is available to select files.")` 并调用 `FilePickerCompletion.onFailure`。主线程判断只决定立即执行或 Handler 投递，不改变该分支；此实现没有启动系统 Picker 的调用。该结论只针对默认 `Lp33` Provider，不代表另一个回调适配器 `Lne90` 或其他运行时服务也走该失败分支。
 
 本轮增加 `FilePickerOverride` 只读探针，覆盖：
 
@@ -462,3 +462,24 @@ AndroidX 官方 `ComponentActivity` 源码显示，其 `onActivityResult(int,int
 - 探针按 1.2026.335 的 DEX 混淆类名安装。目标版本类名变化会导致对应单项探针跳过并记录安装告警；CI 通过不等于真机事件已出现。
 
 本节证据来自 `ChatGPT_1.2026.335.apks` 的 classes2.dex / classes8.dex 方法定义、字段类型、接口实现关系和指令级调用；运行时服务选择、onFiles 命中与 Composer 状态更新仍待目标设备验证。
+## 22. 2026-12-20 默认 Provider 工厂与失败分支确认
+
+进一步确认 Native Module 工厂链：
+
+    FilePickerNativeModuleFactoryImpl.onLoadModule()
+      └─ new Lme90
+          └─ Lme90.createFilePickerService()
+              └─ new Lp33
+
+指令级检查 `Lp33.pickFiles(options, completion)`：
+
+- 每次创建 `Lo33(Lp33, FilePickerCompletion, FilePickerOptions)`；该构造函数将 Lo33 的 byte 分发字段写为常量 0，并保存 completion 对象。
+- `Lp33.pickFiles` 检查当前 Looper；主线程立即调用 Lo33，非主线程通过 Handler 投递同一 Lo33。
+- `Lo33.invoke()` 的 packed-switch case 0 读取 completion，构造 `FilePickerFailure`，传入固定文本 `No active Android Activity is available to select files.`，然后调用 `FilePickerCompletion.onFailure`。此 case 没有调用系统 Activity Picker 的指令。
+- 因此，默认工厂构造的 Lp33 Provider 具有全 false 能力值，且 pickFiles 路径落入固定失败回调。不能将它解释成“系统 Picker 启动成功但没有结果”。
+
+运行时补强：`FilePickerOverride` 新增 `me90.createFilePickerService()` 工厂返回对象观察点，以记录实际返回的 Provider 类名和 identity；`getState()` 事件按 session identity 与 BridgeObservable identity 去重，避免 UI 重渲染造成事件重复。
+
+仍需区分两种路径：默认工厂返回 Lp33 是静态已证实的创建链；Lne90 是另一个回调适配器，静态方法体显示其转发 Function2/Function1，但当前 DEX 未发现普通 new-instance 构造点。实际进程是否使用 Lp33、Lne90 或其他服务，以 provider factory / service-call 运行时事件为准。
+
+证据边界：当前只证实 DEX 静态实现与探针可构建；尚无设备事件证明这些 Provider 方法在用户操作时被命中，也未证明 onFiles 与 Composer 草稿更新的最终状态关系。

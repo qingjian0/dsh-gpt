@@ -73,8 +73,7 @@ internal object AttachmentMenuOverride {
                         val requestCode = chain.getArg(1) as? Int ?: -1
                         if (intent != null && isPickerIntent(intent)) {
                             if (pickerRequests.add(requestCode) && pickerRequests.size > 128) {
-                                pickerRequests.clear()
-                                pickerRequests.add(requestCode)
+                                pickerRequests.firstOrNull { it != requestCode }?.let(pickerRequests::remove)
                             }
                             events.recordSystemEvent(
                                 "builtin.attachment-picker-launch",
@@ -98,7 +97,7 @@ internal object AttachmentMenuOverride {
             val dispatch = registry.declaredMethods.firstOrNull { method ->
                 method.name == "dispatchResult" &&
                     method.parameterTypes.contentEquals(
-                        arrayOf(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Intent::class.java)
+                        arrayOf(Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, Intent::class.java)
                     ) && method.returnType == Boolean::class.javaPrimitiveType
             } ?: error("ActivityResultRegistry.dispatchResult(int,int,Intent) not found")
             framework.hook(dispatch)

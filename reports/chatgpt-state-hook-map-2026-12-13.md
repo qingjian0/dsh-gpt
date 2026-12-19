@@ -483,3 +483,25 @@ AndroidX 官方 `ComponentActivity` 源码显示，其 `onActivityResult(int,int
 仍需区分两种路径：默认工厂返回 Lp33 是静态已证实的创建链；Lne90 是另一个回调适配器，静态方法体显示其转发 Function2/Function1，但当前 DEX 未发现普通 new-instance 构造点。实际进程是否使用 Lp33、Lne90 或其他服务，以 provider factory / service-call 运行时事件为准。
 
 证据边界：当前只证实 DEX 静态实现与探针可构建；尚无设备事件证明这些 Provider 方法在用户操作时被命中，也未证明 onFiles 与 Composer 草稿更新的最终状态关系。
+## 23. 2026-12-20 Provider 构造交叉引用与 Picker phase 枚举
+
+对 APK 的 DEX method-id / code-item 逐方法扫描后，默认 Provider 创建链收敛为两个唯一的构造调用点：
+
+1. `FilePickerNativeModuleFactoryImpl.onLoadModule():Ly1q0;` 的实现调用 `new-instance Lme90` 并执行 `Lme90.<init>()`。
+2. `Lme90.createFilePickerService():FilePickerService` 的实现调用 `new-instance Lp33` 并执行 `Lp33.<init>()`。
+
+扫描 10 个 DEX 中对 `Lne90.<init>` 的方法引用及实际 invoke 指令，未发现普通 DEX 构造调用点。`Lne90` 确实实现同一个 `FilePickerService` interface，且其方法把调用转交给 Function0/Function2。当前更合适的解释是：`Lne90` 属于由 Valdi/Native bridge 动态提供的回调适配器候选，而不是默认 Native Module factory 的静态实例。该结论仅排除普通 DEX invoke 构造点，不排除反射、JNI、生成代码或运行时动态实例化。
+
+DEX 还直接定义以下 Picker phase / source 枚举常量：
+
+| 类型 | 枚举值 |
+|---|---|
+| `RecentPhotoPickerPhase` | `Loading`、`AwaitingPermission`、`Ready`、`Importing`、`Completed`、`Cancelled`、`Failed` |
+| `EmbeddedMediaPickerPhase` | `Inline`、`Importing`、`SystemPicker`、`Completed`、`Cancelled`、`Failed` |
+| `FilePickerSource` | `Camera`、`Files`、`Photos` |
+| `CameraFacing` | `Back`、`Front` |
+| `CameraFlashMode` | `Auto`、`Off`、`On` |
+
+`BridgeObservable` 的 DEX 实现只暴露 `_subscribe: Function1`，`b()` 返回此订阅函数；本轮探针只记录 BridgeObservable 对象与状态引用 identity，不执行订阅、不包装回调、不读取用户选择。后续可从真实订阅端确认 phase 变化，并把 `Ready -> Importing -> Completed/Failed/Cancelled` 或 `Inline -> SystemPicker -> Completed/Failed/Cancelled` 与 `onFiles/onFailure`、Composer attachment state 对齐。
+
+静态边界：枚举存在不代表每条状态都会在目标设备出现；`Lne90` 未找到普通 DEX 构造点也不等于运行时必然创建它。当前最有判别力的运行时序列为：provider factory result class/id -> service entry -> session identity/phase emission -> completion callback -> Composer attachment model update。

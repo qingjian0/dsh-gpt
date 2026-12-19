@@ -528,3 +528,15 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 - `onFiles(List)` 是 Picker 完成回调边界；`jvu0.e/f/h` 是 pending attachment 恢复/准备处理边界；`ChatgptFileUploadStepStatus` 是上传过程状态观测入口。三者可通过 operationId、模型 identity 和事件顺序交叉定位，但当前没有证据证明某个单独 `jvu0` 方法等价于 Composer 的 `submitEnabled`。
 - 此探针不拦截或替换上传请求，不读取 `Uri`、文件名、文件内容、提示词或异常 message，也不改写协程结果。
 - CI 编译通过后仍需真机日志验证是否在附件选择后命中这些方法；之后再把 `jvu0` 处理结果与 `composerAttachmentState`、Composer tray 更新、发送按钮可用状态关联。
+
+### 24.1 补齐 Pending Attachment 的执行与失败回调
+
+继续沿 `Ljvu0` 内部调用图确认两条高价值边界：
+
+- `d(Ljku,Lcn90,Continuation)`：通过 `Ljku.h()` 取得 Flow，按 `K1o0.K0` 处理候选附件；读取 `K1o0.L0` 与文件状态映射，检查文件项状态，并在部分失败路径构造 `Attachment upload was stopped before sending`。这是比单纯 `f/h` 更接近实际附件处理/发送前准备的协程入口。
+- `b(String,Lo2e1,Continuation)`：失败结果收口方法；从 `Lo2e1` 读取 Throwable，日志标签为 `Pending attachment preparation failed`，随后调用处理器持有的上层回调。String 参数不记录。
+- 对应状态机分别是 `Lxuu0.invokeSuspend`（`d`）与 `Lwuu0.invokeSuspend`（`b`），父处理器分别位于字段 `q` 与 `o`，协程 label 分别位于 `r` 与 `p`。
+
+探针覆盖范围随之扩展为 `jvu0.d/e/f/h/b`；协程状态机扩展为 `xuu0/wuu0/yuu0/evu0/ivu0`。嵌套方法继承当前 ThreadLocal operationId，恢复协程时通过有界 identity map 恢复同一 operationId，减少一次准备流程被拆成多个无关事件的问题。
+
+新增事件仅记录请求对象 identity / class、模型 K0/L0 集合大小、输入 List 大小、Boolean / 整数参数、协程 label、结果容器 identity、异常类型和上传 step 枚举；不记录任何 URI、String 参数值、文件名或异常 message。

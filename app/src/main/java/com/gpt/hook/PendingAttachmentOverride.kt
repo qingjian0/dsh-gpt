@@ -37,6 +37,9 @@ internal object PendingAttachmentOverride {
             val owner = classLoader.loadClass("jvu0")
             val modelType = classLoader.loadClass("k1o0")
             val continuationType = classLoader.loadClass("qiu")
+            val firstUploadArgType = classLoader.loadClass("jku")
+            val secondUploadArgType = classLoader.loadClass("cn90")
+            val resultContainerType = classLoader.loadClass("o2e1")
 
             val methods = listOf(
                 owner.declaredMethods.firstOrNull {
@@ -60,7 +63,17 @@ internal object PendingAttachmentOverride {
                     it.name == "h" && it.parameterTypes.contentEquals(
                         arrayOf(modelType, continuationType)
                     )
-                } to "h"
+                } to "h",
+                owner.declaredMethods.firstOrNull {
+                    it.name == "d" && it.parameterTypes.contentEquals(
+                        arrayOf(firstUploadArgType, secondUploadArgType, continuationType)
+                    )
+                } to "d",
+                owner.declaredMethods.firstOrNull {
+                    it.name == "b" && it.parameterTypes.contentEquals(
+                        arrayOf(String::class.java, resultContainerType, continuationType)
+                    )
+                } to "b"
             )
 
             methods.forEach { (method, methodName) ->
@@ -72,25 +85,39 @@ internal object PendingAttachmentOverride {
                     .setId("dsh.hook.pending-attachment.$methodName")
                     .intercept { chain ->
                         val args = chain.getArgs()
-                        val operationId = operationSequence.incrementAndGet()
                         val previousOperation = activeOperation.get()
+                        val operationId = previousOperation ?: operationSequence.incrementAndGet()
                         activeOperation.set(operationId)
-                        val model = args.getOrNull(0)
                         val detail = buildString {
                             append("operationId=").append(operationId)
-                            append(";modelId=").append(identity(model))
-                            append(";modelListK0=").append(collectionSize(readField(model, "K0")))
-                            append(";modelSetL0=").append(collectionSize(readField(model, "L0")))
                             when (methodName) {
-                                "e" -> {
-                                    append(";inputList1=").append(collectionSize(args.getOrNull(1)))
-                                    append(";inputList2=").append(collectionSize(args.getOrNull(2)))
-                                    append(";modeInt=").append(args.getOrNull(4) as? Int ?: -1)
-                                    append(";flag=").append(args.getOrNull(5) as? Boolean ?: false)
+                                "e", "f", "h" -> {
+                                    val model = args.getOrNull(0)
+                                    append(";modelId=").append(identity(model))
+                                    append(";modelListK0=").append(collectionSize(readField(model, "K0")))
+                                    append(";modelSetL0=").append(collectionSize(readField(model, "L0")))
+                                    if (methodName == "e") {
+                                        append(";inputList1=").append(collectionSize(args.getOrNull(1)))
+                                        append(";inputList2=").append(collectionSize(args.getOrNull(2)))
+                                        append(";modeInt=").append(args.getOrNull(4) as? Int ?: -1)
+                                        append(";flag=").append(args.getOrNull(5) as? Boolean ?: false)
+                                    } else if (methodName == "f") {
+                                        append(";inputList=").append(collectionSize(args.getOrNull(1)))
+                                        append(";flag=").append(args.getOrNull(2) as? Boolean ?: false)
+                                    }
                                 }
-                                "f" -> {
-                                    append(";inputList=").append(collectionSize(args.getOrNull(1)))
-                                    append(";flag=").append(args.getOrNull(2) as? Boolean ?: false)
+                                "d" -> {
+                                    append(";fileRequestId=").append(identity(args.getOrNull(0)))
+                                    append(";fileRequestType=").append(args.getOrNull(0)?.javaClass?.name ?: "none")
+                                    append(";flowId=").append(identity(args.getOrNull(1)))
+                                    append(";flowType=").append(args.getOrNull(1)?.javaClass?.name ?: "none")
+                                }
+                                "b" -> {
+                                    val resultContainer = args.getOrNull(1)
+                                    val failure = readField(resultContainer, "b") as? Throwable
+                                    append(";resultContainerId=").append(identity(resultContainer))
+                                    append(";failureClass=").append(failure?.javaClass?.name ?: "none")
+                                    append(";stringArgument=omitted")
                                 }
                             }
                         }
@@ -148,7 +175,8 @@ internal object PendingAttachmentOverride {
                 .setId("dsh.hook.pending-attachment.restore-permissions")
                 .intercept { chain ->
                     val permissionCount = collectionSize(chain.getArg(1))
-                    val detail = "permissionSetCount=$permissionCount;stringArgument=omitted"
+                    val operationId = activeOperation.get()
+                    val detail = "operationId=${operationId ?: "untracked"};permissionSetCount=$permissionCount;stringArgument=omitted"
                     events.recordSystemEvent(
                         "builtin.pending-attachment-restore",
                         owner.name,
@@ -211,7 +239,7 @@ internal object PendingAttachmentOverride {
                         "builtin.pending-attachment-upload-step",
                         owner.name,
                         method.name,
-                        "step=$step;status=${status?.name ?: "unknown"}" +
+                        "operationId=${activeOperation.get() ?: "untracked"};step=$step;status=${status?.name ?: "unknown"}" +
                             ";errorClass=${error?.javaClass?.name ?: "none"};stringArgument=omitted"
                     )
                     chain.proceed()
@@ -232,7 +260,9 @@ internal object PendingAttachmentOverride {
         listOf(
             Triple("yuu0", "u", "v"),
             Triple("evu0", "s", "t"),
-            Triple("ivu0", "s", "t")
+            Triple("ivu0", "s", "t"),
+            Triple("xuu0", "q", "r"),
+            Triple("wuu0", "o", "p")
         ).forEach { (className, parentField, labelField) ->
             runCatching {
                 val owner = classLoader.loadClass(className)

@@ -276,3 +276,61 @@ Composer 快照现在额外记录 composer 与 primaryAction 的运行时类型�
 `NativeBridge.callJSFunction(long,long,String,Object[])` 原本已记录与 Composer 相关的命名分发；结合 APK 字节码符号表，本轮把观察关键词扩展到 `hold/pick/camera/photo/file/capture/paste`，覆盖 `onHold`、`pickRecentPhotos`、`pickFiles`、相机采集和粘贴附件等候选业务分发名称。
 
 事件仍只记录函数名、参数数量和同步点击上下文，不序列化参数值；`performCallback(long)` 仍单独记录调用位置和同步点击来源。这样既能观察具名 JS 分发，也保留通用 callback 句柄路径，两者不混为一谈。
+
+## 15. 2026-12-19 原生 Conversation Composer guard 的 DEX 调用链
+
+本节基于 ChatGPT_1.2026.335.apks 的 classes.dex / classes2.dex 方法 ID、class_data 和指令级调用交叉引用；只把实际 invoke 引用与分支作为证据，不按混淆类名推断产品语义。
+
+### 主会话布局入口
+
+- Lcjh0.f(Boolean, Lnws, String, Lsq3, ...): void 位于 classes2.dex，参数数为 37；前四个参数描述符依次为 Z, Lnws, String, Lsq3。
+- 该方法的静态调用点构造 Lgrs，把 37 个参数按原顺序交给其构造器。ComposerLayout 字符串常量也出现在该方法体内。
+- 当前 SendControlOverride 的精确 Hook 签名与该 DEX 描述符一致；Hook 记录 Boolean 参数位置及 Lnws / Lsq3 对象身份，未给这些 Boolean 擅自命名。
+
+### Guard 构造链
+
+静态调用交叉引用确认：
+
+    Lcrs.f(...)
+      └─ Lcrs.v(Lnws, Lvzn0, Boolean, Lt810, String, Function0,
+                Boolean, Function0, Function0, Function1, Function0,
+                Lim2, p6s, int)
+           └─ new Lxps(...)
+                └─ Lxps.invoke(...)
+                     └─ Lcrs.w(Ljvp0, Ljvp0)
+                          ├─ Function0.invoke() -> Boolean
+                          └─ Lcrs.s(Lnws)
+
+Lxps 构造器在本样本中只有一个调用点：Lcrs.v；Lcrs.v 的已确认调用点为 Lcrs.f。这把 guard 从共享 Compose 按钮组件缩小到会话 Composer 的调用路径。
+
+### 两段 guard 的实际指令语义
+
+Lcrs.w(Ljvp0, Ljvp0): boolean 的字节码顺序：
+
+1. 读取第一个 Ljvp0 的 getValue()。
+2. 将结果转成 kotlin.jvm.functions.Function0 并调用。
+3. 将回值转成 Boolean；为 false 时立即返回 false。
+4. 读取第二个 Ljvp0 的 getValue()，转成 Lnws。
+5. 调用 Lcrs.s(Lnws) 并返回其结果。
+
+Lcrs.s(Lnws): boolean 不是单一 submitEnabled 字段读取：
+
+- 先调用 Lnws.Q()；该方法读取 Lnws.k 下 Lrpg0.g 的附件 Map 大小，并与 Lnws 中的多个整数/可空整数字段进行约束判断。
+- 条件成立后遍历附件 Map 的 values；对每项读取 Ljkg0.i(): Lokg0，并检查 Lnkg0、Lkkg0、Lmkg0、Llkg0 四种 Lokg0 实现类型。
+- 将分类得到的 Boolean 汇总到 Lxw7，最终返回 Lxw7.a。
+
+因此 Lcrs.s 可确定归入附件集合/类型约束门槛；它不能被解释成账号剩余额度，也不能单独代表文本 Composer 的最终 enabled。
+
+### 与发送回调路径的关系
+
+Lxps.invoke() 调用 Lcrs.w 后对返回值执行 if-eqz 分支。为 false 时跳过后续的主要回调构造路径；为 true 时继续读取 Lnws.k.a -> Lnvs.b -> Lsq3，构造 Ld4f 等回调对象并进入 Lvzn0.b(...) 路径。
+
+两条路径最终都可到达 Lcrs.x(...)。该方法体内硬编码字符串 direct_send，并调用 Lbh2.b(...) 记录事件，再调用传入的 Function1。因此 direct_send 在这里是事件/回调边界，不能当作消息已成功送达服务器的证明。
+
+### 对剩余缺口的收窄
+
+- Lcrs.w 的第二项是附件约束；第一项是从会话 Compose 状态读取的 Function0<Boolean>。
+- Lcrs.f 构造了该函数对象；当前静态证据追到一个 Lk70 实例，其构造参数包含 Lyms 对象及状态标签 8。Lk70.invoke() 对应状态分支会读取 Ljx91 / Lz0x，并调用 Lljy.B(Lz0x) 得到 Boolean。
+- Lljy.B 所读状态的产品语义尚未验证；不能直接把它命名为 submitEnabled 或 hasInput。
+- 下一步沿 Lljy.B(Lz0x) 的实现和 Lcrs.f 对 Lyms 的来源追踪，确认第一项 guard 究竟是文本输入有效性、插件校验还是其他 Composer 能力状态。
+- 本节是静态 DEX 调用链证据；真机仍需用新 Hook 捕获 Lcjh0.f 参数、Lcrs.w 结果、Lcrs.s 结果与实际点击/提交结果的同一状态序列。

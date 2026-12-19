@@ -397,3 +397,16 @@ dismiss / return / complete / back / resolve / dispatch / cancel / begin / consu
 两处均要求非 static、零参数和精确返回类型；事件不保存 Map key/value、附件对象、文件名、URI 或内容。Hook 原样返回宿主方法的结果，不改写集合、限制字段或分支。
 
 这两个采样点与既有 `Lcrs.s(Lnws)`、`Lcrs.w(Ljvp0,Ljvp0)`、`Lgjv.c(...)` 事件可按 model identity 与调用栈关联，用于区分附件集合容量谓词、类型约束和上层 Composer 分支。静态 DEX 只能确定这些方法参与附件约束计算；`D()` 的具体业务单位及各整数边界仍需真机事件序列验证。CI 通过也不代表设备运行时 Hook 已验证。
+
+## 19. 2026-12-19 Android Picker 启动与 Activity Result 边界
+
+新增 Android 系统 Picker 生命周期观察点，补齐 Valdi 菜单回调之后的系统 Activity 边界：
+
+- 对 ChatGPT 进程内的 `Activity.startActivityForResult(Intent,int)` 与带 `Bundle` 重载进行观察；仅筛选 `ACTION_GET_CONTENT`、`ACTION_OPEN_DOCUMENT`、`ACTION_PICK`、相机/视频采集、创建文档、Picker 组件或明确媒体 MIME 类型。
+- 对 `androidx.activity.result.ActivityResultRegistry.dispatchResult(int,int,Intent)` 进行观察；仅记录之前由 Picker 启动边界登记的 requestCode。
+- 启动事件只记录 requestCode、Intent action、MIME type、组件类名和 package；结果事件只记录 requestCode、resultCode、action、MIME type、data 是否存在以及 registry 是否派发成功。不会读取或保存 URI、ClipData、Intent extras 或文件内容。
+- requestCode 集合有 128 项上限；超限时只移除一个旧请求，不清空所有在途请求。原始 Activity 启动与 registry 派发均保持原参数和原返回值。
+
+该观察点将“菜单 callback/NativeBridge 分发”与“系统 Picker Activity 启动/结果派发”分层。它仍不能单独证明附件草稿已接纳：需要继续关联 Picker result 与 AttachmentDraftController / Composer 的后续状态变化。若目标版本使用非 ActivityResultRegistry 路径、内部 Activity 或自定义 Picker，需以真机事件确认实际命中情况。
+
+静态构建通过只证明探针可编译打包；系统 Picker 的真实启动、取消、选取和草稿接纳仍属于设备运行时验证项。

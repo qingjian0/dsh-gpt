@@ -28,6 +28,7 @@ object SendControlOverride {
         hookConversationComposerModelPredicate(framework, classLoader, events)
         hookConversationComposerFunctionGate(framework, classLoader, events)
         hookConversationComposerValidationGate(framework, classLoader, events)
+        hookConversationComposerStateCopy(framework, classLoader, events)
     }
 
     private fun hookComposeSendButton(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -249,6 +250,7 @@ object SendControlOverride {
                     val state = readFieldValue(model, "e0")
                     val detail = "result=${result ?: "unknown"}" +
                         ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";composerId=${composer?.let { System.identityHashCode(it) } ?: 0}" +
                         ";n0=${readFieldValue(model, "n0") ?: "unknown"}" +
                         ";metadataType=${metadata?.javaClass?.name ?: "none"}" +
                         ";metadataValuePresent=${metadataValue != null}" +
@@ -310,6 +312,66 @@ object SendControlOverride {
             ModuleLogger.i("Conversation Composer validation gate observer installed")
         }.onFailure {
             ModuleLogger.w("Conversation Composer validation gate observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+
+    /**
+     * DEX-confirmed upstream Conversation state reducer:
+     * Lgjv.c(Lgjv,Lnws,Lykh1,Ldb10,Lw7z0,Lgb7,Lqtw,Lzob,int):Lgjv.
+     * Track the previous/current Lnws identities across immutable state copies.
+     * This lets runtime events correlate Lljy.B(Lz0x).t with the upstream
+     * conversation state producer without reading message or attachment data.
+     */
+    private fun hookConversationComposerStateCopy(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("Lgjv")
+            val expectedTypes = arrayOf<Class<*>>(
+                owner,
+                classLoader.loadClass("Lnws"),
+                classLoader.loadClass("Lykh1"),
+                classLoader.loadClass("Ldb10"),
+                classLoader.loadClass("Lw7z0"),
+                classLoader.loadClass("Lgb7"),
+                classLoader.loadClass("Lqtw"),
+                classLoader.loadClass("Lzob"),
+                Int::class.javaPrimitiveType!!
+            )
+            val method = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "c" &&
+                    java.lang.reflect.Modifier.isStatic(candidate.modifiers) &&
+                    candidate.returnType == owner &&
+                    candidate.parameterTypes.contentEquals(expectedTypes)
+            } ?: error("Conversation state copy Lgjv.c exact descriptor not found")
+
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-state-copy-observe")
+                .intercept { chain ->
+                    val args = chain.getArgs()
+                    val previousState = args.getOrNull(0)
+                    val incomingComposer = args.getOrNull(1)
+                    val mask = args.getOrNull(8) as? Number
+                    val original = chain.proceed()
+                    val previousComposer = readFieldValue(previousState, "i")
+                    val resultingComposer = readFieldValue(original, "i")
+                    val detail = "previousStateId=${previousState?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";previousComposerId=${previousComposer?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";incomingComposerId=${incomingComposer?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";resultStateId=${original?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";resultComposerId=${resultingComposer?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";mask=${mask?.toInt() ?: -1}" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=immutable_conversation_state_copy"
+                    recordConversationState(events, owner.name, "c.composer-state-update", detail)
+                    original
+                }
+            ModuleLogger.i("Conversation Composer state-copy observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation Composer state-copy observer unavailable: ${it.javaClass.simpleName}")
         }
     }
 

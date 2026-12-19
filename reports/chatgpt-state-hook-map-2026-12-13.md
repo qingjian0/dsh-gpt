@@ -337,3 +337,41 @@ Lxps.invoke() 调用 Lcrs.w 后对返回值执行 if-eqz 分支。指令级控�
 - Lljy.B 所读状态的产品语义尚未验证；不能直接把它命名为 submitEnabled 或 hasInput。
 - 下一步沿 Lljy.B(Lz0x) 的实现和 Lcrs.f 对 Lyms 的来源追踪，确认第一项 guard 究竟是文本输入有效性、插件校验还是其他 Composer 能力状态。
 - 本节是静态 DEX 调用链证据；真机仍需用新 Hook 捕获 Lcjh0.f 参数、Lcrs.w 结果、Lcrs.s 结果与实际点击/提交结果的同一状态序列。
+
+## 16. 2026-12-19 Conversation Composer 上游模型更新链
+
+继续从 Lz0x.t 向上追踪，得到以下字段来源链：
+
+    Lw0x.<init>
+      └─ 读取 Lgjv.i
+          └─ 作为 Lz0x.<init> 的 Lnws 参数
+              └─ 保存到 Lz0x.t
+                  └─ Lljy.B(Lz0x) 读取并评估 Composer 条件
+
+这只证明 Lz0x 构造时接收的 Lnws 来源于 Lgjv.i；还不能证明该对象与每次 Lcjh0.f(ComposerLayout) 接收的 Lnws 都是同一实例。新增的两个 identity 观察点用于在真机事件中验证这一点。
+
+上游状态更新路径的 DEX 调用点：
+
+    Lniv.G(event)
+      ├─ 从 Lsx91.getValue() 读取旧 Lgjv
+      ├─ 从 Lrwk.v() 读取新的 Lnws / 其他状态值
+      ├─ Lgjv.c(oldState, newLnws, ..., mask)
+      └─ Lsx91.l(oldState, newState) 发布不可变状态更新
+
+DEX 精确描述符：
+Lgjv.c(Lgjv,Lnws,Lykh1,Ldb10,Lw7z0,Lgb7,Lqtw,Lzob,int):Lgjv
+
+Lgjv 的七个实例字段中，i 类型为 Lnws。copy 方法按 bit mask 决定保留旧字段或采用传入值；在 Lniv.G 的已确认调用点，new Lnws 来自一个 Lrwk.v() 结果，随后生成新 Lgjv 并通过 Lsx91.l(...) 发布。
+
+本轮新增只读 Hook：
+- Lgjv.c：记录旧 state identity、旧 Lnws identity、传入 Lnws identity、返回 state identity、返回 Lnws identity、copy mask 和过滤后的调用栈。
+- Lljy.B：额外记录内部 Lz0x.t 的 composerId，使其可以和 Lgjv.c 的 incoming/result composer identity 对照。
+
+事件只保存对象身份和状态形状，不读取消息文本、附件内容、校验标记原文或用户数据。Hook 原样返回宿主 Lgjv 对象，不替换状态。
+
+### 当前证据边界
+
+- Lniv.G -> Lgjv.c -> Lsx91.l 是已确认的状态 reducer/copy/publish 链。
+- Lz0x.t <- Lgjv.i 是已确认的构造参数来源链。
+- Lgjv.i 与 Lcjh0.f 的 Lnws 是否同一对象，以及哪些 reducer event 会令第一道 Function0 gate 改变，仍需真机连续事件身份对照。
+- Lcrs.w 继续按分支选择器解释，不等同于按钮 enabled；Lcrs.s 是附件集合/类型约束。

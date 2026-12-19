@@ -386,3 +386,14 @@ dismiss / return / complete / back / resolve / dispatch / cancel / begin / consu
 - same_thread_click_scope 只说明命名分发发生在被观察到的同步 Android click 调用范围内。
 - origin=none 不证明 callback 无来源；异步排队、主线程切换或 native dispatcher 路径仍需通过调用栈与后续 Composer/attachment 状态变化进行关联。
 - 观察到函数入口不代表 Camera / Photos / Files 系统 Picker 已打开或附件已被接纳；业务闭环仍以实际 acquisition 结果和模型状态变化为判据。
+
+## 18. 2026-12-19 附件容量谓词与派生计数只读探针
+
+新增两个精确实例方法观察点，来自目标 APK DEX 的 Lnws 方法定义与调用关系：
+
+- `Lnws.Q(): boolean`：在原方法执行后记录原始 Boolean 结果、`Lnws.k.g` 附件 Map 的元素数量，以及 `Lnws.w`、`Lnws.F`、可空字段 `Lnws.G` 的标量值。
+- `Lnws.D(): int`：在原方法执行后记录原始整数结果及同一附件 Map 的元素数量。当前只将返回值标记为 attachment-derived count，不把它解释为剩余容量或特定附件类别计数。
+
+两处均要求非 static、零参数和精确返回类型；事件不保存 Map key/value、附件对象、文件名、URI 或内容。Hook 原样返回宿主方法的结果，不改写集合、限制字段或分支。
+
+这两个采样点与既有 `Lcrs.s(Lnws)`、`Lcrs.w(Ljvp0,Ljvp0)`、`Lgjv.c(...)` 事件可按 model identity 与调用栈关联，用于区分附件集合容量谓词、类型约束和上层 Composer 分支。静态 DEX 只能确定这些方法参与附件约束计算；`D()` 的具体业务单位及各整数边界仍需真机事件序列验证。CI 通过也不代表设备运行时 Hook 已验证。

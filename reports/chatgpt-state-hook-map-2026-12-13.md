@@ -323,9 +323,12 @@ Lcrs.s(Lnws): boolean 不是单一 submitEnabled 字段读取：
 
 ### 与发送回调路径的关系
 
-Lxps.invoke() 调用 Lcrs.w 后对返回值执行 if-eqz 分支。为 false 时跳过后续的主要回调构造路径；为 true 时继续读取 Lnws.k.a -> Lnvs.b -> Lsq3，构造 Ld4f 等回调对象并进入 Lvzn0.b(...) 路径。
+Lxps.invoke() 调用 Lcrs.w 后对返回值执行 if-eqz 分支。指令级控制流确认两条路径并不汇合到同一个 Lcrs.x 调用点：
 
-两条路径最终都可到达 Lcrs.x(...)。该方法体内硬编码字符串 direct_send，并调用 Lbh2.b(...) 记录事件，再调用传入的 Function1。因此 direct_send 在这里是事件/回调边界，不能当作消息已成功送达服务器的证明。
+- 为 false：跳到 Lcrs.x(...)，由该方法记录 direct_send 事件，再调用传入的 Function1。
+- 为 true：跳过 Lcrs.x(...)，继续读取 Lnws.k.a -> Lnvs.b -> Lsq3，构造 Ld4f 等对象并进入 Lvzn0.b(...) 路径。
+
+因此 Lcrs.w 是 Composer 的分发分支选择器：false 选择 direct-send 回调路径，true 选择 Ld4f/Lvzn0.b 路径；它不是发送按钮 enabled 的最终状态。此处的 direct_send 仅为事件/回调边界，不能当作消息已成功送达服务器的证明。
 
 ### 对剩余缺口的收窄
 

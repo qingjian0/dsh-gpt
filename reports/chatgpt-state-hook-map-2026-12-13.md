@@ -410,3 +410,22 @@ dismiss / return / complete / back / resolve / dispatch / cancel / begin / consu
 该观察点将“菜单 callback/NativeBridge 分发”与“系统 Picker Activity 启动/结果派发”分层。它仍不能单独证明附件草稿已接纳：需要继续关联 Picker result 与 AttachmentDraftController / Composer 的后续状态变化。若目标版本使用非 ActivityResultRegistry 路径、内部 Activity 或自定义 Picker，需以真机事件确认实际命中情况。
 
 静态构建通过只证明探针可编译打包；系统 Picker 的真实启动、取消、选取和草稿接纳仍属于设备运行时验证项。
+## 20. 2026-12-20 Picker 结果回调兜底与请求清理
+
+在现有 `ActivityResultRegistry.dispatchResult(int,int,Intent)` 探针之外，增加条件式旧回调兜底：
+
+- 优先尝试精确 Hook `androidx.activity.result.ActivityResultRegistry.dispatchResult(int,int,Intent):boolean`。
+- 只有 Registry 类或精确方法无法 Hook 时，才尝试 Hook `androidx.activity.ComponentActivity.onActivityResult(int,int,Intent)`；若 AndroidX ComponentActivity 不存在，则回退尝试 `Activity.onActivityResult(int,int,Intent)`。
+- 该兜底只在对应回调方法被调用且 requestCode 命中本模块登记的 Picker 请求时记录；不读取 URI、ClipData、Intent extras 或文件内容。
+- Picker 启动若抛出异常，会撤销本次新登记的 requestCode，防止失败启动留下陈旧关联。
+- Registry 或旧式结果分发若抛出异常，记录 `delivery=threw` 和异常类型后原样重新抛出；正常路径仍记录结果码、action、MIME 与 data 是否存在。
+
+AndroidX 官方 `ComponentActivity` 源码显示，其 `onActivityResult(int,int,Intent)` 将结果转交 `ActivityResultRegistry.dispatchResult(...)`，未处理时再调用父类实现（参考：[ComponentActivity source](https://android.googlesource.com/platform/frameworks/support/+/1c3375e99cf0752e388304eb2f06e46eaa85fa00/activity/activity/src/main/java/androidx/activity/ComponentActivity.java)；[ActivityResultRegistry source](https://android.googlesource.com/platform/frameworks/support/+/bae1981c2192814557eb5d614b1cb71dcc1821d6/activity/activity/src/main/java/androidx/activity/result/ActivityResultRegistry.java)）。因此兜底采用条件安装，避免 Registry 正常可 Hook 时重复记录同一结果。
+
+证据边界：
+
+- Registry Hook 正常安装时，结果仍以 Registry 分发事件为主。
+- 只有 Registry Hook 不可用时才启用旧式回调兜底；若目标 Activity 覆盖 `onActivityResult` 且不调用被 Hook 的父类实现，父类兜底可能观察不到该结果。
+- 当前仍未获得目标设备的 Picker 启动/返回/取消/接纳事件；CI 只验证构建、单元测试和模块打包，不代表运行时闭环已成立。
+
+本轮变更保持只读，不修改系统返回值或 ChatGPT 附件状态。

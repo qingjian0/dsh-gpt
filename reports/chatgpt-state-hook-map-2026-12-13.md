@@ -429,3 +429,36 @@ AndroidX 官方 `ComponentActivity` 源码显示，其 `onActivityResult(int,int
 - 当前仍未获得目标设备的 Picker 启动/返回/取消/接纳事件；CI 只验证构建、单元测试和模块打包，不代表运行时闭环已成立。
 
 本轮变更保持只读，不修改系统返回值或 ChatGPT 附件状态。
+## 21. 2026-12-20 FilePickerService 与完成回调链
+
+对目标 APK 的 DEX 交叉检索确认：附件 Picker 有一组具名 Valdi bridge interface，并且均找到实际 Java 实现类：
+
+| Bridge contract | DEX 实现 | 已确认职责 |
+|---|---|---|
+| `FilePickerService` | `Lne90`、`Lp33` | 文件 Picker 服务；前者将服务方法转发到 Function0/Function2，后者实现 Android 端文件选择服务 |
+| `FilePickerCompletion` | `Lle90` | `onFiles(List)` 与 `onFailure(FilePickerFailure)` 分别转发到 Function1 回调 |
+| `EmbeddedMediaPickerSession` | `Lda70` | `confirm`、`cancel`、`capture`、`showAllPhotos`、相机切换和闪光灯操作；`getState` 返回 BridgeObservable |
+| `RecentPhotoPickerSession` | `Lrd01` | `select(String)`、`cancel`；`getState` 返回 BridgeObservable |
+
+进一步核对到的实现细节：
+
+- `Lne90.pickFiles(options, completion)` 通过其 Function2 字段调用服务回调；`createEmbeddedPicker` 与 `createRecentPhotoPicker` 分别返回对应 Session 类型。
+- `Lle90.onFiles(list)` 只把 List 交给 Function1；`Lle90.onFailure(failure)` 只把 failure 交给 Function1。这是比 Android Activity 返回更靠近附件结果消费端的完成回调边界。
+- `Lda70` 的会话操作分别转发到自身 Function0 字段；`Lrd01.select` 转发 String 参数到 Function1。选择标识本身不是必要诊断字段，不应写入事件。
+- `Lme90.createFilePickerService()` 创建 `Lp33`。`Lp33.getCapabilities()` 在 DEX 中返回 camera/files/photos 均为 false；`getEmbeddedCapabilities()` 返回 camera/photos 均为 false。其 `pickFiles` 会将任务切换到主线程执行；缺少可用 Android Activity 时，内部回调会发出 `FilePickerFailure`，错误文本为环境状态提示，不应收集任意失败 message。
+
+本轮增加 `FilePickerOverride` 只读探针，覆盖：
+
+1. `Lne90` 与 `Lp33` 的 `pickFiles`、`createEmbeddedPicker`、`createRecentPhotoPicker` 和能力查询；选项只记录来源枚举、接受类型数量与数值限制，不记录接受类型值或附件内容。
+2. `Lle90.onFiles/onFailure`：记录完成结果类型、文件条目数量和回调是否正常返回；不遍历 List，不读取文件对象、URI、文件名或失败 message。
+3. `Lda70` / `Lrd01` 会话动作及 `getState` 返回对象身份；最近照片选择只记录选择键是否存在，不记录键值。
+4. 使用有界 identity map 关联服务 requestId、completion 对象和返回的 session 对象；最大保留 128 项，回调后清理 completion 关联。
+
+证据边界：
+
+- `onFiles` 的命中表示 Java completion adapter 已将文件列表交给其 Function1；这比 Picker Activity 返回更接近接纳端，但仍不证明 Composer 已更新或消息已发送。
+- `getState` 只记录 BridgeObservable 对象身份，不读取其内部 phase/state 值；需继续追踪 observable 订阅和状态生产者，或用运行时状态快照关联 Loading/Ready/Importing/Completed/Cancelled/Failed。
+- 当前 APK 发现 `Lp33` 的默认能力查询均为 false，但是否运行时实际选用该 service，仍需服务方法事件证明；不能据此断言所有 ChatGPT Android Picker 都不可用。
+- 探针按 1.2026.335 的 DEX 混淆类名安装。目标版本类名变化会导致对应单项探针跳过并记录安装告警；CI 通过不等于真机事件已出现。
+
+本节证据来自 `ChatGPT_1.2026.335.apks` 的 classes2.dex / classes8.dex 方法定义、字段类型、接口实现关系和指令级调用；运行时服务选择、onFiles 命中与 Composer 状态更新仍待目标设备验证。

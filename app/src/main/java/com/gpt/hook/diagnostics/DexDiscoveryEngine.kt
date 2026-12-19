@@ -46,7 +46,7 @@ class DexDiscoveryEngine(
         require(limit in 1..limits.maxMemberRecords)
         require(cursor >= 0)
         if (exactClassName != null) {
-            require(exactClassName.startsWith("com.openai.") && exactClassName.length <= 240)
+            require(ExactDexClassNamePolicy.allows(exactClassName))
         }
 
         val started = System.nanoTime()

@@ -68,7 +68,7 @@ object HookConfigParser {
             val methodName = item.optString("methodName")
             require(id.matches(Regex("[A-Za-z0-9_.-]{1,64}"))) { "Invalid rule id at index $i" }
             require(ids.add(id)) { "Duplicate rule id: $id" }
-            require(className.startsWith("com.openai.") && className.length <= 240) { "Class must be in com.openai.*" }
+            require(ExactDexClassNamePolicy.allows(className)) { "Class must be a valid exact target class name" }
             require(
                 methodName == "<init>" ||
                     methodName.matches(Regex("[A-Za-z_$][A-Za-z0-9_$]{0,127}"))

@@ -24,8 +24,164 @@ internal object PendingAttachmentOverride {
         Collections.synchronizedMap(IdentityHashMap<Any, Long>())
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
+        hookConversationAttachmentFlow(framework, classLoader, events)
         hookPreparationMethods(framework, classLoader, events)
         hookCoroutineBoundaries(framework, classLoader, events)
+        hookConversationCoordinatorContinuation(framework, classLoader, events)
+    }
+
+    /**
+     * High-level Conversation attachment coordinator.
+     * DEX: Ly0v.j1(K1o0, cn90, Continuation) calls Ljvu0.d at PC 0x1c0.
+     */
+    private fun hookConversationAttachmentFlow(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("y0v")
+            val modelType = classLoader.loadClass("k1o0")
+            val sourceType = classLoader.loadClass("cn90")
+            val continuationType = classLoader.loadClass("qiu")
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == "j1" &&
+                    it.parameterTypes.contentEquals(arrayOf(modelType, sourceType, continuationType)) &&
+                    it.returnType == Any::class.java
+            } ?: error("y0v.j1(k1o0,cn90,qiu) not found")
+            framework.hook(method)
+                .setId("dsh.hook.pending-attachment.conversation-coordinator")
+                .intercept { chain ->
+                    val previousOperation = activeOperation.get()
+                    val operationId = previousOperation ?: operationSequence.incrementAndGet()
+                    activeOperation.set(operationId)
+                    val model = chain.getArg(0)
+                    val source = chain.getArg(1) as? Enum<*>
+                    val detail = "operationId=$operationId" +
+                        ";modelId=${identity(model)}" +
+                        ";modelListK0=${collectionSize(readField(model, "K0"))}" +
+                        ";modelSetL0=${collectionSize(readField(model, "L0"))}" +
+                        ";source=${source?.name ?: "unknown"}"
+                    events.recordSystemEvent(
+                        "builtin.pending-attachment-conversation-flow",
+                        owner.name,
+                        method.name,
+                        "$detail;phase=enter"
+                    )
+                    try {
+                        val result = chain.proceed()
+                        events.recordSystemEvent(
+                            "builtin.pending-attachment-conversation-flow",
+                            owner.name,
+                            method.name,
+                            "$detail;phase=returned;resultType=${result?.javaClass?.name ?: "void"}"
+                        )
+                        result
+                    } catch (failure: Throwable) {
+                        events.recordSystemEvent(
+                            "builtin.pending-attachment-conversation-flow",
+                            owner.name,
+                            method.name,
+                            "$detail;phase=threw;errorClass=${failure.javaClass.name.take(120)}"
+                        )
+                        throw failure
+                    } finally {
+                        if (previousOperation == null) activeOperation.remove()
+                        else activeOperation.set(previousOperation)
+                    }
+                }
+            ModuleLogger.i("Pending attachment Conversation coordinator observer installed")
+        }.onFailure {
+            ModuleLogger.w("Pending attachment Conversation coordinator unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * The high-level j1 coroutine owns Ly0v (runtime y0v) rather than Ljvu0.
+     * Its continuation carries the same operation ID across dispatcher resumes.
+     */
+    private fun hookConversationCoordinatorContinuation(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("e0v")
+            val parentType = classLoader.loadClass("y0v")
+            val continuationType = classLoader.loadClass("qiu")
+            val constructor = owner.declaredConstructors.firstOrNull {
+                it.parameterTypes.contentEquals(arrayOf(parentType, continuationType))
+            } ?: error("e0v.<init>(y0v,qiu) not found")
+            framework.hook(constructor)
+                .setId("dsh.hook.pending-attachment.coordinator-coroutine-create")
+                .intercept { chain ->
+                    val result = chain.proceed()
+                    val continuation = chain.getThisObject()
+                    val operationId = activeOperation.get()
+                    if (continuation != null && operationId != null) {
+                        remember(coroutineOperations, continuation, operationId)
+                    }
+                    events.recordSystemEvent(
+                        "builtin.pending-attachment-conversation-coroutine",
+                        owner.name,
+                        "<init>",
+                        "operationId=${operationId ?: "untracked"}" +
+                            ";continuationId=${identity(continuation)}" +
+                            ";parentId=${identity(readField(continuation, "u"))}"
+                    )
+                    result
+                }
+
+            val invokeSuspend = owner.declaredMethods.firstOrNull {
+                it.name == "invokeSuspend" &&
+                    it.parameterTypes.contentEquals(arrayOf(Any::class.java))
+            } ?: error("e0v.invokeSuspend(Object) not found")
+            framework.hook(invokeSuspend)
+                .setId("dsh.hook.pending-attachment.coordinator-coroutine-resume")
+                .intercept { chain ->
+                    val continuation = chain.getThisObject()
+                    val operationId = lookup(coroutineOperations, continuation)
+                    val previousOperation = activeOperation.get()
+                    if (operationId != null) activeOperation.set(operationId)
+                    val label = readField(continuation, "v") as? Int ?: -1
+                    val modelId = identity(readField(continuation, "n"))
+                    val source = readField(continuation, "o") as? Enum<*>
+                    val prefix = "operationId=${operationId ?: "untracked"}" +
+                        ";continuationId=${identity(continuation)}" +
+                        ";parentId=${identity(readField(continuation, "u"))}" +
+                        ";label=$label;modelId=$modelId;source=${source?.name ?: "unknown"}"
+                    events.recordSystemEvent(
+                        "builtin.pending-attachment-conversation-coroutine",
+                        owner.name,
+                        "invokeSuspend",
+                        "$prefix;phase=enter"
+                    )
+                    try {
+                        val result = chain.proceed()
+                        events.recordSystemEvent(
+                            "builtin.pending-attachment-conversation-coroutine",
+                            owner.name,
+                            "invokeSuspend",
+                            "$prefix;phase=returned;resultType=${result?.javaClass?.name ?: "void"}"
+                        )
+                        result
+                    } catch (failure: Throwable) {
+                        events.recordSystemEvent(
+                            "builtin.pending-attachment-conversation-coroutine",
+                            owner.name,
+                            "invokeSuspend",
+                            "$prefix;phase=threw;errorClass=${failure.javaClass.name.take(120)}"
+                        )
+                        throw failure
+                    } finally {
+                        if (previousOperation == null) activeOperation.remove()
+                        else activeOperation.set(previousOperation)
+                    }
+                }
+            ModuleLogger.i("Pending attachment Conversation coordinator coroutine observer installed")
+        }.onFailure {
+            ModuleLogger.w("Pending attachment Conversation coordinator coroutine unavailable: ${it.javaClass.simpleName}")
+        }
     }
 
     private fun hookPreparationMethods(

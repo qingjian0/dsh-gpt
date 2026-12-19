@@ -540,3 +540,26 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 探针覆盖范围随之扩展为 `jvu0.d/e/f/h/b`；协程状态机扩展为 `xuu0/wuu0/yuu0/evu0/ivu0`。嵌套方法继承当前 ThreadLocal operationId，恢复协程时通过有界 identity map 恢复同一 operationId，减少一次准备流程被拆成多个无关事件的问题。
 
 新增事件仅记录请求对象 identity / class、模型 K0/L0 集合大小、输入 List 大小、Boolean / 整数参数、协程 label、结果容器 identity、异常类型和上传 step 枚举；不记录任何 URI、String 参数值、文件名或异常 message。
+## 25. 2026-12-20 Conversation 级附件协调器
+
+继续从 `Ljvu0.d` 反向定位到其上游调用者，确认 `Ly0v.j1(Lk1o0,Lcn90,Continuation):Object` 是一条 Conversation 级附件协调路径：
+
+    Ly0v.j1(K1o0, cn90, Continuation)
+      ├─ 读取 Ly0v.s2:Ljvu0（PendingAttachmentPreparationHandler）
+      ├─ 创建 Le0v(Ly0v, Continuation)
+      ├─ 在 coroutine 分支中检查会话/附件状态
+      └─ PC 0x1c0: Ljvu0.d(Ljku, cn90, Continuation)
+
+该方法的直接调用点包括 `Ly0v.n(Lk1o0,Lcn90,Continuation)` 和其自身 `Le0v.invokeSuspend` 状态机；因此将 `j1` 与 `jvu0.d` 关联，可以把 Conversation 操作、附件批量处理与异步恢复串为同一条事件链。
+
+`Lcn90` 是 Enum，`<clinit>` 中定义三个值：`UserRemove`、`UserStop`、`Superseded`。这些是操作来源/取消原因枚举标签，不是文件类型或上传状态；探针仅记录枚举 name。
+
+高层协程 `Le0v` 的字段为：`n:K1o0` 模型、`o:Lcn90` 来源、`p:Ljvu0` handler、`q/r:Boolean`、`s:int`、`t:Object`、`u:Ly0v` 父协调器、`v:int` label。运行时 binary names 为 `y0v` 与 `e0v`。
+
+本轮新增 `y0v.j1` 只读 Hook，并观察 `e0v.<init>(y0v,qiu)` 与 `e0v.invokeSuspend(Object)`：
+
+- `j1` 入口记录 operationId、K1o0 identity、K0/L0 容器数量和 cn90 enum name；记录原方法正常返回/异常类。
+- `e0v` continuation 构造时继承当前 operationId；恢复时重新设置 ThreadLocal，使后续进入 `jvu0.d` 的事件继承相同 operationId。
+- 不记录 K1o0 的任何 String 字段、URI、文件名、附件对象、消息内容或异常 message；不改变枚举、参数、协程返回值或取消行为。
+
+证据边界：`j1` 调用 `jvu0.d` 是 DEX 指令级已确认关系；具体哪些 UserRemove/UserStop/Superseded 操作对应用户界面中的移除、停止或被替代，需要真机事件及调用栈验证。

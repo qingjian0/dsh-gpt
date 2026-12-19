@@ -372,7 +372,7 @@ internal object PendingAttachmentOverride {
     ) {
         runCatching {
             val statusType = classLoader.loadClass(
-                "com.openai.protobuf_analytics_events.v1.ChatgptFileUploadStepStatus"
+                "protobuf_analytics_events.v1.ChatgptFileUploadStepStatus"
             )
             val method = owner.declaredMethods.firstOrNull {
                 it.name == "i" &&

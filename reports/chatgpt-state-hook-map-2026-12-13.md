@@ -563,3 +563,17 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 - 不记录 K1o0 的任何 String 字段、URI、文件名、附件对象、消息内容或异常 message；不改变枚举、参数、协程返回值或取消行为。
 
 证据边界：`j1` 调用 `jvu0.d` 是 DEX 指令级已确认关系；具体哪些 UserRemove/UserStop/Superseded 操作对应用户界面中的移除、停止或被替代，需要真机事件及调用栈验证。
+
+## 26. 2026-12-20 上传步骤状态枚举校验
+
+进一步读取 `ChatgptFileUploadStepStatus.<clinit>`，确认实际 binary class 为 `protobuf_analytics_events.v1.ChatgptFileUploadStepStatus`（DEX descriptor `Lprotobuf_analytics_events/v1/ChatgptFileUploadStepStatus;`，不是 `com.openai.protobuf_analytics_events.v1...`）。
+
+枚举值完整集合：
+
+- `CHATGPT_FILE_UPLOAD_STEP_STATUS_UNSPECIFIED`
+- `CHATGPT_FILE_UPLOAD_STEP_STATUS_STARTED`
+- `CHATGPT_FILE_UPLOAD_STEP_STATUS_SUCCEEDED`
+- `CHATGPT_FILE_UPLOAD_STEP_STATUS_FAILED`
+- `CHATGPT_FILE_UPLOAD_STEP_STATUS_CANCELLED`
+
+修正 `PendingAttachmentOverride` 的 ClassLoader binary name，避免 `jvu0.i` 上传状态 Hook 因包名多出 `com.openai` 而在运行时安装失败。状态事件仍只读取 enum.name、step 整数和 Throwable 类名，不记录 String 参数或异常文本。

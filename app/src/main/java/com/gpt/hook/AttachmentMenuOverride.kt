@@ -3,6 +3,7 @@ package com.gpt.hook
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -72,10 +73,11 @@ internal object AttachmentMenuOverride {
                         val intent = chain.getArg(0) as? Intent
                         val requestCode = chain.getArg(1) as? Int ?: -1
                         if (intent != null && isPickerIntent(intent)) {
-                            if (pickerRequests.add(requestCode) && pickerRequests.size > 128) {
+                            val firstLaunchForRequest = pickerRequests.add(requestCode)
+                            if (firstLaunchForRequest && pickerRequests.size > 128) {
                                 pickerRequests.firstOrNull { it != requestCode }?.let(pickerRequests::remove)
                             }
-                            events.recordSystemEvent(
+                            if (firstLaunchForRequest) events.recordSystemEvent(
                                 "builtin.attachment-picker-launch",
                                 Activity::class.java.name,
                                 "startActivityForResult",
@@ -136,8 +138,8 @@ internal object AttachmentMenuOverride {
             Intent.ACTION_GET_CONTENT,
             Intent.ACTION_OPEN_DOCUMENT,
             Intent.ACTION_PICK,
-            Intent.ACTION_IMAGE_CAPTURE,
-            Intent.ACTION_VIDEO_CAPTURE,
+            MediaStore.ACTION_IMAGE_CAPTURE,
+            MediaStore.ACTION_VIDEO_CAPTURE,
             Intent.ACTION_CREATE_DOCUMENT
         ) || component.contains("picker", ignoreCase = true) ||
             type.startsWith("image/") || type.startsWith("video/") ||

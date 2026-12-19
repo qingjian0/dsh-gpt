@@ -42,7 +42,7 @@ internal object FilePickerOverride {
             return
         }
 
-        listOf("Lne90", "Lp33").forEach { className ->
+        listOf("ne90", "p33").forEach { className ->
             runCatching {
                 val owner = classLoader.loadClass(className)
                 listOf("pickFiles", "createEmbeddedPicker", "createRecentPhotoPicker").forEach methodLoop@{ methodName ->
@@ -124,7 +124,7 @@ internal object FilePickerOverride {
 
     private fun hookCompletionAdapter(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         runCatching {
-            val owner = classLoader.loadClass("Lle90")
+            val owner = classLoader.loadClass("le90")
             val failureType = classLoader.loadClass("com.openai.valdi.filepicker.FilePickerFailure")
             val methods = listOf(
                 owner.declaredMethods.firstOrNull {
@@ -178,18 +178,18 @@ internal object FilePickerOverride {
 
     private fun hookEmbeddedSession(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         hookSessionActions(
-            framework, classLoader, events, "Lda70", "builtin.embedded-media-picker",
+            framework, classLoader, events, "da70", "builtin.embedded-media-picker",
             listOf("cancel", "capture", "confirm", "showAllPhotos", "switchCamera", "toggleFlash")
         )
-        hookSessionState(framework, classLoader, events, "Lda70", "builtin.embedded-media-picker")
+        hookSessionState(framework, classLoader, events, "da70", "builtin.embedded-media-picker")
     }
 
     private fun hookRecentSession(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
         hookSessionActions(
-            framework, classLoader, events, "Lrd01", "builtin.recent-photo-picker",
+            framework, classLoader, events, "rd01", "builtin.recent-photo-picker",
             listOf("cancel", "select")
         )
-        hookSessionState(framework, classLoader, events, "Lrd01", "builtin.recent-photo-picker")
+        hookSessionState(framework, classLoader, events, "rd01", "builtin.recent-photo-picker")
     }
 
     private fun hookSessionActions(

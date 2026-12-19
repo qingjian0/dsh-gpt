@@ -29,6 +29,7 @@ object SendControlOverride {
         hookConversationComposerFunctionGate(framework, classLoader, events)
         hookConversationComposerValidationGate(framework, classLoader, events)
         hookConversationComposerStateCopy(framework, classLoader, events)
+        hookConversationAttachmentLimits(framework, classLoader, events)
     }
 
     private fun hookComposeSendButton(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -375,6 +376,68 @@ object SendControlOverride {
         }
     }
 
+    /**
+     * DEX-confirmed Lnws attachment capacity/count probes.
+     * Q() evaluates attachment collection constraints; D() returns an
+     * attachment-derived count. Preserve both original return values.
+     */
+    private fun hookConversationAttachmentLimits(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("Lnws")
+            val capacity = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "Q" && candidate.parameterTypes.isEmpty() &&
+                    candidate.returnType == Boolean::class.javaPrimitiveType &&
+                    !java.lang.reflect.Modifier.isStatic(candidate.modifiers)
+            } ?: error("Lnws.Q()Z not found")
+            val count = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "D" && candidate.parameterTypes.isEmpty() &&
+                    candidate.returnType == Int::class.javaPrimitiveType &&
+                    !java.lang.reflect.Modifier.isStatic(candidate.modifiers)
+            } ?: error("Lnws.D()I not found")
+
+            framework.hook(capacity)
+                .setId("dsh.hook.conversation-attachment-capacity-observe")
+                .intercept { chain ->
+                    val model = chain.getThisObject()
+                    val original = chain.proceed()
+                    val store = readFieldValue(model, "k")
+                    val attachments = readFieldValue(store, "g") as? Map<*, *>
+                    val detail = "result=${original as? Boolean ?: "unknown"}" +
+                        ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";attachmentCount=${attachments?.size ?: -1}" +
+                        ";w=${readFieldValue(model, "w") ?: "unknown"}" +
+                        ";F=${readFieldValue(model, "F") ?: "unknown"}" +
+                        ";G=${readFieldValue(model, "G") ?: "unknown"}" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=attachment_capacity_predicate"
+                    recordConversationState(events, owner.name, "Q.attachment-capacity", detail)
+                    original
+                }
+
+            framework.hook(count)
+                .setId("dsh.hook.conversation-attachment-count-observe")
+                .intercept { chain ->
+                    val model = chain.getThisObject()
+                    val original = chain.proceed()
+                    val store = readFieldValue(model, "k")
+                    val attachments = readFieldValue(store, "g") as? Map<*, *>
+                    val detail = "result=${original as? Number ?: "unknown"}" +
+                        ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";attachmentMapSize=${attachments?.size ?: -1}" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=attachment_derived_count"
+                    recordConversationState(events, owner.name, "D.attachment-count", detail)
+                    original
+                }
+            ModuleLogger.i("Conversation attachment capacity/count observers installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation attachment limit observers unavailable: ${it.javaClass.simpleName}")
+        }
+    }
     private fun readFieldValue(receiver: Any?, fieldName: String): Any? {
         var current = receiver?.javaClass
         while (current != null && current != Any::class.java) {

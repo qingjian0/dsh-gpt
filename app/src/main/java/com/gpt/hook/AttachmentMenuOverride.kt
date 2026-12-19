@@ -72,29 +72,35 @@ internal object AttachmentMenuOverride {
                     .intercept { chain ->
                         val intent = chain.getArg(0) as? Intent
                         val requestCode = chain.getArg(1) as? Int ?: -1
-                        if (intent != null && isPickerIntent(intent)) {
-                            val firstLaunchForRequest = pickerRequests.add(requestCode)
-                            if (firstLaunchForRequest && pickerRequests.size > 128) {
+                        val firstLaunchForRequest = intent != null && isPickerIntent(intent) &&
+                            pickerRequests.add(requestCode)
+                        if (firstLaunchForRequest) {
+                            if (pickerRequests.size > 128) {
                                 pickerRequests.firstOrNull { it != requestCode }?.let(pickerRequests::remove)
                             }
-                            if (firstLaunchForRequest) events.recordSystemEvent(
+                            events.recordSystemEvent(
                                 "builtin.attachment-picker-launch",
                                 Activity::class.java.name,
                                 "startActivityForResult",
-                                "requestCode=$requestCode;action=${intent.action ?: "none"}" +
-                                    ";type=${intent.type ?: "none"}" +
-                                    ";component=${intent.component?.className ?: "implicit"}" +
-                                    ";package=${intent.`package` ?: "none"}"
+                                "requestCode=$requestCode;action=${intent?.action ?: "none"}" +
+                                    ";type=${intent?.type ?: "none"}" +
+                                    ";component=${intent?.component?.className ?: "implicit"}" +
+                                    ";package=${intent?.`package` ?: "none"}"
                             )
                         }
-                        chain.proceed()
+                        try {
+                            chain.proceed()
+                        } catch (failure: Throwable) {
+                            if (firstLaunchForRequest) pickerRequests.remove(requestCode)
+                            throw failure
+                        }
                     }
             }.onFailure {
                 ModuleLogger.w("Attachment picker launch observer unavailable: ${it.javaClass.simpleName}")
             }
         }
 
-        runCatching {
+        val registryInstalled = runCatching {
             val registry = classLoader.loadClass("androidx.activity.result.ActivityResultRegistry")
             val dispatch = registry.declaredMethods.firstOrNull { method ->
                 method.name == "dispatchResult" &&
@@ -109,7 +115,20 @@ internal object AttachmentMenuOverride {
                     val resultCode = chain.getArg(1) as? Int ?: Int.MIN_VALUE
                     val intent = chain.getArg(2) as? Intent
                     val tracked = pickerRequests.remove(requestCode)
-                    val result = chain.proceed()
+                    val result = try {
+                        chain.proceed()
+                    } catch (failure: Throwable) {
+                        if (tracked) {
+                            events.recordSystemEvent(
+                                "builtin.attachment-picker-result",
+                                registry.name,
+                                "dispatchResult",
+                                "requestCode=$requestCode;resultCode=$resultCode;delivery=threw" +
+                                    ";errorClass=${failure.javaClass.name.take(120)}"
+                            )
+                        }
+                        throw failure
+                    }
                     if (tracked) {
                         events.recordSystemEvent(
                             "builtin.attachment-picker-result",
@@ -125,11 +144,74 @@ internal object AttachmentMenuOverride {
                     result
                 }
             ModuleLogger.i("Attachment picker Activity Result observer installed")
+            true
         }.onFailure {
-            ModuleLogger.w("Attachment picker result observer unavailable: ${it.javaClass.simpleName}")
+            ModuleLogger.w("Attachment picker registry observer unavailable: ${it.javaClass.simpleName}")
+        }.getOrDefault(false)
+
+        if (!registryInstalled) {
+            hookLegacyActivityResult(framework, classLoader, events)
         }
     }
 
+    /**
+     * Fallback for AndroidX ComponentActivity / legacy Activity result callbacks.
+     * Installed only when ActivityResultRegistry.dispatchResult could not be hooked.
+     */
+    private fun hookLegacyActivityResult(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = runCatching {
+                classLoader.loadClass("androidx.activity.ComponentActivity")
+            }.getOrElse { Activity::class.java }
+            val resultMethod = owner.declaredMethods.firstOrNull { method ->
+                method.name == "onActivityResult" &&
+                    method.parameterTypes.contentEquals(
+                        arrayOf(Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, Intent::class.java)
+                    )
+            } ?: error("${owner.name}.onActivityResult(int,int,Intent) not found")
+            framework.hook(resultMethod)
+                .setId("dsh.hook.attachment-picker.legacy-result")
+                .intercept { chain ->
+                    val requestCode = chain.getArg(0) as? Int ?: -1
+                    val resultCode = chain.getArg(1) as? Int ?: Int.MIN_VALUE
+                    val intent = chain.getArg(2) as? Intent
+                    val tracked = pickerRequests.remove(requestCode)
+                    val result = try {
+                        chain.proceed()
+                    } catch (failure: Throwable) {
+                        if (tracked) {
+                            events.recordSystemEvent(
+                                "builtin.attachment-picker-result",
+                                owner.name,
+                                "onActivityResult",
+                                "requestCode=$requestCode;resultCode=$resultCode;delivery=threw" +
+                                    ";errorClass=${failure.javaClass.name.take(120)}"
+                            )
+                        }
+                        throw failure
+                    }
+                    if (tracked) {
+                        events.recordSystemEvent(
+                            "builtin.attachment-picker-result",
+                            owner.name,
+                            "onActivityResult",
+                            "requestCode=$requestCode;resultCode=$resultCode" +
+                                ";action=${intent?.action ?: "none"}" +
+                                ";type=${intent?.type ?: "none"}" +
+                                ";dataPresent=${intent?.data != null};delivery=returned"
+                        )
+                    }
+                    result
+                }
+            ModuleLogger.i("Legacy Activity result observer installed: ${owner.name}")
+        }.onFailure {
+            ModuleLogger.w("Legacy Activity result observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
     private fun isPickerIntent(intent: Intent): Boolean {
         val action = intent.action.orEmpty()
         val type = intent.type.orEmpty()

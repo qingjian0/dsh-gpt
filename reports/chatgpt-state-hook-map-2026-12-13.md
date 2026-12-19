@@ -375,3 +375,14 @@ Lgjv 的七个实例字段中，i 类型为 Lnws。copy 方法按 bit mask 决�
 - Lz0x.t <- Lgjv.i 是已确认的构造参数来源链。
 - Lgjv.i 与 Lcjh0.f 的 Lnws 是否同一对象，以及哪些 reducer event 会令第一道 Function0 gate 改变，仍需真机连续事件身份对照。
 - Lcrs.w 继续按分支选择器解释，不等同于按钮 enabled；Lcrs.s 是附件集合/类型约束。
+## 17. 2026-12-19 附件菜单异步动作分发观察范围
+
+Valdi 的命名组件函数入口仍为 NativeBridge.callJSFunction(long,long,String,Object[])。在原有 select / hold / pick / camera / photo / file / capture / paste 关键词之外，新增以下动作词过滤：
+dismiss / return / complete / back / resolve / dispatch / cancel / begin / consume / adopt / accept / remove / acquisition / open / close。
+
+此扩展用于覆盖菜单选择之后的回到 Composer、菜单关闭、附件 acquisition 开始/取消、附件消费/接收/移除等后续函数边界。事件仍只记录函数名、参数数量和可同步关联的点击上下文；不序列化 Object[] 参数，不记录 callback handle 数值，也不改动菜单状态或 Picker 行为。
+
+关联边界保持不变：
+- same_thread_click_scope 只说明命名分发发生在被观察到的同步 Android click 调用范围内。
+- origin=none 不证明 callback 无来源；异步排队、主线程切换或 native dispatcher 路径仍需通过调用栈与后续 Composer/attachment 状态变化进行关联。
+- 观察到函数入口不代表 Camera / Photos / Files 系统 Picker 已打开或附件已被接纳；业务闭环仍以实际 acquisition 结果和模型状态变化为判据。

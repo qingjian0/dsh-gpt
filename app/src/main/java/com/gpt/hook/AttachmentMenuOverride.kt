@@ -1,5 +1,8 @@
 package com.gpt.hook
 
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -34,6 +37,7 @@ internal object AttachmentMenuOverride {
     )
 
     private val reported = ConcurrentHashMap.newKeySet<String>()
+    private val pickerRequests = ConcurrentHashMap.newKeySet<Int>()
     private val reportedViews = Collections.synchronizedMap(WeakHashMap<View, String>())
 
     fun install(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -41,8 +45,105 @@ internal object AttachmentMenuOverride {
         hookComposeClickables(framework, classLoader, events, "androidx.compose.foundation.CombinedClickableKt", "combinedClickable")
         hookViewSetter(framework, events, "setEnabled", "dsh.hook.attachment-menu.view-enabled")
         hookViewSetter(framework, events, "setClickable", "dsh.hook.attachment-menu.view-clickable")
+        hookPickerActivityBoundary(framework, classLoader, events)
     }
 
+    /**
+     * Observe Android picker launches and Activity Result delivery in the
+     * ChatGPT process. Record intent metadata only; never retain URI/data/extras.
+     */
+    private fun hookPickerActivityBoundary(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        val launchMethods = Activity::class.java.declaredMethods.filter { method ->
+            method.name == "startActivityForResult" &&
+                method.parameterTypes.firstOrNull() == Intent::class.java &&
+                method.parameterTypes.getOrNull(1) == Int::class.javaPrimitiveType &&
+                (method.parameterTypes.size == 2 ||
+                    (method.parameterTypes.size == 3 && method.parameterTypes[2] == Bundle::class.java))
+        }
+        launchMethods.forEachIndexed { index, method ->
+            runCatching {
+                framework.hook(method)
+                    .setId("dsh.hook.attachment-picker.launch.$index")
+                    .intercept { chain ->
+                        val intent = chain.getArg(0) as? Intent
+                        val requestCode = chain.getArg(1) as? Int ?: -1
+                        if (intent != null && isPickerIntent(intent)) {
+                            if (pickerRequests.add(requestCode) && pickerRequests.size > 128) {
+                                pickerRequests.clear()
+                                pickerRequests.add(requestCode)
+                            }
+                            events.recordSystemEvent(
+                                "builtin.attachment-picker-launch",
+                                Activity::class.java.name,
+                                "startActivityForResult",
+                                "requestCode=$requestCode;action=${intent.action ?: "none"}" +
+                                    ";type=${intent.type ?: "none"}" +
+                                    ";component=${intent.component?.className ?: "implicit"}" +
+                                    ";package=${intent.`package` ?: "none"}"
+                            )
+                        }
+                        chain.proceed()
+                    }
+            }.onFailure {
+                ModuleLogger.w("Attachment picker launch observer unavailable: ${it.javaClass.simpleName}")
+            }
+        }
+
+        runCatching {
+            val registry = classLoader.loadClass("androidx.activity.result.ActivityResultRegistry")
+            val dispatch = registry.declaredMethods.firstOrNull { method ->
+                method.name == "dispatchResult" &&
+                    method.parameterTypes.contentEquals(
+                        arrayOf(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Intent::class.java)
+                    ) && method.returnType == Boolean::class.javaPrimitiveType
+            } ?: error("ActivityResultRegistry.dispatchResult(int,int,Intent) not found")
+            framework.hook(dispatch)
+                .setId("dsh.hook.attachment-picker.result")
+                .intercept { chain ->
+                    val requestCode = chain.getArg(0) as? Int ?: -1
+                    val resultCode = chain.getArg(1) as? Int ?: Int.MIN_VALUE
+                    val intent = chain.getArg(2) as? Intent
+                    val tracked = pickerRequests.remove(requestCode)
+                    val result = chain.proceed()
+                    if (tracked) {
+                        events.recordSystemEvent(
+                            "builtin.attachment-picker-result",
+                            registry.name,
+                            "dispatchResult",
+                            "requestCode=$requestCode;resultCode=$resultCode" +
+                                ";action=${intent?.action ?: "none"}" +
+                                ";type=${intent?.type ?: "none"}" +
+                                ";dataPresent=${intent?.data != null}" +
+                                ";delivered=${result as? Boolean ?: "unknown"}"
+                        )
+                    }
+                    result
+                }
+            ModuleLogger.i("Attachment picker Activity Result observer installed")
+        }.onFailure {
+            ModuleLogger.w("Attachment picker result observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun isPickerIntent(intent: Intent): Boolean {
+        val action = intent.action.orEmpty()
+        val type = intent.type.orEmpty()
+        val component = intent.component?.className.orEmpty()
+        return action in setOf(
+            Intent.ACTION_GET_CONTENT,
+            Intent.ACTION_OPEN_DOCUMENT,
+            Intent.ACTION_PICK,
+            Intent.ACTION_IMAGE_CAPTURE,
+            Intent.ACTION_VIDEO_CAPTURE,
+            Intent.ACTION_CREATE_DOCUMENT
+        ) || component.contains("picker", ignoreCase = true) ||
+            type.startsWith("image/") || type.startsWith("video/") ||
+            type == "application/pdf"
+    }
     private fun hookComposeClickables(
         framework: XposedInterface,
         classLoader: ClassLoader,

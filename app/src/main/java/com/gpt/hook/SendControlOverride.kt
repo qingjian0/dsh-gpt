@@ -145,9 +145,9 @@ object SendControlOverride {
     }
 
     /**
-     * DEX cross-reference: Lcrs.w(Ljvp0,Ljvp0) is called from Lxps.invoke,
-     * whose callback path also emits the direct_send event. Observe the
-     * combined guard result without interpreting it as the final send state.
+     * DEX cross-reference: Lxps.invoke branches on Lcrs.w(Ljvp0,Ljvp0).
+     * False selects the Lcrs.x/direct_send callback route; true selects the
+     * Ld4f/Lvzn0.b route. Observe the branch selector, not button enabled state.
      */
     private fun hookConversationComposerGuard(
         framework: XposedInterface,
@@ -169,7 +169,7 @@ object SendControlOverride {
                     val result = original as? Boolean
                     val detail = "result=${result ?: "unknown"};parameterTypes=Ljvp0,Ljvp0" +
                         ";caller=" + appCallSite() +
-                        ";semantic=candidate_guard_not_final_enabled"
+                        ";semantic=composer_dispatch_branch_selector"
                     recordConversationState(events, target.name, "w.guard-result", detail)
                     original
                 }
@@ -202,7 +202,7 @@ object SendControlOverride {
                     val detail = "result=${result ?: "unknown"};modelType=${model?.javaClass?.name ?: "none"}" +
                         ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
                         ";caller=" + appCallSite() +
-                        ";semantic=model_predicate_not_final_enabled"
+                        ";semantic=attachment_composition_branch_condition"
                     recordConversationState(events, target.name, "s.model-predicate", detail)
                     original
                 }
@@ -249,7 +249,6 @@ object SendControlOverride {
                     val state = readFieldValue(model, "e0")
                     val detail = "result=${result ?: "unknown"}" +
                         ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
-                        ";validationResult=${readFieldValue(model, "I0") ?: "not_sampled"}" +
                         ";n0=${readFieldValue(model, "n0") ?: "unknown"}" +
                         ";metadataType=${metadata?.javaClass?.name ?: "none"}" +
                         ";metadataValuePresent=${metadataValue != null}" +

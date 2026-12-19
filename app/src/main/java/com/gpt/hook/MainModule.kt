@@ -74,6 +74,7 @@ class MainModule : XposedModule() {
         SendControlOverride.install(this, param.classLoader, eventBuffer)
         AttachmentMenuOverride.install(this, param.classLoader, eventBuffer)
         FilePickerOverride.install(this, param.classLoader, eventBuffer)
+        PendingAttachmentOverride.install(this, param.classLoader, eventBuffer)
         ValdiComposerOverride.install(this, param.classLoader, eventBuffer)
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)

@@ -505,3 +505,26 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 `BridgeObservable` 的 DEX 实现只暴露 `_subscribe: Function1`，`b()` 返回此订阅函数；本轮探针只记录 BridgeObservable 对象与状态引用 identity，不执行订阅、不包装回调、不读取用户选择。后续可从真实订阅端确认 phase 变化，并把 `Ready -> Importing -> Completed/Failed/Cancelled` 或 `Inline -> SystemPicker -> Completed/Failed/Cancelled` 与 `onFiles/onFailure`、Composer attachment state 对齐。
 
 静态边界：枚举存在不代表每条状态都会在目标设备出现；`Lne90` 未找到普通 DEX 构造点也不等于运行时必然创建它。当前最有判别力的运行时序列为：provider factory result class/id -> service entry -> session identity/phase emission -> completion callback -> Composer attachment model update。
+## 24. 2026-12-20 PendingAttachmentPreparationHandler 业务层
+
+通过 `Ljvu0.<init>` 内的固定日志 tag `PendingAttachmentPreparationHandler` 定位到附件准备处理器（运行时类名 `jvu0`）。其主要字段和方法包含：
+
+- `d:Lkn90;`，`Lkn90` 构造器的日志 tag 为 `FileUploadManager`，是注入的上传管理器依赖。
+- `h(K1o0,Continuation)`：处理恢复的 pending attachment；代码中存在 `Unable to read restored pending attachment` 错误分支，并访问模型字段 `K1o0.K0`（List）与 `K1o0.L0`（Set）。
+- `g(String,Set)`：对 URI / 恢复文件执行分组与权限处理；代码调用 `Context.checkUriPermission`，并读取内容 URI 的权限状态。String 参数可能是标识，探针不记录其值。
+- `f(K1o0,List,boolean,Continuation)`：协程式附件处理路径，调用 `h` 并构造 `hvu0` / `dvu0` 等异步工作对象。
+- `e(K1o0,List,List,String,int,boolean,Continuation)`：更高层协程路径，委托 `f` 并处理完成/失败结果；String 参数不纳入探针。
+- `i(String,int,ChatgptFileUploadStepStatus,Throwable)`：上传步骤状态事件入口；探针只记录整数 step、枚举 name 和异常类名，不记录 String 参数或异常 message。
+
+本轮新增 `PendingAttachmentOverride`：
+
+1. 在 `jvu0.e/f/h` 方法进入与返回时记录 operationId、模型 identity、`K0` 列表数量、`L0` 集合数量、显式 List 数量、整数与 Boolean 参数；不序列化列表/集合元素。
+2. 在 `jvu0.g` 记录恢复权限集合数量，省略 String 参数。
+3. 在 `jvu0.i` 记录上传 step、状态枚举及异常类型，省略 String 参数和异常 message。
+4. 针对 `Lyuu0`、`Levu0`、`Livu0` 协程 Continuation 记录创建与 `invokeSuspend` 恢复边界，使用有界 identity map 关联 operationId、Continuation、父处理器身份、协程 label 和模型身份。
+
+链路解释：
+
+- `onFiles(List)` 是 Picker 完成回调边界；`jvu0.e/f/h` 是 pending attachment 恢复/准备处理边界；`ChatgptFileUploadStepStatus` 是上传过程状态观测入口。三者可通过 operationId、模型 identity 和事件顺序交叉定位，但当前没有证据证明某个单独 `jvu0` 方法等价于 Composer 的 `submitEnabled`。
+- 此探针不拦截或替换上传请求，不读取 `Uri`、文件名、文件内容、提示词或异常 message，也不改写协程结果。
+- CI 编译通过后仍需真机日志验证是否在附件选择后命中这些方法；之后再把 `jvu0` 处理结果与 `composerAttachmentState`、Composer tray 更新、发送按钮可用状态关联。

@@ -26,6 +26,8 @@ object SendControlOverride {
         hookConversationComposerLayout(framework, classLoader, events)
         hookConversationComposerGuard(framework, classLoader, events)
         hookConversationComposerModelPredicate(framework, classLoader, events)
+        hookConversationComposerFunctionGate(framework, classLoader, events)
+        hookConversationComposerValidationGate(framework, classLoader, events)
     }
 
     private fun hookComposeSendButton(framework: XposedInterface, classLoader: ClassLoader, events: EventBuffer) {
@@ -208,6 +210,124 @@ object SendControlOverride {
         }.onFailure {
             ModuleLogger.w("Conversation Composer model-predicate observer unavailable: ${it.javaClass.simpleName}")
         }
+    }
+
+
+    /**
+     * DEX-confirmed first half of Lcrs.w: the Function0<Boolean> gate calls
+     * Lljy.B(Lz0x). Record its result and the exact scalar/shape predicates
+     * read by that method; never retain the validation string or model content.
+     */
+    private fun hookConversationComposerFunctionGate(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("Lljy")
+            val modelClass = classLoader.loadClass("Lz0x")
+            val specialModeClass = classLoader.loadClass("Lznw")
+            val stateClass = classLoader.loadClass("Lps7")
+            val defaultState = stateClass.getDeclaredField("e").apply { isAccessible = true }.get(null)
+            val method = owner.declaredMethods.firstOrNull { candidate ->
+                candidate.name == "B" &&
+                    java.lang.reflect.Modifier.isStatic(candidate.modifiers) &&
+                    candidate.parameterTypes.contentEquals(arrayOf(modelClass)) &&
+                    candidate.returnType == Boolean::class.javaPrimitiveType
+            } ?: error("Conversation Function0 gate Lljy.B(Lz0x) not found")
+
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-function-gate-observe")
+                .intercept { chain ->
+                    val model = chain.getArg(0)
+                    val original = chain.proceed()
+                    val result = original as? Boolean
+                    val composer = readFieldValue(model, "t")
+                    val metadata = readFieldValue(composer, "Y")
+                    val metadataValue = readFieldValue(metadata, "v")
+                    val mode = readFieldValue(model, "Z")
+                    val state = readFieldValue(model, "e0")
+                    val detail = "result=${result ?: "unknown"}" +
+                        ";modelId=${model?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";validationResult=${readFieldValue(model, "I0") ?: "not_sampled"}" +
+                        ";n0=${readFieldValue(model, "n0") ?: "unknown"}" +
+                        ";metadataType=${metadata?.javaClass?.name ?: "none"}" +
+                        ";metadataValuePresent=${metadataValue != null}" +
+                        ";composerK0=${readFieldValue(composer, "k0") ?: "unknown"}" +
+                        ";modeType=${mode?.javaClass?.name ?: "none"}" +
+                        ";modeIsLznw=${mode != null && specialModeClass.isInstance(mode)}" +
+                        ";stateType=${state?.javaClass?.name ?: "none"}" +
+                        ";stateMatchesLps7e=${state != null && state === defaultState}" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=first_function0_gate"
+                    recordConversationState(events, owner.name, "B.function-gate-result", detail)
+                    original
+                }
+            ModuleLogger.i("Conversation Composer Function0 gate observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation Composer Function0 gate observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Lz0x.I0() delegates to La9t.G(Lh2v), whose DEX checks list entries for
+     * the misalignment_policy_violation marker. Record only list size and the
+     * Boolean result, not item strings or payloads.
+     */
+    private fun hookConversationComposerValidationGate(
+        framework: XposedInterface,
+        classLoader: ClassLoader,
+        events: EventBuffer
+    ) {
+        runCatching {
+            val owner = classLoader.loadClass("Lz0x")
+            val method = owner.declaredMethods.firstOrNull {
+                it.name == "I0" && it.parameterTypes.isEmpty() &&
+                    it.returnType == Boolean::class.javaPrimitiveType
+            } ?: error("Conversation validation gate Lz0x.I0() not found")
+            framework.hook(method)
+                .setId("dsh.hook.conversation-composer-validation-gate-observe")
+                .intercept { chain ->
+                    val model = chain.getThisObject()
+                    val original = chain.proceed()
+                    val result = original as? Boolean
+                    val composer = readFieldValue(model, "t")
+                    val validation = readFieldValue(composer, "l")
+                    val items = readFieldValue(validation, "c")
+                    val itemCount = when (items) {
+                        is Collection<*> -> items.size
+                        else -> -1
+                    }
+                    val detail = "result=${result ?: "unknown"}" +
+                        ";modelId=${System.identityHashCode(model)}" +
+                        ";composerId=${composer?.let { System.identityHashCode(it) } ?: 0}" +
+                        ";validationType=${validation?.javaClass?.name ?: "none"}" +
+                        ";validationItems=$itemCount" +
+                        ";caller=" + appCallSite() +
+                        ";semantic=misalignment_policy_validation_candidate"
+                    recordConversationState(events, owner.name, "I0.validation-result", detail)
+                    original
+                }
+            ModuleLogger.i("Conversation Composer validation gate observer installed")
+        }.onFailure {
+            ModuleLogger.w("Conversation Composer validation gate observer unavailable: ${it.javaClass.simpleName}")
+        }
+    }
+
+    private fun readFieldValue(receiver: Any?, fieldName: String): Any? {
+        var current = receiver?.javaClass
+        while (current != null && current != Any::class.java) {
+            val owner = current
+            val field = runCatching { owner.getDeclaredField(fieldName) }.getOrNull()
+            if (field != null) {
+                return runCatching {
+                    field.isAccessible = true
+                    field.get(receiver)
+                }.getOrNull()
+            }
+            current = owner.superclass
+        }
+        return null
     }
 
     private fun recordConversationState(

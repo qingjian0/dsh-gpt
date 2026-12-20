@@ -79,3 +79,5 @@ jobs:
           name: dsh-gpt-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+# Rust native ARM64 bootstrap validation is part of this branch's acceptance gate.

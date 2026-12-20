@@ -37,30 +37,41 @@ internal object FilePickerOverride {
         classLoader: ClassLoader,
         events: EventBuffer
     ) {
-        runCatching {
-            val owner = classLoader.loadClass("me90")
-            val serviceType = classLoader.loadClass("com.openai.valdi.filepicker.FilePickerService")
-            val method = owner.declaredMethods.firstOrNull {
-                it.name == "createFilePickerService" &&
-                    it.parameterTypes.isEmpty() &&
-                    it.returnType == serviceType
-            } ?: error("me90.createFilePickerService() not found")
-            framework.hook(method)
-                .setId("dsh.hook.file-picker.provider-factory")
-                .intercept { chain ->
-                    val result = chain.proceed()
-                    events.recordSystemEvent(
-                        "builtin.file-picker-provider-factory",
-                        owner.name,
-                        method.name,
-                        "resultType=${result?.javaClass?.name ?: "none"}" +
-                            ";resultId=${result?.let { System.identityHashCode(it) } ?: 0}"
-                    )
-                    result
-                }
-            ModuleLogger.i("File picker provider-factory observer installed")
-        }.onFailure {
-            ModuleLogger.w("File picker provider-factory observer unavailable: ${it.javaClass.simpleName}")
+        val serviceType = runCatching {
+            classLoader.loadClass("com.openai.valdi.filepicker.FilePickerService")
+        }.getOrElse {
+            ModuleLogger.w("File picker service interface unavailable: ${it.javaClass.simpleName}")
+            return
+        }
+        // DEX contains three independent Native Module provider factories:
+        // me90 (concrete Lp33), a2q0 (Function0-backed provider), and y1q0 (native).
+        // Observe each exact factory so runtime selection is measured, not assumed.
+        listOf("me90", "a2q0", "y1q0").forEach { className ->
+            runCatching {
+                val owner = classLoader.loadClass(className)
+                val method = owner.declaredMethods.firstOrNull {
+                    it.name == "createFilePickerService" &&
+                        it.parameterTypes.isEmpty() &&
+                        it.returnType == serviceType
+                } ?: error("$className.createFilePickerService() not found")
+                framework.hook(method)
+                    .setId("dsh.hook.file-picker.provider-factory.$className")
+                    .intercept { chain ->
+                        val result = chain.proceed()
+                        events.recordSystemEvent(
+                            "builtin.file-picker-provider-factory",
+                            owner.name,
+                            method.name,
+                            "providerFactory=$className" +
+                                ";resultType=${result?.javaClass?.name ?: "none"}" +
+                                ";resultId=${result?.let { System.identityHashCode(it) } ?: 0}"
+                        )
+                        result
+                    }
+                ModuleLogger.i("File picker provider-factory observer installed: $className")
+            }.onFailure {
+                ModuleLogger.w("File picker provider-factory observer unavailable: $className (${it.javaClass.simpleName})")
+            }
         }
     }
 

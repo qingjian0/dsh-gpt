@@ -4,7 +4,10 @@
 //! It intentionally does not install target hooks yet; hook registration is
 //! added only after the ABI bootstrap is validated on an ARM64 device.
 
-mod event_buffer;\npub use event_buffer::{Event, EventBuffer};\n\nuse core::ffi::{c_char, c_void};
+mod event_buffer;
+pub use event_buffer::{Event, EventBuffer};
+
+use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicU32, Ordering};
 use std::sync::OnceLock;
 

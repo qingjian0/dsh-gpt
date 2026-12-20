@@ -16,7 +16,9 @@ class EventBuffer(
         val methodName: String,
         val signature: String,
         val elapsedNanos: Long,
-        val errorType: String?
+        val errorType: String?,
+        /** Monotonic capture clock; comparable across async callbacks in this process. */
+        val capturedAtElapsedNanos: Long = System.nanoTime()
     )
 
     private val sequence = AtomicLong()
@@ -70,6 +72,7 @@ class EventBuffer(
                 .put("methodName", event.methodName)
                 .put("signature", event.signature)
                 .put("elapsedNanos", event.elapsedNanos)
+                .put("capturedAtElapsedNanos", event.capturedAtElapsedNanos)
                 .put("errorType", event.errorType ?: JSONObject.NULL))
         }
         return JSONObject().put("schemaVersion", 1)

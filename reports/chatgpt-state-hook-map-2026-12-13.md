@@ -592,3 +592,34 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 本轮只增加工厂选择观测，不推断三个工厂的调用优先级，也不把静态存在等同于运行时执行。若 Native 工厂无法被当前 Hook 框架拦截，会单独记录安装失败；其余工厂仍独立安装，不互相阻断。
 
 下一项验证：在真机上观察三个工厂的命中次数及实际返回类，随后以实际返回 Provider 的类名反向选择对应 `pickFiles` / Session 方法探针。
+
+
+## 28. 2026-12-20 动态追踪闭环：单调时钟与静态路径引导
+
+本轮对照近期 Android 动态分析研究，确定现有探针的关键缺口不是缺少更多 Hook 点，而是异步事件缺少统一、可比较的采集时间，导致 Picker、Completion、PendingAttachment、Coroutine 和 Composer 状态难以按真实先后关系重建。
+
+研究依据：
+
+- **XTrace（2025-12）**提出基于 ART instrumentation 的低侵入动态追踪，强调运行时稳定性和方法级开销；本项目继续以只读观察和有界事件缓冲为原则，不把高密度全量 Hook 当作默认方案。论文：https://arxiv.org/abs/2512.21555
+- **GAPS（2025-11）**将静态调用图反向路径合成与动态交互结合，核心价值是从目标方法反向求可达路径，再用实际交互验证；这为下一步 Picker Provider 到 Completion 的触发序列提供了研究方法。论文：https://arxiv.org/abs/2511.23213
+- **Scaling Android Hooking（ICISSP 2026）**比较 Frida 与 Xposed/LSPosed 的大规模拦截成本，指出事件采集、过滤、序列化和传输是规模化追踪的重要开销来源。论文：https://www.scitepress.org/publishedPapers/2026/143195/pdf/index.html
+
+### 本轮实现
+
+EventBuffer.Event 新增 capturedAtElapsedNanos，默认由 System.nanoTime() 采集，并在报告 JSON 中输出同名字段：
+
+1. 保留既有 sequence 作为缓冲区严格递增序号。
+2. 新增单调时钟，跨协程恢复、异步回调和线程切换时可比较事件采集先后；不受系统墙上时钟校时影响。
+3. 原有 elapsedNanos 继续表示动态 Hook 执行耗时，不改变语义。
+4. JSON schemaVersion 保持 1，仅增加可选字段，旧消费者可忽略新字段。
+5. 新增 JVM 单测覆盖单调时间、JSON 输出兼容和容量上限保留最新事件。
+
+### 下一阶段：GAPS-inspired 路径驱动验证
+
+- 从目标事件（例如 FilePickerCompletion.onFiles）反向遍历 DEX 调用者、构造器注入点和 Provider 工厂。
+- 每条候选路径生成可执行的 UI 操作序列及精确 Hook 命中判据。
+- 运行时以 capturedAtElapsedNanos + 对象 identity + operation/model/session identity 关联事件。
+- 只有观察到完整的 factory → service → completion → attachment preparation → Composer state 序列，才将该路径标记为动态确认。
+- 失败路径保留缺失边界与触发条件，反向更新静态候选队列；不以单点 Hook 命中代替端到端验收。
+
+证据状态：本轮代码增加了可排序的单调采集时间字段；JVM/Release CI 结果待新提交运行。真机端到端链路仍待设备事件日志验证。

@@ -16,7 +16,9 @@ class EventBuffer(
         val methodName: String,
         val signature: String,
         val elapsedNanos: Long,
-        val errorType: String?
+        val errorType: String?,
+        /** Monotonic capture clock; comparable across async callbacks in this process. */
+        val capturedAtElapsedNanos: Long = System.nanoTime()
     )
 
     private val sequence = AtomicLong()
@@ -29,6 +31,11 @@ class EventBuffer(
         val event = Event(sequence.incrementAndGet(), rule.id, rule.className, rule.methodName,
             signature.take(256), elapsedNanos.coerceAtLeast(0), error?.javaClass?.name?.take(120))
         append(event)
+    }
+
+    /** Record a built-in UI Hook event without retaining a View or user content. */
+    fun recordSystemEvent(ruleId: String, className: String, methodName: String, signature: String) {
+        append(Event(sequence.incrementAndGet(), ruleId.take(64), className.take(240), methodName.take(128), signature.take(768), 0L, null))
     }
 
     /** Store only a class name and fixed watcher signature; never retain Class or ClassLoader. */
@@ -65,6 +72,7 @@ class EventBuffer(
                 .put("methodName", event.methodName)
                 .put("signature", event.signature)
                 .put("elapsedNanos", event.elapsedNanos)
+                .put("capturedAtElapsedNanos", event.capturedAtElapsedNanos)
                 .put("errorType", event.errorType ?: JSONObject.NULL))
         }
         return JSONObject().put("schemaVersion", 1)

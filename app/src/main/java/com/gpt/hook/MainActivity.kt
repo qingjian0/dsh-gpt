@@ -39,9 +39,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.gpt.hook.api.ApiService
 import com.gpt.hook.api.RelayConfig
+import com.gpt.hook.diagnostics.ExactDexClassNamePolicy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -77,6 +79,8 @@ class MainActivity : ComponentActivity() {
                     baseUrl = prefs.getString("base_url", "http://127.0.0.1:8766") ?: "",
                     initialKey = prefs.getString("api_key", "") ?: "",
                     initialRelayConfig = relayConfig,
+                    initialTab = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) 3 else 0,
+                    initialHookSection = if (intent?.getBooleanExtra(HookEntryContract.EXTRA_OPEN_HOOK, false) == true) "ChatGPT 状态" else "总览",
                     onConfigChange = { url, key ->
                         prefs.edit()
                             .putString("base_url", url)
@@ -259,6 +263,8 @@ private fun DshApp(
     baseUrl: String,
     initialKey: String,
     initialRelayConfig: RelayConfig,
+    initialTab: Int,
+    initialHookSection: String,
     onConfigChange: (String, String) -> Unit,
     onRelayConfigChange: (RelayConfig) -> Unit,
     dark: Boolean,
@@ -267,7 +273,7 @@ private fun DshApp(
     var endpoint by remember { mutableStateOf(baseUrl) }
     var apiKey by remember { mutableStateOf(initialKey) }
     var relayConfig by remember { mutableStateOf(initialRelayConfig) }
-    var currentTab by remember { mutableIntStateOf(0) }
+    var currentTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
     var state by remember { mutableStateOf(AppState()) }
     var configExpanded by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -315,6 +321,19 @@ private fun DshApp(
                 error = readableError(e)
             )
         }
+    }
+
+    suspend fun refreshHookState() {
+        val status = backend.get("/v1/hook/status")
+        val events = backend.get("/v1/hook/events")
+        val dump = backend.get("/v1/request-dump")
+        state = state.copy(
+            hook = if (status.code in 200..299) JSONObjectOrEmpty(status.body)
+                else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${status.code}"),
+            events = if (events.code in 200..299) extractArray(events.body, "events", "data") else JSONArray(),
+            requestDump = if (dump.code in 200..299) JSONObjectOrEmpty(dump.body)
+                else JSONObject().put("available", false).put("error", "HTTP ${dump.code}")
+        )
     }
 
     suspend fun loadTools() {
@@ -367,6 +386,15 @@ private fun DshApp(
                 resources = extractArray(resources.body, "resources", "data")
             )
         } catch (_: Exception) {
+        }
+    }
+
+    LaunchedEffect(currentTab, endpoint, relayConfig.apiKey) {
+        if (currentTab == 3) {
+            while (true) {
+                runCatching { refreshHookState() }
+                delay(2_500L)
+            }
         }
     }
 
@@ -625,6 +653,7 @@ private fun DshApp(
                 3 -> HookPage(
                     hook = state.hook,
                     events = state.events,
+                    initialSection = initialHookSection,
                     requestDump = state.requestDump,
                     onSetDumpEnabled = { enabled ->
                         scope.launch {
@@ -653,14 +682,7 @@ private fun DshApp(
                     onRefresh = {
                         scope.launch {
                             try {
-                                val result = backend.get("/v1/hook/status")
-                                val eventResult = backend.get("/v1/hook/events")
-                                val dumpResult = backend.get("/v1/request-dump")
-                                state = state.copy(
-                                    hook = if (result.code in 200..299) JSONObjectOrEmpty(result.body) else JSONObject().put("statusUnavailable", true).put("error", "HTTP ${result.code}"),
-                                    events = extractArray(eventResult.body, "events", "data"),
-                                    requestDump = if (dumpResult.code in 200..299) JSONObjectOrEmpty(dumpResult.body) else JSONObject().put("available", false).put("error", "HTTP ${dumpResult.code}")
-                                )
+                                refreshHookState()
                                 notify("Hook 状态已更新")
                             } catch (e: Exception) {
                                 notify(readableError(e))
@@ -1844,6 +1866,7 @@ private fun ToolHistoryPage(history: List<ToolCallRecord>) {
 private fun HookPage(
     hook: JSONObject,
     events: JSONArray,
+    initialSection: String,
     requestDump: JSONObject,
     onSetDumpEnabled: (Boolean) -> Unit,
     onClearDump: () -> Unit,
@@ -1852,9 +1875,10 @@ private fun HookPage(
     onSetEnabled: (Boolean) -> Unit,
     onDiscover: (JSONObject) -> Unit
 ) {
-    var section by remember { mutableStateOf("总览") }
+    var section by remember(initialSection) { mutableStateOf(initialSection) }
     var search by remember { mutableStateOf("") }
     var prefix by remember { mutableStateOf("com.openai.") }
+    var exactClassName by remember { mutableStateOf("") }
     var showEditor by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<JSONObject?>(null) }
     var editClass by remember { mutableStateOf("") }
@@ -1938,7 +1962,7 @@ private fun HookPage(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("总览", "内置 Hook", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
+                listOf("总览", "内置 Hook", "ChatGPT 状态", "动态 Hook", "类发现", "事件", "网关请求", "诊断").forEach { name ->
                     FilterChip(selected = section == name, onClick = { section = name }, label = { Text(name, fontSize = 10.sp) })
                 }
             }
@@ -1969,6 +1993,91 @@ private fun HookPage(
                 }
             }
             item { CardBlock { Text("状态边界", fontWeight = FontWeight.SemiBold); Text("需要目标进程逐项上报安装成功、类未找到、方法未匹配或安装失败，才能显示真实运行状态。当前页面不推测安装结果。", color = Muted, fontSize = 12.sp) } }
+        }
+        if (section == "ChatGPT 状态") {
+            val stateEvents = eventItems.filter { event ->
+                val id = event.optString("ruleId", event.optString("rule_id"))
+                id.startsWith("builtin.") &&
+                    (id.contains("send") || id.contains("composer") ||
+                        id.contains("attachment") || id.contains("menu") ||
+                        id.contains("component-function") || id.contains("callback") || id.contains("quota"))
+            }
+            item {
+                CardBlock {
+                    Text("ChatGPT 交互状态", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(
+                        "发送按钮、Composer、＋菜单项目、原生点击派发和用量提示分别记录。这里只展示目标进程实际回报，不从 UI 外观推断功能状态。",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Metric("探针事件", stateEvents.size.toString())
+                        Metric("发送", stateEvents.count {
+                            val id = it.optString("ruleId", it.optString("rule_id"))
+                            id.contains("send") || id.contains("composer")
+                        }.toString())
+                        Metric("＋菜单", stateEvents.count {
+                            val id = it.optString("ruleId", it.optString("rule_id"))
+                            id.contains("attachment") || id.contains("menu")
+                        }.toString())
+                        Metric("用量", stateEvents.count {
+                            it.optString("ruleId", it.optString("rule_id")).contains("quota")
+                        }.toString())
+                    }
+                    val dispatchCount = stateEvents.count {
+                        val id = it.optString("ruleId", it.optString("rule_id"))
+                        id.contains("component-function") || id.contains("callback")
+                    }
+                    if (dispatchCount > 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Metric("组件 / 回调派发", dispatchCount.toString())
+                        }
+                    }
+                }
+            }
+            if (stateEvents.isEmpty()) {
+                item {
+                    CardBlock {
+                        Text("尚无状态事件")
+                        Text(
+                            "打开 ChatGPT，输入内容、展开＋菜单或触发用量提示；本页会自动刷新并读取新事件。",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            } else {
+                items(stateEvents.takeLast(100).reversed()) { event ->
+                    val id = event.optString("ruleId", event.optString("rule_id"))
+                    val owner = event.optString("className", event.optString("class", "未知组件"))
+                    val method = event.optString("methodName", event.optString("method", id))
+                    val detail = event.optString("signature", event.optString("detail", ""))
+                    CardBlock {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(method, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            StatusPill(when {
+                                id.contains("quota") -> "用量"
+                                id.contains("attachment") || id.contains("menu") -> "＋菜单"
+                                id.contains("component-function") || id.contains("callback") -> "组件 / 回调派发"
+                                else -> "发送 / Composer"
+                            })
+                        }
+                        Text(owner, color = Muted, fontSize = 11.sp)
+                        StatusValue("探针", id)
+                        if (detail.isNotBlank()) Text(detail, color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+            item {
+                CardBlock {
+                    Text("判读规则", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "回调绑定、命名组件函数调用和 Android 点击处理是不同事件；点击 handled 不等于业务动作完成。发送状态与 onSubmit、inputSession / replacement 校验分开观察；＋菜单逐项记录 enabled、busy 和 callback；用量提示单独记录展示事件。",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
         if (section == "动态 Hook") {
             item { Row(verticalAlignment = Alignment.CenterVertically) { Text("动态规则 · ${ruleItems.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f)); TextButton(onClick = { beginEdit() }) { Icon(Icons.Outlined.Add, null); Text("新增") } } }
@@ -2018,6 +2127,10 @@ private fun HookPage(
                     Text("提交目标进程扫描任务；结果可能受 DEX 数量、类数量、耗时和响应预算限制。", color = Muted, fontSize = 12.sp)
                     OutlinedTextField(value = prefix, onValueChange = { prefix = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("类名前缀") })
                     Button(onClick = { onDiscover(JSONObject().put("prefix", prefix.trim()).put("limit", 100).put("cursor", 0)) }, enabled = prefix.startsWith("com.openai.") && prefix.length <= 180, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("开始扫描") }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text("精确检查混淆类", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(value = exactClassName, onValueChange = { exactClassName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("类全名，如 lk51 / defpackage.f2g1") })
+                    Button(onClick = { onDiscover(JSONObject().put("className", exactClassName.trim()).put("limit", 100).put("cursor", 0)) }, enabled = ExactDexClassNamePolicy.allows(exactClassName.trim()), modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Search, null); Text("检查指定类") }
                 }
             }
             item {
@@ -2209,14 +2322,14 @@ private fun HookPage(
                     OutlinedTextField(value = editClass, onValueChange = { editClass = it }, label = { Text("类名") }, singleLine = true)
                     OutlinedTextField(value = editMethod, onValueChange = { editMethod = it }, label = { Text("方法名") }, singleLine = true)
                     OutlinedTextField(value = editParameters, onValueChange = { editParameters = it }, label = { Text("参数类型 JSON 数组") }, minLines = 2)
-                    Text("仅允许 observe / dump 观察模式；目标类必须位于 com.openai.*。", color = Muted, fontSize = 11.sp)
+                    Text("类名支持 com.openai.*、defpackage.* 和单个混淆短类名；优先使用 observe / dump 观察模式。", color = Muted, fontSize = 11.sp)
                     editorError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     try {
-                        require(editClass.startsWith("com.openai.") && editClass.length <= 240) { "类名必须位于 com.openai.*" }
+                        require(ExactDexClassNamePolicy.allows(editClass.trim())) { "类名格式或目标命名空间无效" }
                         require(editMethod.isNotBlank()) { "方法名不能为空" }
                         val args = JSONArray(editParameters)
                         val next = JSONObject(editingRule?.toString() ?: "{}")

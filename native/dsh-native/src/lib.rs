@@ -34,6 +34,24 @@ struct NativeApi {
 static API: OnceLock<NativeApi> = OnceLock::new();
 static LOADED_LIBRARY_CALLBACKS: AtomicU32 = AtomicU32::new(0);
 
+/// Invoke LSPosed's native hook primitive after native_init has completed.
+pub unsafe fn hook_function(
+    func: *mut c_void,
+    replace: *mut c_void,
+    backup: *mut *mut c_void,
+) -> Result<(), i32> {
+    let api = API.get().ok_or(-1)?;
+    let result = (api.hook_func)(func, replace, backup);
+    if result == 0 { Ok(()) } else { Err(result) }
+}
+
+/// Remove a hook previously installed through LSPosed's native API.
+pub unsafe fn unhook_function(func: *mut c_void) -> Result<(), i32> {
+    let api = API.get().ok_or(-1)?;
+    let result = (api.unhook_func)(func);
+    if result == 0 { Ok(()) } else { Err(result) }
+}
+
 unsafe extern "C" fn on_module_loaded(name: *const c_char, handle: *mut c_void) {
     if name.is_null() || handle.is_null() {
         return;

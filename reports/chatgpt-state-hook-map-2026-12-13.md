@@ -577,3 +577,18 @@ DEX 还直接定义以下 Picker phase / source 枚举常量：
 - `CHATGPT_FILE_UPLOAD_STEP_STATUS_CANCELLED`
 
 修正 `PendingAttachmentOverride` 的 ClassLoader binary name，避免 `jvu0.i` 上传状态 Hook 因包名多出 `com.openai` 而在运行时安装失败。状态事件仍只读取 enum.name、step 整数和 Throwable 类名，不记录 String 参数或异常文本。
+## 27. 2026-12-20 FilePicker Provider factory 多实现覆盖
+
+对 `ChatGPT_1.2026.335.apks` 的 `classes8.dex` 重新枚举 `createFilePickerService(): FilePickerService` 精确方法引用，发现三个独立工厂类，而不是单一 `Lme90`：
+
+| DEX 类 | 方法形态 | 静态实现证据 |
+|---|---|---|
+| `La2q0` | 普通实例方法 | 读取构造注入的 `Function0` 并调用 `invoke()`，将返回对象作为 `FilePickerService` 返回；属于动态委托 Provider。 |
+| `Lme90` | 普通实例方法 | `new-instance Lp33`、调用 `Lp33.<init>()`、返回 `Lp33`；这是此前确认的默认失败实现工厂。 |
+| `Ly1q0` | native 方法 | DEX access flags 标记 native，方法体 code offset 为 0；实际实现位于 Native 层，静态 DEX 无法确定其返回 Provider。 |
+
+旧探针只 Hook `Lme90.createFilePickerService()`，因此无法回答 `La2q0` 动态委托和 `Ly1q0` Native 工厂是否被选中。现将工厂观察扩展到 `me90`、`a2q0`、`y1q0` 三个精确类名，分别使用独立 Hook ID，并在方法原样返回后记录实际返回类名和对象 identity。
+
+本轮只增加工厂选择观测，不推断三个工厂的调用优先级，也不把静态存在等同于运行时执行。若 Native 工厂无法被当前 Hook 框架拦截，会单独记录安装失败；其余工厂仍独立安装，不互相阻断。
+
+下一项验证：在真机上观察三个工厂的命中次数及实际返回类，随后以实际返回 Provider 的类名反向选择对应 `pickFiles` / Session 方法探针。

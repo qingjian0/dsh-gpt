@@ -51,3 +51,8 @@ gradle assembleRelease
 6. Only after those pass: implement and test one isolated reversible native hook, then add registry/unhook lifecycle and ARM64-specific tests.
 
 No Java HookRuntime replacement, ART internals, inline patching or executable-memory writes are included in this bootstrap commit.
+
+
+## First migrated core component: EventBuffer
+
+`native/dsh-native/src/event_buffer.rs` ports the current Kotlin `EventBuffer` semantics: capacity 10..1000, monotonic sequence allocation, oldest-first eviction, snapshot copies, `com.openai.*` class-load filtering, and signature/error metadata truncation. The Rust unit tests cover capacity boundaries, eviction order, class-load filtering, truncation and concurrent writers. Kotlin remains the active runtime implementation until the Rust bridge is proven equivalent in CI and on-device.

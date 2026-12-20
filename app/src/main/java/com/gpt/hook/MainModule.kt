@@ -66,6 +66,7 @@ class MainModule : XposedModule() {
         super.onPackageReady(param)
         if (param.packageName != TARGET_PACKAGE) return
         ModuleLogger.i("target package ready; package=${param.packageName}; classLoader=${param.classLoader.javaClass.name}")
+        loadNativeCore()
         installContextBootstrap()
 
         val hookRuntime = HookRuntime(this, param.classLoader, eventBuffer)
@@ -99,6 +100,12 @@ class MainModule : XposedModule() {
         configListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "hook_config") applyCurrentConfig()
         }.also { prefs.registerOnSharedPreferenceChangeListener(it) }
+    }
+
+    private fun loadNativeCore() {
+        runCatching { System.loadLibrary("dsh_native") }
+            .onSuccess { ModuleLogger.i("Rust Native Core loaded; abi=" + android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()) }
+            .onFailure { ModuleLogger.w("Rust Native Core load failed; reason=${it.javaClass.simpleName}") }
     }
 
     private fun installContextBootstrap() {

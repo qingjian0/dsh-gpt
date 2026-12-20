@@ -6,9 +6,10 @@ concurrency:
 
 on:
   push:
-    branches: [ main, 'feat/**', 'refactor/**' ]
+    branches: [ main, 'feat/**', 'refactor/**', 'research/**' ]
     paths:
       - 'app/**'
+      - 'native/**'
       - 'gradle/**'
       - '*.gradle'
       - '*.gradle.kts'
@@ -39,6 +40,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.1'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-ndk@v3
+        with:
+          ndk-version: 27.2.12479018
+      - name: Test Rust native core
+        run: cargo test --manifest-path native/dsh-native/Cargo.toml
+      - name: Build Rust native core for Android ARM64
+        shell: bash
+        run: |
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android27-clang"
+          cargo build --manifest-path native/dsh-native/Cargo.toml --target aarch64-linux-android --release
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp native/dsh-native/target/aarch64-linux-android/release/libdsh_native.so app/src/main/jniLibs/arm64-v8a/
+          readelf -h app/src/main/jniLibs/arm64-v8a/libdsh_native.so | grep -E 'Class:.*ELF64|Machine:.*AArch64'
       - name: Build optimized release APK
         run: gradle assembleRelease --no-daemon
       - name: Run JVM unit tests
